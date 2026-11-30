@@ -62,6 +62,61 @@ def _transparente_ate_encaixar():
     tk.Tk.__init__ = init
 
 
+def proteger():
+    """O Roteirizador / Relatório de Ordens (Tkinter) roda como processo à parte, SEM console: qualquer erro sumia
+    sem deixar rastro (e o programa 'fechava sozinho'). Aqui ele passa a gravar no MESMO log do unificador: erros
+    não tratados, erros dentro de botões/eventos do Tk (o programa continua aberto, como sempre) e quedas nativas
+    (faulthandler). Qualquer falha aqui é ignorada."""
+    try:
+        import sys
+        import threading
+        from nucleo.logging_config import registrar_erro_fatal, LOG_PATH
+
+        for _nome in ("stdout", "stderr"):                 # sem console o print() pode falhar (ou não aceitar emoji)
+            _f = getattr(sys, _nome, None)
+            try:
+                _f.reconfigure(encoding="utf-8", errors="replace")
+                _f.write("")
+            except Exception:
+                try:
+                    setattr(sys, _nome, open(os.devnull, "w", encoding="utf-8"))
+                except Exception:
+                    pass
+
+        def gancho(tipo, valor, tb):
+            if issubclass(tipo, KeyboardInterrupt):
+                return
+            registrar_erro_fatal("ERRO NO ROTEIRIZADOR / RELATÓRIO DE ORDENS (não tratado)", (tipo, valor, tb))
+        sys.excepthook = gancho
+
+        def gancho_thread(args):
+            if args.exc_type is SystemExit:
+                return
+            registrar_erro_fatal("ERRO EM THREAD DO ROTEIRIZADOR", (args.exc_type, args.exc_value, args.exc_traceback))
+        threading.excepthook = gancho_thread
+
+        try:
+            import tkinter as tk
+
+            def erro_callback(self, exc, val, tb):
+                registrar_erro_fatal("ERRO NUM BOTÃO/EVENTO DO ROTEIRIZADOR (o programa continua aberto)", (exc, val, tb))
+            tk.Tk.report_callback_exception = erro_callback
+        except Exception:
+            pass
+        try:
+            import faulthandler
+            global _arq_falha
+            _arq_falha = open(LOG_PATH, "a", encoding="utf-8")
+            faulthandler.enable(file=_arq_falha, all_threads=True)
+        except Exception:
+            pass
+    except Exception:
+        pass
+
+
+_arq_falha = None
+
+
 def preparar():
     try:
         _dpi()

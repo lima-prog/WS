@@ -5234,6 +5234,9 @@ def _corrigir_numfmt_graficos(caminho):
 import copy
 
 
+_CTX_GV = {}                                           # dados que o painel antigo entrega ao gestao_vista.py
+
+
 def _criar_paineis_graficos(wb):
     from collections import Counter
     from openpyxl.chart import BarChart, Reference
@@ -5814,7 +5817,7 @@ def _criar_paineis_graficos(wb):
     if "Não Preparação" in wb.sheetnames:
         ws_np = wb["Não Preparação"]
         cab_np = {c.value: c.column for c in ws_np[6] if c.value}
-        cont_g, tipos_g = Counter(), {}
+        cont_g, tipos_g, peso_g = Counter(), {}, {}
         for r_np in range(7, ws_np.max_row + 1):
             g_ = ws_np.cell(r_np, cab_np["GRUPO LIC"]).value if "GRUPO LIC" in cab_np else None
             if g_ is None and ws_np.cell(r_np, cab_np.get("NUM ORDEM", 1)).value is None:
@@ -5831,6 +5834,10 @@ def _criar_paineis_graficos(wb):
             k_ = tipo_[1] + (" (setor)" if tipos_g.get(tipo_[1], tipo_) != tipo_ else "")
             tipos_g[k_] = tipo_
             cont_g[k_] += 1
+            try:
+                peso_g[k_] = peso_g.get(k_, 0.0) + float(ws_np.cell(r_np, cab_np["PESO TOTAL (kg)"]).value or 0)
+            except (TypeError, ValueError, KeyError):
+                pass
         def _cond_grupo_np(tipo_):
             def f(rng, tipo_=tipo_):
                 if tipo_[0] == "vazio":
@@ -5838,6 +5845,7 @@ def _criar_paineis_graficos(wb):
                 return f'--({rng("GRUPO LIC")}="{tipo_[1]}")'
             return f
         grupos_np = [k for k, _ in cont_g.most_common()]
+        _CTX_GV["grupos_np"] = [(k, peso_g.get(k, 0.0), _cond_grupo_np(tipos_g[k])) for k in grupos_np]   # p/ gestao_vista.py
         bl = [dict(col="SETOR", titulo="Por SETOR", rot_cat="SETOR"),
               dict(col="GRUPO LIC", titulo="Por GRUPO LIC", rot_cat="GRUPO LIC", fixas=grupos_np,
                    sim_nao={k: _cond_grupo_np(tipos_g[k]) for k in grupos_np}),
@@ -6546,6 +6554,15 @@ def _inserir_imagem_xlsx(caminho, nome_aba, png_bytes, larg_px, alt_px, off_x_px
             zout.writestr(n, dados[n])
     os.replace(tmp, caminho)
     return True
+
+
+def _gestao_vista():
+    """Módulo da Gestão à Vista nova (gestao_vista.py, na mesma pasta deste script)."""
+    try:
+        from roteirizador_original import gestao_vista as _m
+    except ImportError:
+        import gestao_vista as _m
+    return _m
 
 
 def _dbf_ordens():
@@ -7385,9 +7402,16 @@ def gerar_relatorio_ordens_fluxos(caminho_focco, registros, pasta_saida, log_fn=
         rs.column_dimensions[get_column_letter(i)].width = w
 
     try:                                             # painéis de gráficos (Preparação / Não Preparação), logo depois de PS PREP
+        _CTX_GV.clear()
         _criar_paineis_graficos(wb)
     except Exception as ex_graf:
         log_fn(f"⚠️  Não consegui montar os painéis de gráficos ({ex_graf}); o restante do relatório está completo.")
+    _abas_gv_novas = []
+    try:                                             # GESTÃO À VISTA (máquina/obra/roteiro, lista de cores) + GRÁFICOS NÃO PREP no padrão novo
+        _gv_mod = _gestao_vista()
+        _abas_gv_novas = _gv_mod.aplicar(wb, lote_ref, _LOGO_P_PROJEART_PNG_B64, _CTX_GV.get("grupos_np"), log_fn=log_fn)
+    except Exception as ex_gv:
+        log_fn(f"⚠️  Gestão à Vista no padrão novo não aplicada ({ex_gv}); ficou a versão anterior.")
     ordem_abas = list(_ORDEM_ABAS_RELATORIO) + (["Conferência Roteirização"] if _GERAR_ABA_CONFERENCIA else []) + [_ABA_REGRAS_SEQ, _ABA_AUX_CONCATENAR]
     for nome_extra in list(wb.sheetnames):          # abas que não fazem parte do padrão (PLAN DIN, Conferência...)
         if nome_extra not in ordem_abas:
@@ -7399,7 +7423,7 @@ def gerar_relatorio_ordens_fluxos(caminho_focco, registros, pasta_saida, log_fn=
     wsb.row_dimensions[1].height = 28.8
     linha_cab_aba = {"CSC": 3, "ROTEIRIZAÇÃO FOCCO": 6, "Não Preparação": 6, "PS PREP": 6}
     for ws_f in wb.worksheets:
-        for linha_f in ws_f.iter_rows():
+        for linha_f in ([] if ws_f.title in _abas_gv_novas else ws_f.iter_rows()):   # as abas novas de gráficos têm alinhamento próprio
             for c_f in linha_f:
                 if c_f.value is not None and not (ws_f.title == "ROTEIRIZAÇÃO FOCCO" and c_f.coordinate in ("D2", "H2")) \
                         and not (ws_f.title in ("Não Preparação", "PS PREP") and c_f.coordinate in ("E2", "I2")):
@@ -7437,6 +7461,7 @@ def gerar_relatorio_ordens_fluxos(caminho_focco, registros, pasta_saida, log_fn=
         _salvar_xlsx_rapido(wb, destino)
     try:
         _corrigir_numfmt_graficos(destino)
+        _gestao_vista().pos_processar_xlsx(destino)
     except Exception as ex_fmt:
         log_fn(f"⚠️  Ajuste dos rótulos dos gráficos não aplicado ({ex_fmt}).")
     try:                                                 # logo da Projeart no painel do topo da ROTEIRIZAÇÃO FOCCO
