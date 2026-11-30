@@ -7,6 +7,7 @@
 
 ## 2026-11-30
 
+- `174f8d0` V309: Impressão de Etiquetas — botão **Nomes personalizados** (2ª tela): o usuário cria o nome da etiqueta, escolhe os setores e o tipo (uma por pacote / uma por obra)
 - `824fd5d` V308: corrige os números de versão (o envio 819fa74 tinha voltado para "Versão 301" / pacote 69); pacote 76
 - `819fa74` V301 (2º envio, 10:46): Relatório de ordens — GESTÃO À VISTA nova e GRÁFICOS NÃO PREP no padrão novo (`gestao_vista.py`, roteirizador e `modo_embutido.py` da rede de 30/11 09:25)
 - `c191332` V307: todas as telas — Atualizar/fechar o sistema pergunta se a tela ainda está processando (pacote 75)
