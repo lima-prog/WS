@@ -239,6 +239,7 @@ body.embed{background:#d9dee5}body.embed .faixa h1,body.embed .faixa .online,bod
 .etq-v196 .abas>button{display:inline-flex;align-items:center;gap:7px;color:#6b7280!important;font-weight:600!important;font-size:13px!important;border-bottom:2px solid transparent!important;padding:8px 12px!important;background:transparent!important}
 .etq-v196 .abas>button.ativa{color:#111827!important;font-weight:700!important;border-bottom-color:#5f6b7a!important}
 .etq-v196 .abas>button svg{flex:none}
+.etq-nm-modo{display:flex!important;align-items:center;gap:8px;flex-wrap:nowrap!important;padding:3px 0;font-size:13px}.etq-nm-modo input{width:auto!important;margin:0;flex:none}.etq-nm-setores input[type=checkbox]{width:auto!important;flex:none}.etq-nm-setores{max-height:150px;overflow:auto;border:1px solid #cfd6df;border-radius:6px;padding:4px 8px;margin-top:6px;background:var(--fundo,#fff)}.etq-nm-setores label{padding:3px 0;font-size:12.5px;gap:8px}.etq-nm-lista{max-height:150px;overflow:auto;border:1px solid #cfd6df;border-radius:6px;margin-top:6px}.etq-nm-lista table.t th{text-align:center!important}
 .etq-v196 .btn{display:inline-flex;align-items:center;gap:7px;border-radius:4px!important}
 .etq-v196 .btn svg{flex:none}
 .etq-v196 .btn.mini{background:#fff!important;border:1px solid #c5cbd6!important;color:#111827!important;font-weight:700!important;padding:6px 10px!important}
@@ -2589,6 +2590,22 @@ if (typeof module !== 'undefined') module.exports = PP;
   var SETOR_PS = 'PERFIL SOLDADO';   // V136: aba PS PREP (COD ITEM = PS_PREP)
   var SETOR_TUBO = 'TUBO';            // V262: COD ITEM = TB_PREP vira o setor "TUBO" (mesmo que o relatório mande para LAMINADOS)
   var GRUPOS_SETOR = { 'PERFIL L': ['PERFILADEIRA L1', 'PERFILADEIRA L2'], 'PERFIL L - PROJOIST': ['PERFILADEIRA BANZO JOIST'], 'PERFIL U/C': ['PERFILADEIRA U/C'], 'PERFIL SOLDADO': [SETOR_PS], 'TUBO': [SETOR_TUBO] };   // V299: PERFIL L - PROJOIST = PERFILADEIRA BANZO JOIST, uma etiqueta só por pacote   // V216: PERFIL SOLDADO também vira uma etiqueta só, sem obra
+  /* V309 — NOMES PERSONALIZADOS (botão "Nomes personalizados"): o próprio usuário cria o nome da etiqueta e escolhe os setores,
+     sem mexer no código. Modo "pacote" = junta as obras do pacote numa etiqueta só (igual PERFIL L / PERFIL SOLDADO);
+     modo "obra" = continua uma etiqueta por obra, só troca o nome impresso do setor. Fica em etiquetas_config (servidor). */
+  var GRUPOS_BASE = Object.assign({}, GRUPOS_SETOR), RENOMEAR = {};
+  function normSetor(s) { return String(s || '').trim().toUpperCase().replace(/\s+/g, ' '); }
+  function personalizados() { try { var v = cfgTab().get('nomes_personalizados', []); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+  function aplicarPersonalizados() {
+    Object.keys(GRUPOS_SETOR).forEach(function (k) { delete GRUPOS_SETOR[k]; });
+    Object.assign(GRUPOS_SETOR, GRUPOS_BASE); RENOMEAR = {};
+    personalizados().forEach(function (p) {
+      var nome = normSetor(p && p.nome), st = ((p && p.setores) || []).map(normSetor).filter(Boolean);
+      if (!nome || !st.length || p.ativo === false) return;
+      if (p.modo === 'obra') st.forEach(function (x) { RENOMEAR[x] = nome; }); else GRUPOS_SETOR[nome] = st;
+    });
+  }
+  function nomeImpresso(fluxo) { return RENOMEAR[normSetor(fluxo)] || fluxo; }
   function noSetor(fluxo, fl) {
     if (!fl || fl === TODOS) return true;
     var g = GRUPOS_SETOR[fl];
@@ -2808,7 +2825,7 @@ if (typeof module !== 'undefined') module.exports = PP;
   function montar(raiz) {
     var ui = PP.ui, h = ui.h, arquivo = null, df = null;
     raiz.classList.add('etq-v196');
-    var EIC={'home':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>', 'prn':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>', 'clk':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>', 'lay':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h6M7 13h10M7 16h4"/></svg>', 'pen':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/></svg>', 'usr':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>', 'dl':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>', 'srch':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>', 'trash':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>', 'box':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg>', 'chk':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="m8 12 3 3 5-6"/></svg>', 'x':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>', 'file':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>', 'ok':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>'};
+    var EIC={'tag':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>','home':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>', 'prn':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>', 'clk':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>', 'lay':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h6M7 13h10M7 16h4"/></svg>', 'pen':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/></svg>', 'usr':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>', 'dl':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>', 'srch':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>', 'trash':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>', 'box':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg>', 'chk':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="m8 12 3 3 5-6"/></svg>', 'x':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>', 'file':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>', 'ok':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>'};
     function ebt(ic, txt, op) { var bb = ui.botao(txt, op); bb.insertAdjacentHTML('afterbegin', EIC[ic]); return bb; }
     var status = h('div', { class: 'status mt' });
     function rodape() { var imp = cfgTab().get('ultima_impressora', '') || 'nenhuma'; status.innerHTML = '<span class="etq-rod">' + EIC.usr + U.esc(usuario()) + '<i>|</i>' + EIC.prn + 'Última impressora: ' + U.esc(imp) + '</span>'; }
@@ -2951,6 +2968,7 @@ if (typeof module !== 'undefined') module.exports = PP;
       h('div', { class: 'linha mt' }, ebt('chk', 'Marcar todas', { click: function () { marcar(true); } }), ebt('x', 'Desmarcar todas', { click: function () { marcar(false); } }), lblTot,
         h('div', { class: 'espaco' }), h('span', { class: 'fraco' }, 'duplo clique = prévia'), ebt('dl', 'Baixar PDF', { click: function () { imprimir('pdf'); } }), ebt('prn', 'Imprimir selecionadas', { classe: 'prim', click: function () { if (typeof window.PPCP_IMPRIMIR_ZPL === 'function') imprimirZpl(false); else imprimir(false); } }))), combos);
     function combos() {
+      aplicarPersonalizados();
       [[cbPac, TODOS, distintos('pacote', true)], [cbObra, TODAS, distintos('obra')], [cbFl, TODOS, comGrupos(distintos('fluxo'))]].forEach(function (x) {
         var atual = x[0].value; x[0].innerHTML = '';
         [x[1]].concat(x[2].map(String)).forEach(function (v) { x[0].appendChild(h('option', { value: v }, v)); });
@@ -3000,7 +3018,7 @@ if (typeof module !== 'undefined') module.exports = PP;
     function marcar(v) { marcados.clear(); if (v) tEmit.linhas.forEach(function (r) { marcados.add(r.id); }); tEmit.render(); contador(); }
     function ids() { return tEmit.linhas.filter(function (r) { return marcados.has(r.id); }).map(function (r) { return r.id; }).sort(function (a, b) { return a - b; }); }  // imprime na ordem do relatório: saquinho, depois obra por obra
     function contador() { lblTot.textContent = 'Total: ' + tEmit.linhas.length + ' | Selecionadas: ' + ids().length; }
-    function porIds(l) { var t = tab(); return l.map(function (i) { if (VIRT[i]) { var v = VIRT[i]; return { id: i, pacote: v.pacote, obra: v.obra, fluxo: '', observacao: v.observacao || '', grupo: true }; } var r = t.achar(function (x) { return x.id === i; }); return r ? { id: i, pacote: r.pacote, obra: r.obra, fluxo: r.fluxo, observacao: r.observacao || '' } : null; }).filter(Boolean); }
+    function porIds(l) { var t = tab(); return l.map(function (i) { if (VIRT[i]) { var v = VIRT[i]; return { id: i, pacote: v.pacote, obra: v.obra, fluxo: '', observacao: v.observacao || '', grupo: true }; } var r = t.achar(function (x) { return x.id === i; }); return r ? { id: i, pacote: r.pacote, obra: r.obra, fluxo: nomeImpresso(r.fluxo), observacao: r.observacao || '' } : null; }).filter(Boolean); }
 
     async function escolherImpressora() {
       status.textContent = 'Procurando impressoras...';
@@ -3193,7 +3211,7 @@ if (typeof module !== 'undefined') module.exports = PP;
       });
     }
     function previa(r) {
-      var c = config(), et = { obra: r.obra, fluxo: r.membros ? '' : r.fluxo, pacote: r.pacote, observacao: r.observacao || '', grupo: !!r.membros };
+      var c = config(), et = { obra: r.obra, fluxo: r.membros ? '' : nomeImpresso(r.fluxo), pacote: r.pacote, observacao: r.observacao || '', grupo: !!r.membros };
       var caixa = h('div', { class: 'etq-caixa', html: previaSVG(et, c) });
       var pre = h('pre', { class: 'log', style: { height: '160px', marginTop: '10px' } }, gerar_zpl(et, c));
       ui.modal({ titulo: 'Prévia da etiqueta #' + r.id, corpo: h('div', null, caixa, h('div', { class: 'fraco mt' }, 'Prévia aproximada (a fonte real é a da impressora). Código ZPL:'), pre), largura: 520, botoes: [{ texto: 'Fechar', valor: true }] });
@@ -3230,6 +3248,81 @@ if (typeof module !== 'undefined') module.exports = PP;
         h('div', { class: 'linha mt' }, ui.botao('🎯 Imprimir calibração', { classe: 'mini', click: function () { imprimirNavegador([calibracaoPag(atual())]); } }), ui.botao('Restaurar padrão', { classe: 'mini', click: function () { CAMPOS_CFG.forEach(function (x) { campos[x[0]].value = String(PADRAO[x[0]]); }); cbB.checked = PADRAO.mostrar_borda; cbL.checked = PADRAO.mostrar_linhas; cbC.checked = PADRAO.centralizar; rp(); } }))), h('div', { style: 'flex:0 0 270px;position:sticky;top:0' }, prev)),
         botoes: [{ texto: 'Cancelar', valor: false }, { texto: '💾 Salvar', valor: true, classe: 'prim' }] }).then(function (ok) { if (ok) { salvarConfig(atual()); ui.toast('Layout salvo'); } });
     }
+    /* V309 — segunda tela: NOMES PERSONALIZADOS da etiqueta (mesmo estilo da janela Configurações da etiqueta) */
+    function dlgNomes() {
+      aplicarPersonalizados();
+      var lista = personalizados().map(function (p) { return { nome: normSetor(p.nome), setores: (p.setores || []).map(normSetor), modo: p.modo === 'obra' ? 'obra' : 'pacote', ativo: p.ativo !== false }; });
+      var setoresTodos = distintos('fluxo').map(normSetor).filter(function (v, i, arr) { return v && arr.indexOf(v) === i; });
+      lista.forEach(function (p) { p.setores.forEach(function (x) { if (setoresTodos.indexOf(x) < 0) setoresTodos.push(x); }); });
+      setoresTodos.sort();
+      var editando = -1;
+      var inNome = h('input', { class: 'campo', type: 'text', maxlength: '40', placeholder: 'ex.: PERFIL L - PROJOIST', style: 'text-transform:uppercase' });
+      var rbPac = h('input', { type: 'radio', name: 'etq-nm-modo', value: 'pacote' }), rbObra = h('input', { type: 'radio', name: 'etq-nm-modo', value: 'obra' });
+      rbPac.checked = true;
+      var inBusca = h('input', { class: 'campo', type: 'search', placeholder: 'Procurar setor…' });
+      var caixaSt = h('div', { class: 'etq-nm-setores' }), marc = {};
+      function desenharSetores() {
+        var q = normSetor(inBusca.value); caixaSt.innerHTML = '';
+        var vis = setoresTodos.filter(function (x) { return !q || x.indexOf(q) >= 0; });
+        if (!vis.length) caixaSt.appendChild(h('div', { class: 'fraco', style: 'padding:6px' }, setoresTodos.length ? 'Nenhum setor com esse nome.' : 'Importe um pacote primeiro (os setores vêm do relatório).'));
+        vis.forEach(function (x) {
+          var cb = h('input', { type: 'checkbox' }); cb.checked = !!marc[x];
+          cb.addEventListener('change', function () { marc[x] = cb.checked; rp(); });
+          caixaSt.appendChild(h('label', { class: 'linha etq-nm-modo' }, cb, x));
+        });
+      }
+      inBusca.addEventListener('input', desenharSetores);
+      var prev = h('div', { class: 'etq-caixa pequena' });
+      function atualNome() { return normSetor(inNome.value); }
+      function rp() {
+        var n = atualNome() || 'NOME DA ETIQUETA', et = rbObra.checked ? { obra: '1936-100-12', fluxo: n, pacote: 'PACOTE 689', observacao: '' } : { obra: n, fluxo: '', pacote: 'PACOTE 689', observacao: '', grupo: true };
+        prev.innerHTML = previaSVG(et, config());
+      }
+      inNome.addEventListener('input', rp); rbPac.addEventListener('change', rp); rbObra.addEventListener('change', rp);
+      var tbl = h('div', { class: 'etq-nm-lista' });
+      function desenharLista() {
+        tbl.innerHTML = '';
+        if (!lista.length) { tbl.appendChild(h('div', { class: 'fraco', style: 'padding:8px 10px' }, 'Nenhum nome personalizado ainda.')); return; }
+        var t = h('table', { class: 't' }), tb = h('tbody');
+        t.appendChild(h('thead', null, h('tr', null, h('th', null, 'NOME DA ETIQUETA'), h('th', null, 'SETORES'), h('th', null, 'TIPO'), h('th', null, 'ATIVO'), h('th', null, ''))));
+        lista.forEach(function (p, i) {
+          var cbA = h('input', { type: 'checkbox' }); cbA.checked = p.ativo; cbA.addEventListener('change', function () { p.ativo = cbA.checked; });
+          var bE = ui.botao('Editar', { classe: 'mini', click: function () { carregar(i); } }), bX = ui.botao('Excluir', { classe: 'mini', click: function () { lista.splice(i, 1); if (editando === i) limparForm(); desenharLista(); } });
+          tb.appendChild(h('tr', null, h('td', { style: 'font-weight:700' }, p.nome), h('td', null, p.setores.join(', ')), h('td', null, p.modo === 'obra' ? 'Uma por obra' : 'Uma por pacote'), h('td', { style: 'text-align:center' }, cbA), h('td', { style: 'white-space:nowrap' }, bE, ' ', bX)));
+        });
+        t.appendChild(tb); tbl.appendChild(t);
+      }
+      function limparForm() { editando = -1; inNome.value = ''; rbPac.checked = true; marc = {}; inBusca.value = ''; desenharSetores(); rp(); bAdd.lastChild.textContent = 'Adicionar à lista'; }
+      function carregar(i) { var p = lista[i]; editando = i; inNome.value = p.nome; (p.modo === 'obra' ? rbObra : rbPac).checked = true; marc = {}; p.setores.forEach(function (x) { marc[x] = true; }); inBusca.value = ''; desenharSetores(); rp(); bAdd.lastChild.textContent = 'Atualizar nome'; inNome.focus(); }
+      var bAdd = ebt('tag', 'Adicionar à lista', { classe: 'mini', click: function () {
+        var n = atualNome(), st = Object.keys(marc).filter(function (x) { return marc[x]; });
+        if (!n) { ui.alerta('Aviso', 'Digite o nome da etiqueta.', 'alerta'); inNome.focus(); return; }
+        if (!st.length) { ui.alerta('Aviso', 'Marque pelo menos um setor.', 'alerta'); return; }
+        var dup = lista.findIndex(function (p, k) { return p.nome === n && k !== editando; });
+        if (dup >= 0) { ui.alerta('Aviso', 'Já existe um nome personalizado "' + n + '". Use Editar nele.', 'alerta'); return; }
+        var item = { nome: n, setores: st, modo: rbObra.checked ? 'obra' : 'pacote', ativo: true };
+        if (editando >= 0) { item.ativo = lista[editando].ativo; lista[editando] = item; } else lista.push(item);
+        desenharLista(); limparForm();
+      } });
+      var form = h('div', null,
+        h('label', { class: 'rotulo' }, 'Nome da etiqueta (como vai sair impresso)', inNome),
+        h('div', { class: 'rotulo mt' }, 'Como imprimir'),
+        h('label', { class: 'etq-nm-modo' }, rbPac, 'Uma etiqueta só por pacote — junta todas as obras (igual PERFIL L / PERFIL SOLDADO)'),
+        h('label', { class: 'etq-nm-modo' }, rbObra, 'Uma etiqueta por obra — só troca o nome do setor na etiqueta'),
+        h('div', { class: 'rotulo mt' }, 'Setores que entram neste nome'), inBusca, caixaSt,
+        h('div', { class: 'linha mt' }, bAdd, ui.botao('Limpar', { classe: 'mini', click: limparForm })));
+      var fixos = h('div', { class: 'fraco mt', style: 'font-size:11.5px' }, 'Nomes fixos do sistema: ' + Object.keys(GRUPOS_BASE).join(' · ') + '. Um nome personalizado com o mesmo nome substitui o fixo.');
+      desenharSetores(); desenharLista(); rp();
+      ui.modal({ titulo: 'Nomes personalizados da etiqueta', largura: 900, corpo: h('div', null,
+          h('div', { style: 'display:flex;gap:18px;align-items:flex-start' }, h('div', { style: 'flex:1;min-width:0' }, form), h('div', { style: 'width:230px;flex:none' }, prev, h('div', { class: 'fraco mt', style: 'font-size:11.5px' }, 'Pré-visualização com o layout atual da etiqueta.'))),
+          h('div', { class: 'rotulo mt' }, 'Nomes personalizados salvos'), tbl, fixos),
+        botoes: [{ texto: 'Cancelar', valor: false }, { texto: '💾 Salvar', valor: true, classe: 'prim' }] }).then(function (ok) {
+        if (!ok) return;
+        cfgTab().set('nomes_personalizados', lista);
+        aplicarPersonalizados(); combos(); buscarClick();
+        ui.toast('Nomes personalizados salvos');
+      });
+    }
     function dlgOperador() {
       ui.perguntar('Operador', 'Nome do operador gravado nas etiquetas importadas (no programa antigo era o usuário do Windows). Se o sistema abrir esta tela com ?usuario=NOME, esse nome tem prioridade.', cfgTab().get('operador', ''), { placeholder: 'ex.: joao.willam' })
         .then(function (v) { if (v !== null && v !== undefined) { cfgTab().set('operador', U.strip(v)); rodape(); } });
@@ -3247,6 +3340,7 @@ if (typeof module !== 'undefined') module.exports = PP;
         ui.alerta('Teste', 'Etiqueta de teste enviada!', 'ok');
       } catch (e) { ui.erro('Erro', 'Erro: ' + U.msgErro(e)); }
     }
+    abas.appendChild(h('div', { class: 'linha', style: { marginLeft: '14px', paddingBottom: '6px' } }, ebt('tag', 'Nomes personalizados', { classe: 'mini', click: dlgNomes })));   // V309
     abas.appendChild(acoes);
     raiz.appendChild(status);
     combos(); buscarClick(); ativar(0); rodape();
