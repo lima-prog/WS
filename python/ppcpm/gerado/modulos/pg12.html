@@ -239,7 +239,7 @@ body.embed{background:#d9dee5}body.embed .faixa h1,body.embed .faixa .online,bod
 .etq-v196 .abas>button{display:inline-flex;align-items:center;gap:7px;color:#6b7280!important;font-weight:600!important;font-size:13px!important;border-bottom:2px solid transparent!important;padding:8px 12px!important;background:transparent!important}
 .etq-v196 .abas>button.ativa{color:#111827!important;font-weight:700!important;border-bottom-color:#5f6b7a!important}
 .etq-v196 .abas>button svg{flex:none}
-.etq-nm-modo{display:flex!important;align-items:center;gap:8px;flex-wrap:nowrap!important;padding:3px 0;font-size:13px}.etq-nm-modo input{width:auto!important;margin:0;flex:none}.etq-nm-setores input[type=checkbox]{width:auto!important;flex:none}.etq-nm-setores{max-height:118px;overflow:auto;border:1px solid #cfd6df;border-radius:6px;padding:4px 8px;margin-top:6px;background:var(--fundo,#fff)}.etq-nm-setores label{padding:3px 0;font-size:12.5px;gap:8px}.etq-nm-bt{display:inline-flex;align-items:center;gap:8px;font:700 14px 'Segoe UI',Roboto,Arial,sans-serif;color:#000!important;padding:8px 16px;cursor:pointer;background:linear-gradient(#f3f5f7,#d9dee5)!important;border:1px solid #8f9aa7!important;border-radius:4px;box-shadow:inset 0 1px 0 #fff;white-space:nowrap}.etq-nm-bt:hover{background:linear-gradient(#e7ebef,#c9d0d8)!important;border-color:#5f6b7a!important}.etq-nm-bt .kb{padding:0 6px;background:#fff;border:1px solid #98a3b3;border-bottom-width:2px;border-radius:3px;font:600 10.5px 'Segoe UI',Arial,sans-serif;color:#374151}.etq-nm-bt svg{flex:none}.etq-nm-cel{padding:4px 7px!important;font-size:12px!important;min-height:0!important;height:28px}.etq-nm-lista td{vertical-align:middle}.etq-nm-lista{max-height:150px;overflow:auto;border:1px solid #cfd6df;border-radius:6px;margin-top:6px}.etq-nm-lista table.t th{text-align:center!important}
+.etq-nm-modo{display:flex!important;align-items:center;gap:8px;flex-wrap:nowrap!important;padding:3px 0;font-size:13px}.etq-nm-modo input{width:auto!important;margin:0;flex:none}.etq-nm-setores input[type=checkbox]{width:auto!important;flex:none}.etq-nm-setores{max-height:118px;overflow:auto;border:1px solid #cfd6df;border-radius:6px;padding:4px 8px;margin-top:6px;background:var(--fundo,#fff)}.etq-nm-setores label{padding:3px 0;font-size:12.5px;gap:8px}.etq-nm-bt{display:inline-flex;align-items:center;gap:8px;font:700 14px 'Segoe UI',Roboto,Arial,sans-serif;color:#000!important;padding:8px 16px;cursor:pointer;background:linear-gradient(#f3f5f7,#d9dee5)!important;border:1px solid #8f9aa7!important;border-radius:4px;box-shadow:inset 0 1px 0 #fff;white-space:nowrap}.etq-nm-bt:hover{background:linear-gradient(#e7ebef,#c9d0d8)!important;border-color:#5f6b7a!important}.etq-nm-bt .kb{padding:0 6px;background:#fff;border:1px solid #98a3b3;border-bottom-width:2px;border-radius:3px;font:600 10.5px 'Segoe UI',Arial,sans-serif;color:#374151}.etq-nm-bt svg{flex:none}.etq-nm-copias{display:inline-flex;align-items:center;gap:6px;margin-right:10px;font:700 13px 'Segoe UI',Roboto,Arial,sans-serif;color:#1c2a38}.etq-nm-copias .etq-nm-pm{padding:5px 11px;font-size:15px;line-height:1}.etq-nm-cop{width:64px!important;text-align:center;font-weight:700;padding:6px!important}.etq-nm-cel{padding:4px 7px!important;font-size:12px!important;min-height:0!important;height:28px}.etq-nm-lista td{vertical-align:middle}.etq-nm-lista{max-height:150px;overflow:auto;border:1px solid #cfd6df;border-radius:6px;margin-top:6px}.etq-nm-lista table.t th{text-align:center!important}
 .etq-v196 .btn{display:inline-flex;align-items:center;gap:7px;border-radius:4px!important}
 .etq-v196 .btn svg{flex:none}
 .etq-v196 .btn.mini{background:#fff!important;border:1px solid #c5cbd6!important;color:#111827!important;font-weight:700!important;padding:6px 10px!important}
@@ -3373,15 +3373,17 @@ if (typeof module !== 'undefined') module.exports = PP;
           var nn = String(v || '').match(/\d+/); if (!nn) return; pac = 'PACOTE ' + nn[0]; inLote.value = nn[0]; mudou();
         }
         var et = etAtual(); et.pacote = pac;
-        if (typeof window.PPCP_IMPRIMIR_ZPL !== 'function') { await imprimirNavegador(paginasEtq([et], config())); return; }
+        var nc = Math.max(1, Math.min(99, parseInt(inCop.value, 10) || 1)); inCop.value = String(nc);   // V312: quantidade de cópias
+        if (typeof window.PPCP_IMPRIMIR_ZPL !== 'function') { var lst = []; for (var k = 0; k < nc; k++) lst.push(et); await imprimirNavegador(paginasEtq(lst, config())); return; }
         var dest = await escolherImpressora(); if (!dest) return;
-        var z = gerar_zpl(et, config());
+        var z = gerar_zpl(et, config()); if (nc > 1) z = z.replace(/\^XZ\s*$/, '^PQ' + nc + ',0,1,Y\n^XZ\n');
         try {
           if (dest.via === 'arquivo') { PP.fs.baixar(new Blob([z], { type: 'text/plain' }), 'etiqueta_' + atualNome().replace(/[^\w-]+/g, '_') + '.zpl'); return; }
           await enviar(z, dest.imp, dest.via); cfgTab().set('ultima_impressora', dest.imp.name); rodape();
-          ui.toast('Etiqueta "' + atualNome() + '" enviada para ' + dest.imp.name);
+          ui.toast(nc + ' etiqueta(s) "' + atualNome() + '" enviada(s) para ' + dest.imp.name);
         } catch (e) { ui.erro('Erro', 'Erro: ' + U.msgErro(e)); }
       }
+      var inCop = h('input', { class: 'campo etq-nm-cop', type: 'number', min: '1', max: '99', step: '1', value: '1', title: 'Quantas etiquetas iguais imprimir (1 a 99)' });
       var corpo = h('div', null,
           h('div', { style: 'display:flex;gap:18px;align-items:flex-start' }, h('div', { style: 'flex:1;min-width:0' }, form), h('div', { style: 'width:230px;flex:none' }, prev, h('div', { class: 'fraco mt', style: 'font-size:11.5px' }, 'A etiqueta muda na hora com o que você digita.'))),
           h('div', { class: 'rotulo mt' }, 'Nomes personalizados salvos'), tbl, fixos);
@@ -3396,7 +3398,11 @@ if (typeof module !== 'undefined') module.exports = PP;
       // botões no padrão do sistema (cinza degradê, letra preta) com a tecla ao lado
       setTimeout(function () {
         var rod = corpo.closest('.modal') && corpo.closest('.modal').querySelector('footer'); if (!rod) return;
-        rod.querySelectorAll('button').forEach(function (b) {
+        var mn = h('button', { type: 'button', class: 'etq-nm-bt etq-nm-pm', title: 'Menos uma cópia' }, '−'), ms = h('button', { type: 'button', class: 'etq-nm-bt etq-nm-pm', title: 'Mais uma cópia' }, '+');
+        mn.addEventListener('click', function () { inCop.value = String(Math.max(1, (parseInt(inCop.value, 10) || 1) - 1)); });
+        ms.addEventListener('click', function () { inCop.value = String(Math.min(99, (parseInt(inCop.value, 10) || 1) + 1)); });
+        rod.insertBefore(h('div', { class: 'etq-nm-copias' }, h('span', null, 'Cópias'), mn, inCop, ms), rod.firstChild);
+        rod.querySelectorAll('button:not(.etq-nm-pm)').forEach(function (b) {
           var t = b.textContent.trim(); b.className = 'etq-nm-bt';
           if (t === 'Imprimir') b.insertAdjacentHTML('afterbegin', EIC.prn);
           b.insertAdjacentHTML('beforeend', '<span class="kb">' + (t === 'Imprimir' ? 'Enter' : 'Esc') + '</span>');
@@ -3420,7 +3426,10 @@ if (typeof module !== 'undefined') module.exports = PP;
         ui.alerta('Teste', 'Etiqueta de teste enviada!', 'ok');
       } catch (e) { ui.erro('Erro', 'Erro: ' + U.msgErro(e)); }
     }
-    abas.appendChild(h('div', { class: 'linha', style: { marginLeft: '14px', paddingBottom: '6px' } }, ebt('tag', 'Nomes personalizados', { classe: 'mini', click: dlgNomes })));   // V309
+    (function () {   // V312: "Nomes personalizados" no mesmo estilo das abas Início / Emitir etiqueta / Histórico (abre a janela)
+      var bN = h('button', { type: 'button', title: 'Criar e imprimir nomes personalizados de etiqueta' }); bN.innerHTML = EIC.tag + '<span>Nomes personalizados</span>';
+      bN.addEventListener('click', dlgNomes); abas.appendChild(bN);
+    })();
     abas.appendChild(acoes);
     raiz.appendChild(status);
     combos(); buscarClick(); ativar(0); rodape();
