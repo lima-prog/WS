@@ -15,7 +15,7 @@ PACOTES_COM_COLLECT_ALL = ['ezdxf', 'openpyxl']
 
 datas = [('nucleo/assets', 'nucleo/assets')]
 binaries = []
-hiddenimports = ['tkinter', 'tkinter.ttk', 'tkinter.filedialog', 'tkinter.messagebox', 'tkinter.simpledialog', 'tkinter.colorchooser', 'tkinter.font', 'roteirizador_original.roteirizador_dxf_projeart']
+hiddenimports = ['tkinter', 'tkinter.ttk', 'tkinter.filedialog', 'tkinter.messagebox', 'tkinter.simpledialog', 'tkinter.colorchooser', 'tkinter.font', 'roteirizador_original.roteirizador_dxf_projeart', 'roteirizador_original.dbf_ordens']
 
 for pacote in PACOTES_COM_COLLECT_ALL:
     d, b, h = collect_all(pacote)

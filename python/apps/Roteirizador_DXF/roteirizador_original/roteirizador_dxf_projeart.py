@@ -1987,6 +1987,37 @@ def eh_civ_csv(*nomes):
     return any(_RE_CIV_CSV.match(str(n or "").upper().strip()) for n in nomes)
 
 
+# ===== ESCADA DE LANÇA (subtrecho 55) =====
+# Espessuras do trecho 55 que seguem a regra própria. Para incluir outra espessura, é só acrescentar o valor aqui.
+_ESCADA_LANCA_ESPESSURAS = (4.75,)
+
+
+def eh_escada_lanca(of):
+    """Peça da escada de lança: subtrecho 55 da OF, o terceiro número separado por hífen (ex.: \"2058-103-55\" -> \"55\")."""
+    if not of:
+        return False
+    partes = str(of).strip().split("-")
+    if len(partes) < 3:
+        return False
+    return partes[-1].strip() == "55"
+
+
+def regra_escada_lanca(esp, largura_dxf, altura_dxf):
+    """Regra de fluxo da escada de lança (subtrecho 55). A peça tem dobra e, mesmo sendo um retângulo irregular com vários furos, NÃO vai
+    para o Fluxo 3 (plasma/laser): pela limitação das máquinas, o fluxo sai só do tamanho - maior lado até 400mm = Fluxo 4, até 3000mm = Fluxo 2
+    e acima disso = Fluxo 1. Vale só para as espessuras de _ESCADA_LANCA_ESPESSURAS. Retorna \"Fluxo 1\", \"Fluxo 2\", \"Fluxo 4\" ou None."""
+    if esp is None or largura_dxf is None or altura_dxf is None:
+        return None
+    if not any(abs(esp - e) < 0.01 for e in _ESCADA_LANCA_ESPESSURAS):
+        return None
+    maior = max(largura_dxf, altura_dxf)
+    if maior <= 400:
+        return "Fluxo 4"
+    if maior <= 3000:
+        return "Fluxo 2"
+    return "Fluxo 1"
+
+
 def decidir_fluxo_peca(esp, identificador, definicao, pos_planilha, arq, caminho,
                         largura_dxf, altura_dxf, irregular, quantidade_furos, material="",
                         desenvolvimento_planilha=None, of=None, ajustes_manuais=None, grupo_lic="", preparacao=False):
@@ -2054,6 +2085,11 @@ def decidir_fluxo_peca(esp, identificador, definicao, pos_planilha, arq, caminho
     elif eh_escada_marinheiro(of) and regra_escada_marinheiro(identificador, largura_dxf, altura_dxf, quantidade_furos):
         fluxo_escada = regra_escada_marinheiro(identificador, largura_dxf, altura_dxf, quantidade_furos)
         resultado = f"{fluxo_escada} [{fmt(esp)}]"
+    # ===== REGRA ESPECIAL: ESCADA DE LANÇA (subtrecho 55) - espessura 4,75 =====
+    # Peça com dobra: nunca vai para o Fluxo 3 (plasma/laser), mesmo sendo retângulo irregular com vários furos. Só o tamanho decide
+    # entre Fluxo 4, 2 e 1. Vem depois do ajuste manual da memória e das regras GC/92mm, que continuam valendo antes.
+    elif eh_escada_lanca(of) and regra_escada_lanca(esp, largura_dxf, altura_dxf):
+        resultado = f"{regra_escada_lanca(esp, largura_dxf, altura_dxf)} [{fmt(esp)}]"
     elif verificar_prefixo(arq, ["ACE"]):
         resultado = f"Fluxo 4 [{fmt(esp)}]"
     elif verificar_prefixo(arq, ["XH0800296", "XI0630250", "MI0630200", "PR0300180"]):
@@ -2337,6 +2373,13 @@ def decidir_fluxo_peca(esp, identificador, definicao, pos_planilha, arq, caminho
     if (eh_civ_csv(pos_planilha, nome_sem_prefixo_obra) and esp is not None and 1.25 <= esp <= 3.00 + 0.005
             and (resultado is None or resultado.startswith(("Fluxo 1", "Fluxo 2", "Fluxo 4")))):
         resultado = f"Perfiladeira U e C [{fmt(esp)}]"
+    # ESCADA DE LANÇA (subtrecho 55, 4,75mm): a regra vale também DEPOIS das promoções acima para o Fluxo 3 (recorte grande, furo oblongo,
+    # corte em ângulo) - a peça tem dobra e a máquina de Fluxo 3 (plasma/laser) não serve. Só GC e a regra de 92mm (que já foram
+    # decididas lá em cima como Fluxo 3) e o ajuste manual da memória (que retorna antes de tudo) continuam mandando mais.
+    if eh_escada_lanca(of) and not (eh_gc or eh_92_475):
+        fluxo_lanca = regra_escada_lanca(esp, largura_dxf, altura_dxf)
+        if fluxo_lanca:
+            resultado = f"{fluxo_lanca} [{fmt(esp)}]"
     return resultado
 def identificar_grupos_fluxo3(planilha, pasta_base):
     """
@@ -5160,12 +5203,24 @@ def _cond_sem_grupo(rng, tipo, valor, col_grupo="GRUPO LIC"):
     return f'{base},--({rng("SETOR")}="{v}")'
 
 
+def _salvar_xlsx_rapido(wb, destino):
+    """wb.save(destino) com o zip no nível de compressão 1 (bem mais rápido; o arquivo fica só um pouco maior)."""
+    import functools as _fx, zipfile as _zf
+    import openpyxl.writer.excel as _ex
+    original = _ex.ZipFile
+    _ex.ZipFile = _fx.partial(_zf.ZipFile, compresslevel=1)
+    try:
+        wb.save(destino)
+    finally:
+        _ex.ZipFile = original
+
+
 def _corrigir_numfmt_graficos(caminho):
     """O openpyxl grava <numFmt formatCode=".."/> dos rótulos sem sourceLinked="0"; sem isso o Excel/LibreOffice podem ignorar o formato
     (e mostrar "0" onde o formato manda esconder). Acrescenta o atributo nos gráficos do relatório."""
     import zipfile, shutil, re as _re
     tmp = caminho + ".tmp"
-    with zipfile.ZipFile(caminho) as zin, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zout:
+    with zipfile.ZipFile(caminho) as zin, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as zout:
         for it in zin.infolist():
             dados = zin.read(it.filename)
             if it.filename.startswith("xl/charts/chart") and it.filename.endswith(".xml"):
@@ -6485,7 +6540,7 @@ def _inserir_imagem_xlsx(caminho, nome_aba, png_bytes, larg_px, alt_px, off_x_px
     dados["xl/drawings/_rels/" + nome_desenho.rsplit("/", 1)[1] + ".rels"] = rels_desenho.encode("utf-8")
     dados[nome_img] = png_bytes
     tmp = caminho + ".tmp"
-    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zout:
+    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as zout:
         ordem = ["[Content_Types].xml"] + [n for n in dados if n != "[Content_Types].xml"]
         for n in ordem:
             zout.writestr(n, dados[n])
@@ -6493,7 +6548,16 @@ def _inserir_imagem_xlsx(caminho, nome_aba, png_bytes, larg_px, alt_px, off_x_px
     return True
 
 
-def gerar_relatorio_ordens_fluxos(caminho_focco, registros, pasta_saida, log_fn=log):
+def _dbf_ordens():
+    """Módulo do agrupador de DBF (arquivo dbf_ordens.py, na mesma pasta deste script)."""
+    try:
+        from roteirizador_original import dbf_ordens as _m
+    except ImportError:
+        import dbf_ordens as _m
+    return _m
+
+
+def gerar_relatorio_ordens_fluxos(caminho_focco, registros, pasta_saida, log_fn=log, dbf_entries=None):
     """Cruza as ordens/máscara do Focco com os DXF roteirizados (registros) e
     gera o .xlsx de ordens x fluxos em `pasta_saida`. Devolve o caminho."""
     from openpyxl import Workbook
@@ -7344,13 +7408,33 @@ def gerar_relatorio_ordens_fluxos(caminho_focco, registros, pasta_saida, log_fn=
         for c_f in ws_f[linha_cab_aba.get(ws_f.title, 1)]:
             if c_f.value is not None and str(c_f.value) in larg_aba:
                 ws_f.column_dimensions[c_f.column_letter].width = larg_aba[str(c_f.value)]
+    try:                                             # CSC no mesmo padrão visual/impressão das abas do DBF (A4, faixa, LOTE, "P")
+        _ult_csc = max(r for r in range(1, wb["CSC"].max_row + 1) if wb["CSC"].cell(r, 1).value == "Total Geral")
+        _dbf_ordens().formatar_aba_csc(wb["CSC"], lote_ref, _ult_csc)
+    except Exception as ex_csc:
+        log_fn(f"⚠️  Não consegui aplicar o padrão de impressão na aba CSC ({ex_csc}); a aba está completa.")
+    if dbf_entries:                                  # DBF: CDI_PROG_PCT e CLEBER depois de CSC; DBF AGRUPADAS por último
+        try:
+            _d = _dbf_ordens()
+            log_fn("📚 Montando CDI_PROG_PCT, CLEBER e DBF AGRUPADAS a partir das DBF...")
+            n_dbf = _d.anexar_abas_dbf_entries(wb, dbf_entries, log_fn=log_fn, lote=lote_ref)
+            if n_dbf:
+                n_cdi, n_cle, n_dbfa = _d._DBF_ABA_CDI, _d._DBF_ABA_CLEBER, _d._DBF_ABA
+                outras = [w for w in wb._sheets if w.title not in (n_cdi, n_cle, n_dbfa)]
+                pos = next((i + 1 for i, w in enumerate(outras) if w.title == "CSC"), len(outras))
+                wb._sheets = outras[:pos] + [wb[n_cdi], wb[n_cle]] + outras[pos:] + [wb[n_dbfa]]
+                wb.active = 0
+            else:
+                log_fn("⚠️  Nenhuma linha de DBF lida; as abas DBF não foram criadas.")
+        except Exception as ex_dbf:
+            log_fn(f"⚠️  Não consegui montar as abas das DBF ({ex_dbf}); o restante do relatório está completo.")
     nome = f"Relatorio_Ordens_Fluxos_LOTE_{lote_ref}.xlsx" if lote_ref else "Relatorio_Ordens_Fluxos.xlsx"
     destino = os.path.join(pasta_saida, nome)
     try:
-        wb.save(destino)
+        _salvar_xlsx_rapido(wb, destino)
     except PermissionError:  # arquivo aberto no Excel - salva com outro nome
         destino = os.path.join(pasta_saida, nome.replace(".xlsx", datetime.now().strftime("_%H%M%S.xlsx")))
-        wb.save(destino)
+        _salvar_xlsx_rapido(wb, destino)
     try:
         _corrigir_numfmt_graficos(destino)
     except Exception as ex_fmt:
@@ -7986,7 +8070,12 @@ class AplicativoRoteirizador:
         msgs, tudo_ok = [], True
         for bruto in itens:
             tipo, c = _classificar_caminho(bruto)
-            if tipo == "tabela":
+            _nome_arq = os.path.basename(str(c))
+            if os.path.isfile(str(c)) and (os.path.splitext(_nome_arq)[1].lower() in (".dbf", ".xlsb", ".tsv")
+                                           or re.match(r"^\d{4}-\d", _nome_arq)):
+                self._ro_dbf_adicionar([str(c)])         # arquivo de DBF (ex.: 2064-4-02_L1.CSV) → lista "DBFs a agrupar"
+                msgs.append(f"📚 DBF: {_nome_arq}")
+            elif tipo == "tabela":
                 try:
                     arq = _resolver_arquivo_focco(c)
                 except Exception as ex:
@@ -8437,9 +8526,307 @@ class AplicativoRoteirizador:
         ttk.Button(barra_lista, text="Limpar lista", style="Secundario.TButton",
                    command=lambda: self.lista_ro_pastas.delete(0, "end")).pack(side="left", padx=(8, 0))
 
+        self._ro_montar_cards_dbf(pai)
+
         self.var_ro_saida = tk.StringVar()
         _, self.entry_ro_saida = linha_caminho("Salvar o relatório em", self.var_ro_saida, self._ro_escolher_saida)
 
+
+    # ---------- DBF: busca automática por obra + DBFs a agrupar (portado do Validador de Fluxos) ----------
+    def _ro_montar_cards_dbf(self, pai):
+        """Dois cards: '0) Busca automática por obra' e '1) DBFs a agrupar'. Os DBFs lidos entram no Excel
+        como CDI_PROG_PCT, CLEBER_TS x VM x VP x PERFIL e DBF AGRUPADAS (última aba)."""
+        self._ro_dbf_entries = []
+        card0 = tk.LabelFrame(pai, text=" 0) Busca automática por obra ", bg=_COR_FUNDO, fg=_COR_MARINHO,
+                              font=("Segoe UI", 10, "bold"), padx=10, pady=6, bd=1, relief="solid")
+        card0.pack(fill="x", pady=(0, 10))
+        tk.Label(card0, text="Pasta(s) raiz das obras — uma por linha (tenta cada uma até achar)", bg=_COR_FUNDO,
+                 fg=_COR_TEXTO_SEC, font=("Segoe UI", 9, "bold"), anchor="w").pack(fill="x")
+        self.txt_ro_dbf_raizes = tk.Text(card0, height=3, bg="#FFFFFF", fg=_COR_TEXTO, font=("Consolas", 9), wrap="none",
+                                         highlightthickness=1, highlightbackground=_COR_BORDA_CAMPO,
+                                         highlightcolor=_COR_DESTAQUE, borderwidth=0, undo=True)
+        self.txt_ro_dbf_raizes.pack(fill="x", pady=(2, 4))
+        linha_a = ttk.Frame(card0, style="TFrame")
+        linha_a.pack(fill="x", pady=(0, 6))
+        ttk.Button(linha_a, text="📁 Adicionar pasta…", style="Secundario.TButton",
+                   command=self._ro_dbf_add_raiz).pack(side="left")
+        ttk.Button(linha_a, text="🔍 Testar esta(s) pasta(s)", style="Secundario.TButton",
+                   command=self._ro_dbf_testar_raizes).pack(side="left", padx=(8, 0))
+        tk.Label(card0, text="Obra(s) — uma por linha", bg=_COR_FUNDO, fg=_COR_TEXTO_SEC,
+                 font=("Segoe UI", 9, "bold"), anchor="w").pack(fill="x")
+        tk.Label(card0, text="Digite o código completo (ex: 2058-102-02) pra pegar só aquele trecho, ou só o número da "
+                             "obra (ex: 2058) pra trazer todos os trechos dela de uma vez.",
+                 bg=_COR_FUNDO, fg=_COR_TEXTO_SEC, font=("Segoe UI", 8), anchor="w", justify="left",
+                 wraplength=1000).pack(fill="x")
+        self.txt_ro_dbf_obras = tk.Text(card0, height=6, bg="#FFFFFF", fg=_COR_TEXTO, font=("Consolas", 10),
+                                        highlightthickness=1, highlightbackground=_COR_BORDA_CAMPO,
+                                        highlightcolor=_COR_DESTAQUE, borderwidth=0, undo=True)
+        self.txt_ro_dbf_obras.pack(fill="x", pady=(2, 4))
+        self.txt_ro_dbf_obras.bind("<<Modified>>", self._ro_dbf_contar_obras)
+        linha_c = ttk.Frame(card0, style="TFrame")
+        linha_c.pack(fill="x")
+        self.btn_ro_dbf_buscar = ttk.Button(linha_c, text="🔍 Buscar e Carregar", style="Destaque.TButton",
+                                            command=self._ro_dbf_buscar)
+        self.btn_ro_dbf_buscar.pack(side="left")
+        self.btn_ro_dbf_pct = ttk.Menubutton(linha_c, text="🖼️ Listar PCT ▾", style="Secundario.TButton")
+        menu_pct = tk.Menu(self.btn_ro_dbf_pct, tearoff=0)
+        menu_pct.add_command(label="📋 Colar print (da área de transferência)", command=self._ro_dbf_pct_colar)
+        menu_pct.add_command(label="📂 Escolher imagem…", command=self._ro_dbf_pct_escolher)
+        self.btn_ro_dbf_pct["menu"] = menu_pct
+        self.btn_ro_dbf_pct.pack(side="left", padx=(8, 0))
+        self.lbl_ro_dbf_contador = tk.Label(linha_c, text="nenhuma obra digitada", bg=_COR_FUNDO, fg=_COR_TEXTO_SEC,
+                                            font=("Segoe UI", 9))
+        self.lbl_ro_dbf_contador.pack(side="left", padx=(12, 0))
+        self.var_ro_dbf_completa = tk.BooleanVar(value=False)
+        tk.Checkbutton(card0, text="Se não achar pelo atalho, varrer a pasta raiz inteira (mais lento — só ligue se "
+                                   "souber que a obra existe)", variable=self.var_ro_dbf_completa, bg=_COR_FUNDO,
+                       fg=_COR_TEXTO_SEC, activebackground=_COR_FUNDO, font=("Segoe UI", 9), anchor="w").pack(fill="x", pady=(4, 0))
+        self.lbl_ro_dbf_busca = tk.Label(card0, text="", bg=_COR_FUNDO, fg=_COR_TEXTO_SEC, font=("Segoe UI", 9),
+                                         anchor="w", justify="left", wraplength=1000)
+        self.lbl_ro_dbf_busca.pack(fill="x")
+
+        card1 = tk.LabelFrame(pai, text=" 1) DBFs a agrupar — arraste os arquivos para esta janela ou use o botão "
+                                        "(Excel, CSV/TXT, .xlsb, .dbf) ", bg=_COR_FUNDO, fg=_COR_MARINHO,
+                              font=("Segoe UI", 10, "bold"), padx=10, pady=6, bd=1, relief="solid")
+        card1.pack(fill="x", pady=(0, 10))
+        linha1 = ttk.Frame(card1, style="TFrame")
+        linha1.pack(fill="x", pady=(0, 4))
+        ttk.Button(linha1, text="➕ Adicionar arquivos…", style="Secundario.TButton",
+                   command=self._ro_dbf_add_arquivos).pack(side="left")
+        ttk.Button(linha1, text="🗑️ Limpar tudo", style="Secundario.TButton",
+                   command=self._ro_dbf_limpar).pack(side="left", padx=(8, 0))
+        fr_l = ttk.Frame(card1, style="TFrame")
+        fr_l.pack(fill="x")
+        self.lista_ro_dbf = tk.Listbox(fr_l, height=5, bg="#FFFFFF", fg=_COR_TEXTO, selectbackground=_COR_DESTAQUE,
+                                       selectforeground=_COR_SOBRE_NEON, font=("Segoe UI", 9), activestyle="none",
+                                       highlightthickness=1, highlightbackground=_COR_BORDA_CAMPO,
+                                       highlightcolor=_COR_DESTAQUE, borderwidth=0, selectmode="extended")
+        sc_l = ttk.Scrollbar(fr_l, orient="vertical", command=self.lista_ro_dbf.yview)
+        self.lista_ro_dbf.configure(yscrollcommand=sc_l.set)
+        self.lista_ro_dbf.pack(side="left", fill="x", expand=True)
+        sc_l.pack(side="left", fill="y")
+        self.lbl_ro_dbf_status = tk.Label(card1, text="Nenhum DBF carregado. Ao gerar o relatório, os DBFs desta lista "
+                                          "entram como CDI_PROG_PCT, CLEBER e DBF AGRUPADAS (última aba).",
+                                          bg=_COR_FUNDO, fg=_COR_TEXTO_SEC, font=("Segoe UI", 9), anchor="w",
+                                          justify="left", wraplength=1000)
+        self.lbl_ro_dbf_status.pack(fill="x", pady=(4, 0))
+        try:
+            salvo = carregar_preferencia_ui("ro_dbf_raizes", "") or ""
+        except Exception:
+            salvo = ""
+        raizes = [x for x in salvo.splitlines() if x.strip()] or list(_dbf_ordens().RAIZES_PADRAO)
+        self.txt_ro_dbf_raizes.insert("1.0", "\n".join(raizes))
+
+    def _ro_dbf_fundo(self, funcao, ao_concluir, msg=""):
+        """Roda `funcao` em 2º plano e chama ao_concluir(resultado) na tela; erro vira aviso."""
+        if msg:
+            self.lbl_ro_dbf_busca.config(text=msg)
+        for b in (self.btn_ro_dbf_buscar, self.btn_ro_dbf_pct):
+            try:
+                b.config(state="disabled")
+            except Exception:
+                pass
+
+        def _trab():
+            try:
+                res, erro = funcao(), None
+            except Exception as ex:                          # noqa: BLE001
+                res, erro = None, ex
+
+            def _fim():
+                for b in (self.btn_ro_dbf_buscar, self.btn_ro_dbf_pct):
+                    try:
+                        b.config(state="normal")
+                    except Exception:
+                        pass
+                if erro is not None:
+                    self.lbl_ro_dbf_busca.config(text=f"⚠️ Erro: {erro}")
+                    messagebox.showwarning("DBF", str(erro), parent=self.root)
+                else:
+                    ao_concluir(res)
+            self.root.after(0, _fim)
+        threading.Thread(target=_trab, daemon=True).start()
+
+    def _ro_dbf_contar_obras(self, _e=None):
+        try:
+            self.txt_ro_dbf_obras.edit_modified(False)
+            n = len([o for o in self.txt_ro_dbf_obras.get("1.0", "end").splitlines() if o.strip()])
+            self.lbl_ro_dbf_contador.config(text="nenhuma obra digitada" if n == 0 else
+                                            ("1 obra digitada" if n == 1 else f"{n} obras digitadas"))
+        except Exception:
+            pass
+
+    def _ro_dbf_lista_raizes(self):
+        return [r.strip() for r in self.txt_ro_dbf_raizes.get("1.0", "end").splitlines() if r.strip()]
+
+    def _ro_dbf_lista_obras(self):
+        return [o.strip() for o in self.txt_ro_dbf_obras.get("1.0", "end").splitlines() if o.strip()]
+
+    def _ro_dbf_add_raiz(self):
+        pasta = filedialog.askdirectory(parent=self.root, title="Selecionar pasta raiz das obras")
+        if pasta:
+            if pasta not in self._ro_dbf_lista_raizes():
+                self.txt_ro_dbf_raizes.insert("end", ("" if self.txt_ro_dbf_raizes.get("1.0", "end").strip() == ""
+                                                      else "\n") + pasta)
+
+    def _ro_dbf_testar_raizes(self):
+        raizes = self._ro_dbf_lista_raizes()
+        if not raizes:
+            messagebox.showwarning("Aviso", "Digite ou adicione pelo menos uma pasta raiz primeiro.", parent=self.root)
+            return
+        d = _dbf_ordens()
+        texto = ""
+        for raiz in raizes:
+            texto += "\n".join(d.diagnosticar_pasta_raiz(raiz)) + "\n\n" + ("─" * 60) + "\n\n"
+        jan = tk.Toplevel(self.root)
+        jan.title("O que o programa está vendo nessa(s) pasta(s)")
+        jan.geometry("820x520")
+        txt = tk.Text(jan, wrap="word", font=("Consolas", 9))
+        sc = ttk.Scrollbar(jan, orient="vertical", command=txt.yview)
+        txt.configure(yscrollcommand=sc.set)
+        sc.pack(side="right", fill="y")
+        txt.pack(side="left", fill="both", expand=True)
+        txt.insert("1.0", texto)
+        txt.configure(state="disabled")
+
+    def _ro_dbf_buscar(self):
+        raizes, obras = self._ro_dbf_lista_raizes(), self._ro_dbf_lista_obras()
+        if not raizes:
+            messagebox.showwarning("Aviso", "Informe ao menos uma pasta raiz das obras (uma por linha).", parent=self.root)
+            return
+        validas = [r for r in raizes if os.path.isdir(r)]
+        if not validas:
+            messagebox.showwarning("Aviso", "Nenhuma das pastas raiz informadas existe ou está acessível.", parent=self.root)
+            return
+        if not obras:
+            messagebox.showwarning("Aviso", "Digite ao menos uma obra (uma por linha).", parent=self.root)
+            return
+        try:
+            salvar_preferencia_ui("ro_dbf_raizes", "\n".join(raizes))
+        except Exception:
+            pass
+        completa = bool(self.var_ro_dbf_completa.get())
+        d = _dbf_ordens()
+        self._ro_dbf_fundo(lambda: d.buscar_dbfs_por_obra_ext(validas, obras, busca_completa=completa),
+                           self._ro_dbf_busca_concluida,
+                           f"Procurando {len(obras)} obra(s) em {len(validas)} pasta(s)…")
+
+    def _ro_dbf_busca_concluida(self, resultado):
+        encontrados, nao_achadas = resultado
+        msg = f"{len(encontrados)} arquivo(s) encontrado(s)."
+        if encontrados:
+            self._ro_dbf_adicionar(encontrados)
+        if nao_achadas:
+            msg += "  Não achei: " + ", ".join(nao_achadas)
+            messagebox.showinfo("Obras não encontradas",
+                                "Não encontrei DBF para estas obras:\n\n" + "\n".join(nao_achadas) +
+                                "\n\nConfira o código, use “Testar esta(s) pasta(s)”, marque a varredura completa ou "
+                                "adicione o arquivo manualmente em “1) DBFs a agrupar”.", parent=self.root)
+        self.lbl_ro_dbf_busca.config(text=msg)
+
+    def _ro_dbf_add_arquivos(self):
+        paths = filedialog.askopenfilenames(
+            parent=self.root, title="Selecionar DBFs",
+            filetypes=[("Suportados", "*.xlsx *.xlsm *.xls *.xlsb *.csv *.txt *.tsv *.dbf"), ("Todos", "*.*")])
+        self._ro_dbf_adicionar(list(paths))
+
+    def _ro_dbf_adicionar(self, paths):
+        paths = [p for p in paths if not any(e["path"] == p for e in self._ro_dbf_entries)]
+        if not paths:
+            return
+        d = _dbf_ordens()
+        self._ro_dbf_fundo(lambda: d._ler_dbfs(paths), self._ro_dbf_lidos, f"Lendo {len(paths)} arquivo(s)…")
+
+    def _ro_dbf_lidos(self, novas):
+        self._ro_dbf_entries.extend(novas)
+        self._ro_dbf_render()
+
+    def _ro_dbf_limpar(self):
+        self._ro_dbf_entries = []
+        self._ro_dbf_render()
+
+    def _ro_dbf_render(self):
+        self.lista_ro_dbf.delete(0, "end")
+        for e in self._ro_dbf_entries:
+            self.lista_ro_dbf.insert("end", f"{'✓' if e['status'] == 'ok' else '✕'} {e['nome']} — {e['msg']}")
+        ok = [e for e in self._ro_dbf_entries if e["status"] == "ok"]
+        if not self._ro_dbf_entries:
+            self.lbl_ro_dbf_status.config(text="Nenhum DBF carregado. Ao gerar o relatório, os DBFs desta lista "
+                                               "entram como CDI_PROG_PCT, CLEBER e DBF AGRUPADAS (última aba).")
+        else:
+            self.lbl_ro_dbf_status.config(
+                text=f"{len(ok)} arquivo(s) lido(s) com sucesso, {sum(len(e['rows']) for e in ok)} linha(s). "
+                     f"Ao gerar o relatório entram CDI_PROG_PCT, CLEBER e DBF AGRUPADAS (última aba).")
+
+    # Listar PCT (OCR de print) ----
+    def _ro_dbf_pct_colar(self):
+        try:
+            from PIL import ImageGrab
+            img = ImageGrab.grabclipboard()
+        except Exception:
+            img = None
+        if img is None or not hasattr(img, "save"):
+            messagebox.showinfo("Listar PCT", "Não há imagem na área de transferência.\nTire um print da planilha "
+                                "(mostrando a coluna OF-TRECHO) e use Colar de novo.", parent=self.root)
+            return
+        import tempfile
+        caminho = os.path.join(tempfile.gettempdir(), f"listar_pct_{os.getpid()}.png")
+        img.save(caminho)
+        self._ro_dbf_pct_ler(caminho, apagar=True)
+
+    def _ro_dbf_pct_escolher(self):
+        caminho = filedialog.askopenfilename(
+            parent=self.root, title="Print da planilha do pacote",
+            filetypes=[("Imagens", "*.png *.jpg *.jpeg *.bmp *.gif *.webp *.tif *.tiff"), ("Todos", "*.*")])
+        if caminho:
+            self._ro_dbf_pct_ler(caminho)
+
+    def _ro_dbf_pct_ler(self, caminho, apagar=False):
+        d = _dbf_ordens()
+
+        def _apagar():
+            if apagar:
+                try:
+                    os.remove(caminho)
+                except OSError:
+                    pass
+        if not d.ocr_disponivel():
+            if not messagebox.askyesno("Listar PCT — leitor de imagens",
+                                       "Falta o leitor de imagens (RapidOCR) neste computador.\n\nQuer que eu instale "
+                                       "agora? (precisa de internet; é só uma vez, leva 1-2 minutos)\nAo terminar, o "
+                                       "print é lido automaticamente.", parent=self.root):
+                _apagar()
+                return
+            self._ro_dbf_fundo(d.instalar_leitor_ocr, lambda _ok: self._ro_dbf_pct_ler(caminho, apagar),
+                               "Instalando o leitor de imagens…")
+            return
+
+        def _fim(obras):
+            _apagar()
+            self._ro_dbf_pct_concluido(obras)
+        self._ro_dbf_fundo(lambda: d.ler_obras_da_imagem(caminho), _fim, "Lendo o print do pacote (OCR)…")
+
+    def _ro_dbf_pct_concluido(self, obras):
+        if not obras:
+            self.lbl_ro_dbf_busca.config(text="⚠️ Listar PCT: nenhuma obra encontrada na imagem")
+            messagebox.showinfo("Listar PCT", "Não achei nenhuma OF-TRECHO (ex.: 2057-100-03) nessa imagem.\n"
+                                "Mande um print mais nítido, mostrando a coluna OF-TRECHO.", parent=self.root)
+            return
+        chave = lambda o: re.sub(r"\s+", "", o)
+        atuais = self._ro_dbf_lista_obras()
+        ja = {chave(o) for o in atuais}
+        novas = []
+        for o in obras:
+            if chave(o) not in ja:
+                ja.add(chave(o))
+                novas.append(o)
+        if novas:
+            self.txt_ro_dbf_obras.delete("1.0", "end")
+            self.txt_ro_dbf_obras.insert("1.0", "\n".join(atuais + novas))
+        rep = len(obras) - len(novas)
+        self.lbl_ro_dbf_busca.config(
+            text=f"✅ Listar PCT: {len(novas)} obra(s) listada(s)" + (f" · {rep} já estava(m) na lista" if rep else "")
+                 + " — confira antes de buscar (a leitura de imagem pode errar um dígito)")
 
     def _ro_escolher_focco(self):
         caminho = filedialog.askopenfilename(
@@ -8528,12 +8915,13 @@ class AplicativoRoteirizador:
         self.txt_ro_log.configure(state="normal")
         self.txt_ro_log.delete("1.0", "end")
         self.txt_ro_log.configure(state="disabled")
-        threading.Thread(target=self._ro_executar, args=(focco, pastas, saida), daemon=True).start()
+        dbf_ok = [e for e in getattr(self, "_ro_dbf_entries", []) if e.get("status") == "ok"]
+        threading.Thread(target=self._ro_executar, args=(focco, pastas, saida, dbf_ok), daemon=True).start()
 
-    def _ro_executar(self, focco, pastas, saida):
+    def _ro_executar(self, focco, pastas, saida, dbf_entries=()):
         try:
             registros = coletar_registros_das_pastas(pastas, log_fn=self._ro_log)
-            destino = gerar_relatorio_ordens_fluxos(focco, registros, saida, log_fn=self._ro_log)
+            destino = gerar_relatorio_ordens_fluxos(focco, registros, saida, log_fn=self._ro_log, dbf_entries=list(dbf_entries))
             self._ro_log(f"✅ Relatório salvo em: {destino}")
             self.root.after(0, self._ro_finalizar, destino, None)
         except Exception as ex:

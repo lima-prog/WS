@@ -844,7 +844,8 @@ def _ro_executar(focco, pastas):
         saida = pasta_downloads()
         os.makedirs(saida, exist_ok=True)
         regs = mod.coletar_registros_das_pastas(pastas, mod.log)
-        destino = mod.gerar_relatorio_ordens_fluxos(focco, regs, saida, mod.log)
+        dbf_ok = [e for e in _RO_DBF["entries"] if e.get("status") == "ok"]       # V301: DBF das obras (CDI, CLEBER, DBF AGRUPADAS)
+        destino = mod.gerar_relatorio_ordens_fluxos(focco, regs, saida, mod.log, dbf_entries=dbf_ok or None)
         escoar()
         _RO["res"] = {"caminho": destino, "nome": os.path.basename(destino), "pasta": saida,
                       "resumo": _ro_resumo(_RO["log"], destino)}
@@ -878,6 +879,129 @@ def ro_abrir(qual: str = "arquivo") -> dict:
         return {"ok": False, "erro": "O arquivo não está mais na pasta Downloads: " + alvo}
     return fabrica.abrir_pasta_caminho(alvo)
 
+
+# ------------------------------------------------------------------ V301: DBF das obras no Relatório de ordens x fluxos
+# Mesmo código do app da rede (roteirizador_original/dbf_ordens.py): busca as DBF de cada obra nas pastas raiz, lê/empilha e,
+# ao gerar o relatório, cria as abas CDI_PROG_PCT, CLEBER_TS x VM x VP x PERFIL e DBF AGRUPADAS (última aba).
+# Padrão PPCPM: as pastas raiz são as FIXAS do sistema (as mesmas do Agrupador | Base), não as do app da rede.
+_ID_ATALHO_LIBERACOES = "1ZwSq5uhu8VPwI99yMC0iAhkM3Ep2MZB1"
+RAIZES_DBF = [
+    "G:\\.shortcut-targets-by-id\\" + _ID_ATALHO_LIBERACOES + "\\LIBERACOES\\LIBERAÇÕES FOCCO",
+    "\\\\172.25.0.7\\lib-eng\\LIBERAÇÕES ENGENHARIA",
+]
+_RO_DBF = {"rodando": False, "msg": "", "entries": [], "nao": [], "erro": ""}
+
+
+def _isdir_prazo(caminho: str, prazo: float = 6.0) -> bool:
+    res = {}
+
+    def _v():
+        try:
+            res["ok"] = os.path.isdir(caminho)
+        except OSError:
+            res["ok"] = False
+    t = threading.Thread(target=_v, daemon=True)
+    t.start()
+    t.join(prazo)
+    return bool(res.get("ok"))
+
+
+def _raizes_dbf() -> list:
+    """Pastas raiz fixas que este PC enxerga (o Google Drive pode estar em outra letra)."""
+    import re
+    achadas = []
+    for cam in RAIZES_DBF:
+        if _isdir_prazo(cam):
+            achadas.append(cam)
+            continue
+        if re.match(r"^[A-Za-z]:\\", cam) and os.name == "nt":
+            for letra in "HIJKLMNOPQRSTUVWXYZDEF":
+                alt = letra + ":" + cam[2:]
+                if os.path.isdir(letra + ":\\") and _isdir_prazo(alt, 3.0):
+                    achadas.append(alt)
+                    break
+    return achadas
+
+
+def _dbf_mod():
+    return _modulo()._dbf_ordens()
+
+
+def _dbf_lista() -> list:
+    return [{"nome": e.get("nome") or os.path.basename(str(e.get("path") or "")), "ok": e.get("status") == "ok",
+             "msg": str(e.get("msg") or ""), "linhas": len(e.get("rows") or [])} for e in _RO_DBF["entries"]]
+
+
+def ro_dbf_estado() -> dict:
+    ok = [e for e in _RO_DBF["entries"] if e.get("status") == "ok"]
+    return _limpo({"ok": True, "rodando": _RO_DBF["rodando"], "msg": _RO_DBF["msg"], "erro": _RO_DBF["erro"],
+                   "nao": _RO_DBF["nao"], "lista": _dbf_lista(), "arquivos": len(ok),
+                   "linhas": sum(len(e.get("rows") or []) for e in ok)})
+
+
+def _dbf_adicionar(paths: list) -> int:
+    ja = {e.get("path") for e in _RO_DBF["entries"]}
+    novos = [p for p in paths if p not in ja]
+    if novos:
+        _RO_DBF["entries"].extend(_dbf_mod()._ler_dbfs(novos))
+    return len(novos)
+
+
+def _dbf_fundo(funcao, msg: str) -> dict:
+    d = disponivel()
+    if not d["ok"]:
+        return d
+    if _RO_DBF["rodando"]:
+        return {"ok": False, "erro": "Ainda estou lendo as DBF da busca anterior."}
+    _RO_DBF.update(rodando=True, msg=msg, erro="")
+
+    def trab():
+        try:
+            _RO_DBF["msg"] = funcao() or ""
+        except Exception as ex:  # noqa: BLE001
+            _RO_DBF["erro"] = str(ex) or ex.__class__.__name__
+            _RO_DBF["msg"] = ""
+        finally:
+            _RO_DBF["rodando"] = False
+    threading.Thread(target=trab, daemon=True).start()
+    return ro_dbf_estado()
+
+
+def ro_dbf_buscar(obras: list, completa: bool = False) -> dict:
+    obras = [str(o).strip() for o in (obras or []) if str(o).strip()]
+    if not obras:
+        return {"ok": False, "erro": "Digite ao menos uma obra (uma por linha)."}
+
+    def f():
+        raizes = _raizes_dbf()
+        if not raizes:
+            raise RuntimeError("Este computador não acessa nenhuma das pastas raiz das obras (LIBERAÇÕES FOCCO no Google Drive "
+                               "ou LIBERAÇÕES ENGENHARIA na rede).")
+        achados, nao = _dbf_mod().buscar_dbfs_por_obra_ext(raizes, obras, busca_completa=bool(completa))
+        _RO_DBF["nao"] = list(nao or [])
+        n = _dbf_adicionar(list(achados or []))
+        return f"{len(achados or [])} arquivo(s) encontrado(s), {n} novo(s) na lista." + \
+            (f" Não achei: {', '.join(nao)}" if nao else "")
+    _RO_DBF["nao"] = []
+    return _dbf_fundo(f, f"Procurando {len(obras)} obra(s) nas pastas raiz…")
+
+
+def ro_dbf_adicionar(caminhos: list) -> dict:
+    caminhos = [str(c) for c in (caminhos or []) if str(c or "").strip() and os.path.isfile(str(c))]
+    if not caminhos:
+        return {"ok": False, "erro": "Arquivo não encontrado."}
+    return _dbf_fundo(lambda: f"{_dbf_adicionar(caminhos)} arquivo(s) lido(s).", f"Lendo {len(caminhos)} arquivo(s)…")
+
+
+def ro_dbf_remover(i: int = -1) -> dict:
+    if _RO_DBF["rodando"]:
+        return {"ok": False, "erro": "Espere terminar a leitura das DBF."}
+    if i < 0:
+        _RO_DBF.update(entries=[], nao=[], msg="", erro="")
+    elif i < len(_RO_DBF["entries"]):
+        _RO_DBF["entries"].pop(i)
+    return ro_dbf_estado()
+
 # ------------------------------------------------------------------ roteamento (chamado pelo app.py)
 def get(acao: str, q: dict) -> dict:
     if acao == "estado":
@@ -890,6 +1014,8 @@ def get(acao: str, q: dict) -> dict:
         return pesos()
     if acao == "verificador":
         return verificador()
+    if acao == "ro_dbf_estado":
+        return ro_dbf_estado()
     if acao == "ro_estado":
         return ro_estado(int(q.get("desde") or 0) if str(q.get("desde") or "0").isdigit() else 0)
     return {"ok": False, "erro": "Ação desconhecida."}
@@ -922,6 +1048,12 @@ def post(acao: str, d: dict) -> dict:
         return vr_conferir(str(d.get("planilha") or ""), str(d.get("caminho") or ""))
     if acao == "vr_salvar":
         return vr_salvar(d.get("itens") or [])
+    if acao == "ro_dbf_buscar":
+        return ro_dbf_buscar(list(d.get("obras") or []), bool(d.get("completa")))
+    if acao == "ro_dbf_adicionar":
+        return ro_dbf_adicionar(list(d.get("caminhos") or []))
+    if acao == "ro_dbf_remover":
+        return ro_dbf_remover(int(d.get("i", -1)))
     if acao == "ro_iniciar":
         return ro_iniciar(str(d.get("focco") or ""), list(d.get("pastas") or []), str(d.get("sessao") or ""))
     if acao == "ro_abrir":
