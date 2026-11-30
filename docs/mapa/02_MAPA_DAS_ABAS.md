@@ -20,6 +20,7 @@ Ligada à **PLANILHA DE CONTROLE DE PACOTES ENTREGUES.xlsx** (aba LIBERAÇÃO DE
 | Impressão Casada \| Multi obra | pg5 | Mesma lógica para várias obras; botão ATUALIZAR zera a tela. |
 | Impressão Grupo - LIC | pg6 | Impressão por grupo LIC. |
 | Impressão - FLUXO 04 | pg7 | Impressão do fluxo 04. |
+| Impressão - Centro de Serviço | pg23 | (V306, do app da rede) PDF do pacote + relatório de Ordens x Fluxos → ordens do setor CENTRO DE SERVIÇO por desenho (aba BASE DE DADOS) e espessura, sem misturar desenhos; PDF ou um por obra (Py, métodos `_csc_*`). |
 
 ## Processo de validação
 | Aba | id | O que faz |
@@ -29,8 +30,8 @@ Ligada à **PLANILHA DE CONTROLE DE PACOTES ENTREGUES.xlsx** (aba LIBERAÇÃO DE
 ## Gerenciador de Roteiros
 | Aba | id | O que faz |
 |---|---|---|
-| Gerar relatórios das ordens | pg13 | Relatório de Ordens x Fluxos a partir do arquivo do Focco. Desde V296, no sistema instalado usa o código Python do app da rede (regras novas + gráficos); botão "Abrir Excel do relatório" (salvo em Downloads). |
-| Gerenciamento de roteiro - ERP | pg15 | Gerencia roteiros do ERP; regras em massa. |
+| Gerar relatórios das ordens | pg13 | Relatório de Ordens x Fluxos a partir do arquivo do Focco. Desde V296, no sistema instalado usa o código Python do app da rede (regras novas + gráficos); botão "Abrir Excel do relatório" (salvo em Downloads). Desde V301: cartão **DBF das obras** (busca nas pastas raiz fixas, Listar PCT, Adicionar arquivos) → abas CDI_PROG_PCT, CLEBER e DBF AGRUPADAS (`fabrica_rot.ro_dbf_*` + `dbf_ordens.py`). |
+| Gerenciamento de roteiro - ERP | pg15 | Gerencia roteiros do ERP; regras em massa. Desde V305: aviso ALTERAÇÃO DE ROTEIRO CONCLUÍDA depois do envio no intranet. |
 | Alteração de Roteiros | pg10 | Altera roteiros; regras em massa. |
 
 ## Área de impressão
@@ -46,10 +47,10 @@ Backends `python/ppcpm/fabrica_{rot,ren,cam,esp,cor,vis,aud}.py`, carregados por
 |---|---|---|
 | Roteirizador DXF (Roteirizador, Divergências, Peso por fluxo, Verificador) | pg22 | rot |
 | Renomear DXF | pg19 | ren |
-| Conversor CAM → DXF | pg20 | cam |
+| Conversor CAM → DXF | pg20 | cam — abas Conversor · Visualizador CAM · Filtrar / Pesquisar, Cancelar e conferência do DXF (V302) |
 | Espelhar DXF | pg17 | esp |
-| Corte Inteligente | pg18 | cor |
-| Visualizador DXF | pg16 | vis |
+| Corte Inteligente | pg18 | cor — Edições especiais, peça vertical girada, aproveitamento de chapas + Plano de chapas na Downloads (V304) |
+| Visualizador DXF | pg16 | vis — teclas 1–5 = Fluxo 1–4 / LASER (V303) |
 | Criar Pasta / Auditoria | pg21 | aud |
 
 ## Outros itens do menu
