@@ -7,6 +7,7 @@
 
 ## 2026-11-30
 
+- `8c29dd1` V300: etiqueta de grupo — nome que não cabe numa linha (PERFIL L - PROJOIST) sai em 2 linhas; corrige letras sobrepostas na Zebra
 - `416ebed` V299: Impressão de Etiquetas — novo grupo PERFIL L - PROJOIST (setor PERFILADEIRA BANZO JOIST), uma etiqueta só por pacote
 ## 2026-11-27
 
