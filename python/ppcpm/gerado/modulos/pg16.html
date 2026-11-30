@@ -298,7 +298,7 @@ input.campo-in.er,input[data-ao-mudar].er{background:#fdf6f6;border-color:#f3c7c
   <div class="vi-nav"><button class="b" data-a="ant" id="vi-ant" disabled>◀ Anterior</button><button class="b" data-a="prox" id="vi-prox" disabled>Próximo ▶</button></div>
   <button class="b" data-a="atalhos" title="Configurar atalhos e Auto-Ajuste"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Atalhos</button>
 </div>
-<div class="vi-status" id="vi-st">Pronto — TAB para carregar pasta  |  ESPAÇO para navegar</div>
+<div class="vi-status" id="vi-st">Pronto — TAB para carregar pasta  |  ESPAÇO para navegar  |  1–5 = mandar para Fluxo 1–4 / LASER</div>
 
 <script>
 /* Preparação fábrica — funções comuns dos apps que rodam dentro da aba (janela do sistema, pastas, arquivos, API). */
@@ -442,17 +442,18 @@ input.campo-in.er,input[data-ao-mudar].er{background:#fdf6f6;border-color:#f3c7c
     $('#vi-abrir').disabled = $('#vi-atual').disabled = !e.folder_path;
     $('#vi-criar').innerHTML = e.tipos.map(function (t) { return '<button class="b" data-criar="' + esc(t) + '">' + esc(t) + '</button>'; }).join('');
     $('#vi-mover').innerHTML = e.tipos.map(function (t) {
-      var m = e.mover[t]; return '<button class="b" data-mover="' + esc(t) + '"' + (m && tem ? '' : ' disabled') + ' title="' + esc(m ? 'Mover para: ' + m : "Pasta '" + t + "' não encontrada") + '">' + esc(t) + '</button>';
+      var m = e.mover[t]; return '<button class="b" data-mover="' + esc(t) + '"' + (m && tem ? '' : ' disabled') + ' title="' + esc((m ? 'Mover para: ' + m : "Pasta '" + t + "' não encontrada") + (TECLA_FX[t] ? '  ·  tecla ' + TECLA_FX[t] + ' (cria a pasta se faltar)' : '')) + '">' + esc(t) + '</button>';
     }).join('');
     if (!sem) { if (tem) carregarPeca(); else vazio(); }
   }
+  var TECLA_FX = { 'Fluxo 1': '1', 'Fluxo 2': '2', 'Fluxo 3': '3', 'Fluxo 4': '4', 'LASER': '5' };
   function vazio() {
     P = null; $('#vi-svg').innerHTML = ''; $('#vi-vazio').style.display = '';
     var er = $('#vi-tela .vi-erro'); if (er) er.remove();
     $('#vi-nome').textContent = 'Nenhum arquivo carregado'; $('#vi-nome').className = 'vi-nome vazio';
     $('#vi-pastas').textContent = '—'; $('#vi-hud').textContent = '—';
     $('#vi-esp').innerHTML = '<div class="vi-esp-t" style="font-style:italic;color:#8a8a8a;background:none;border:0">ESPECIFICAÇÕES</div>';
-    status('Pronto — TAB para carregar pasta  |  ESPAÇO para navegar');
+    status('Pronto — TAB para carregar pasta  |  ESPAÇO para navegar  |  1–5 = mandar para Fluxo 1–4 / LASER');
   }
   function carregarPeca() {
     api('peca').then(function (p) {
@@ -540,6 +541,17 @@ input.campo-in.er,input[data-ao-mudar].er{background:#fdf6f6;border-color:#f3c7c
       if (r.perguntar) return F.confirmar(r.titulo, r.texto).then(function (ok) { if (ok) criarPasta(t, true); });
       aplicar(r, true); if (r.status) status(r.status, 3000);
     });
+  }
+  var movendo = false;
+  function moverRapido(t, substituir) {
+    if (!E || !E.total || movendo) return;
+    movendo = true;
+    api('mover_rapido', { tipo: t, substituir: !!substituir }).then(function (r) {
+      movendo = false;
+      if (r.ok === false) return F.erro(r);
+      if (r.perguntar) return F.confirmar(r.titulo, r.texto).then(function (ok) { if (ok) moverRapido(t, true); });
+      aplicar(r); if (r.status) status(r.status, 3000);
+    }, function () { movendo = false; });
   }
   function moverPara(t, passo) {
     api('mover', { tipo: t, passo: passo || '' }).then(function (r) {
@@ -638,6 +650,9 @@ input.campo-in.er,input[data-ao-mudar].er{background:#fdf6f6;border-color:#f3c7c
     if (t === 'Space') { ev.preventDefault(); return navegador(); }
     var mapa = { next_file: 'prox', prev_file: 'ant', reset_zoom: 'reset', fit_view: 'ajustar', load_folder: 'carregar', discard_files: 'descartar' };
     for (var k in mapa) if (AT[k] && AT[k].toUpperCase() === t.toUpperCase()) { ev.preventDefault(); return acao(mapa[k]); }
+    /* V303 (app da rede): teclas 1–5 mandam a peça direto para Fluxo 1/2/3/4/LASER (cria a pasta do fluxo se faltar, sem confirmação) */
+    var FX = { '1': 'Fluxo 1', '2': 'Fluxo 2', '3': 'Fluxo 3', '4': 'Fluxo 4', '5': 'LASER' };
+    if (!ev.ctrlKey && !ev.altKey && !ev.metaKey && FX[ev.key]) { ev.preventDefault(); return moverRapido(FX[ev.key]); }
   });
   /* zoom na roda do mouse e arrastar para mover (como no pyqtgraph) */
   var tela = null, arr = null;

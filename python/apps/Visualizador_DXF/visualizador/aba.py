@@ -248,7 +248,12 @@ class AbaVisualizador(QtWidgets.QWidget):
         y = gv_global.y() + (gv_rect.height() - dlg.height()) // 2
         dlg.move(x, y)
 
-        dlg.exec_()
+        # não modal: mantém a referência e deixa o resto do programa utilizável em segundo plano
+        if getattr(self, "_dlg_nav", None) is not None:
+            try: self._dlg_nav.close()
+            except Exception: pass
+        self._dlg_nav = dlg
+        dlg.show(); dlg.raise_(); dlg.activateWindow()
 
     def _load_folder_from_navigator(self, path):
         """Carrega os DXFs da pasta selecionada no navegador."""
@@ -305,7 +310,7 @@ class AbaVisualizador(QtWidgets.QWidget):
         container, layout = self._make_scroll_panel("📁 CRIAR PASTAS")
 
         folder_buttons = [(t, COR_BORDA, COR_DESTAQUE) for t in (
-            "Fluxo 1", "Fluxo 2", "Fluxo 3", "Fluxo 4", "Acessórios Padrão",
+            "Fluxo 1", "Fluxo 2", "Fluxo 3", "Fluxo 4", "LASER", "Acessórios Padrão",
             "Perfiladeira U E C", "Perfiladeira L", "Joist", "Terça Z")]
         for text, border, hover in folder_buttons:
             btn = QtWidgets.QPushButton(text)
@@ -331,7 +336,7 @@ class AbaVisualizador(QtWidgets.QWidget):
         info.setAlignment(QtCore.Qt.AlignCenter)
         layout.addWidget(info)
 
-        for folder_type in ["Fluxo 1","Fluxo 2","Fluxo 3","Fluxo 4",
+        for folder_type in ["Fluxo 1","Fluxo 2","Fluxo 3","Fluxo 4","LASER",
                              "Acessórios Padrão","Perfiladeira U E C","Perfiladeira L",
                              "Joist","Terça Z"]:
             btn = QtWidgets.QPushButton(folder_type)
@@ -497,6 +502,8 @@ class AbaVisualizador(QtWidgets.QWidget):
         self.zoom_slider.valueChanged.connect(self.update_zoom)
         self.setup_shortcuts()
 
+    ATALHOS_FLUXO = {"1": "Fluxo 1", "2": "Fluxo 2", "3": "Fluxo 3", "4": "Fluxo 4", "5": "LASER"}
+
     def setup_shortcuts(self):
         self.shortcut_objects = []
         shortcuts_map = {
@@ -515,6 +522,13 @@ class AbaVisualizador(QtWidgets.QWidget):
                     self.shortcut_objects.append(sc)
                 except Exception as e:
                     print(f"Erro ao criar atalho {ks}: {e}")
+
+        # Atalhos 1-5: manda a peça atual direto pro Fluxo 1/2/3/4/LASER
+        # (cria a pasta do fluxo se ainda não existir, sem pedir confirmação).
+        for tecla, tipo in self.ATALHOS_FLUXO.items():
+            sc_fx = QtWidgets.QShortcut(QtGui.QKeySequence(tecla), self)
+            sc_fx.activated.connect(lambda t=tipo: self.mover_para_fluxo_rapido(t))
+            self.shortcut_objects.append(sc_fx)
 
         # Atalho ESPAÇO para o navegador de pastas
         sc_nav = QtWidgets.QShortcut(QtGui.QKeySequence(QtCore.Qt.Key_Space), self)
@@ -628,6 +642,10 @@ class AbaVisualizador(QtWidgets.QWidget):
         if not folder_path:
             return False
         name = os.path.basename(folder_path)
+        # "LASER [espessura]" também é pasta de fluxo (máquina laser): sem isso a pasta era tratada como a
+        # pasta de espessura e as novas pastas eram criadas DENTRO dela, em vez de ao lado dos outros fluxos
+        if name.strip().upper().startswith("LASER"):
+            return True
         return any(k in name for k in ["Fluxo","Acessórios Padrão","Perfiladeira","Joist","Terça Z"])
 
     def extract_thickness_from_folder_name(self, folder_name):
@@ -696,6 +714,54 @@ class AbaVisualizador(QtWidgets.QWidget):
             self._show_status(f"{n} pastas disponíveis para mover arquivos", 2000)
         except Exception as e:
             print(f"Erro ao atualizar botões de mover: {e}")
+
+    def mover_para_fluxo_rapido(self, tipo):
+        """Atalho 1-5: cria a pasta do fluxo (se faltar) e move a peça atual pra ela,
+        sem janela de confirmação. Só substitui arquivo igual já existente se o usuário confirmar."""
+        if not self.dxf_files or self.current_index >= len(self.dxf_files) or not self.folder_path:
+            self._show_status("Nenhum arquivo carregado para mover.", 2500)
+            return
+        try:
+            base = os.path.dirname(self.folder_path) if self.is_fluxo_folder(self.folder_path) else self.folder_path
+            filename = self.dxf_files[self.current_index]
+            source_path = os.path.join(self.folder_path, filename)
+            if not os.path.exists(source_path):
+                self._show_status(f"Arquivo não encontrado: {filename}", 3000)
+                return
+            alvo = next((i for i in sorted(os.listdir(base))
+                         if os.path.isdir(os.path.join(base, i)) and i.startswith(tipo)), None)
+            criada = False
+            if not alvo:
+                thickness = self.extract_thickness_from_folder_name(os.path.basename(base))
+                alvo = f"{tipo} [{thickness}]" if thickness else tipo
+                os.makedirs(os.path.join(base, alvo), exist_ok=True)
+                criada = True
+            if os.path.normcase(os.path.normpath(os.path.join(base, alvo))) == \
+                    os.path.normcase(os.path.normpath(self.folder_path)):
+                self._show_status(f"A peça já está em '{alvo}'.", 2500)
+                return
+            destino = os.path.join(base, alvo, filename)
+            if os.path.exists(destino):
+                r = QtWidgets.QMessageBox.question(
+                    self, 'Arquivo Existente',
+                    f'"{filename}" já existe em "{alvo}". Substituir?',
+                    QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No, QtWidgets.QMessageBox.No)
+                if r == QtWidgets.QMessageBox.No:
+                    return
+                os.remove(destino)
+            shutil.move(source_path, destino)
+            self.dxf_files = self._get_dxf_files()
+            if self.current_index >= len(self.dxf_files):
+                self.current_index = max(0, len(self.dxf_files) - 1)
+            self._show_status(
+                f"✔ '{filename}' → '{alvo}'" + ("  (pasta criada)" if criada else ""), 3000)
+            self.update_move_buttons_state()
+            if self.dxf_files:
+                self.load_current_file()
+            else:
+                self.show_empty_state()
+        except Exception as e:
+            QtWidgets.QMessageBox.critical(self, "Erro", f"Erro ao mover para {tipo}:\n{e}")
 
     def move_current_file(self, target_folder_type):
         if not self.dxf_files or self.current_index >= len(self.dxf_files):
@@ -782,8 +848,17 @@ class AbaVisualizador(QtWidgets.QWidget):
     # ── CARGA E NAVEGAÇÃO ─────────────────────────────────────────────────────
 
     def load_folder(self):
-        path = QtWidgets.QFileDialog.getExistingDirectory(
-            self, "Selecione a pasta com arquivos DXF", self.folder_path)
+        # seletor NÃO modal (antes bloqueava todas as janelas até escolher a pasta)
+        dlg = QtWidgets.QFileDialog(self, "Selecione a pasta com arquivos DXF", self.folder_path)
+        dlg.setFileMode(QtWidgets.QFileDialog.Directory)
+        dlg.setOption(QtWidgets.QFileDialog.ShowDirsOnly, True)
+        dlg.setWindowModality(QtCore.Qt.NonModal)
+        dlg.setAttribute(QtCore.Qt.WA_DeleteOnClose, True)
+        dlg.fileSelected.connect(self._pasta_escolhida)
+        self._dlg_pasta = dlg
+        dlg.show()
+
+    def _pasta_escolhida(self, path):
         if path:
             self.folder_path = path
             self.root_path   = path          # define a raiz para o navegador
@@ -1233,7 +1308,7 @@ class AbaVisualizador(QtWidgets.QWidget):
             fn = self.dxf_files[self.current_index]
             self._show_status(
                 f"Arquivo {self.current_index+1}/{len(self.dxf_files)}: {fn}  |  "
-                f"Zoom: {self.current_zoom:.1f}%  |  ← → navegar  |  0 reset  |  ESPAÇO navegar pastas")
+                f"Zoom: {self.current_zoom:.1f}%  |  ← → navegar  |  0 reset  |  1-4 Fluxo  |  5 LASER  |  ESPAÇO navegar pastas")
 
     def reset_zoom(self):
         self.zoom_slider.setValue(100)

@@ -17,7 +17,7 @@ from . import fabrica, fabrica_apps as FA
 PASTA = "Visualizador_DXF"
 MODS = ["visualizador.aba"]
 ARQ_PREF = fabrica.PASTA_DADOS_PRODUCAO / "visualizador_dxf.json"
-TIPOS = ["Fluxo 1", "Fluxo 2", "Fluxo 3", "Fluxo 4", "Acessórios Padrão", "Perfiladeira U E C", "Perfiladeira L",
+TIPOS = ["Fluxo 1", "Fluxo 2", "Fluxo 3", "Fluxo 4", "LASER", "Acessórios Padrão", "Perfiladeira U E C", "Perfiladeira L",
          "Joist", "Terça Z"]
 ATALHOS_PADRAO = {"next_file": "Right", "prev_file": "Left", "reset_zoom": "0", "fit_view": "A",
                   "load_folder": "Tab", "discard_files": "D"}
@@ -238,6 +238,47 @@ def mover(tipo: str, passo: str) -> dict:
         return {"ok": False, "titulo": "Erro", "erro": f"Erro ao mover arquivo:\n{e}"}
 
 
+# V303 (app da rede): teclas 1–5 mandam a peça direto para Fluxo 1/2/3/4/LASER — cria a pasta do fluxo se faltar,
+# sem janela de confirmação; só pergunta se já existir um arquivo com o mesmo nome no destino.
+ATALHOS_FLUXO = {"1": "Fluxo 1", "2": "Fluxo 2", "3": "Fluxo 3", "4": "Fluxo 4", "5": "LASER"}
+
+
+def mover_rapido(tipo: str, substituir: bool = False) -> dict:
+    if tipo not in ATALHOS_FLUXO.values():
+        return {"ok": False, "erro": "Fluxo desconhecido."}
+    if not _S["dxf_files"] or _S["current_index"] >= len(_S["dxf_files"]) or not _S["folder_path"]:
+        return {**estado(), "status": "Nenhum arquivo carregado para mover."}
+    try:
+        c = _calc()
+        base = _base()
+        nome = _S["dxf_files"][_S["current_index"]]
+        origem = os.path.join(_S["folder_path"], nome)
+        if not os.path.exists(origem):
+            return {**estado(), "status": f"Arquivo não encontrado: {nome}"}
+        alvo = next((i for i in sorted(os.listdir(base)) if os.path.isdir(os.path.join(base, i)) and i.startswith(tipo)), None)
+        criada = False
+        if not alvo:
+            esp = c.extract_thickness_from_folder_name(os.path.basename(base))
+            alvo = f"{tipo} [{esp}]" if esp else tipo
+            os.makedirs(os.path.join(base, alvo), exist_ok=True)
+            criada = True
+        if os.path.normcase(os.path.normpath(os.path.join(base, alvo))) == os.path.normcase(os.path.normpath(_S["folder_path"])):
+            return {**estado(), "status": f"A peça já está em '{alvo}'."}
+        destino = os.path.join(base, alvo, nome)
+        if os.path.exists(destino):
+            if not substituir:
+                return {"ok": True, "perguntar": "rapido", "tipo": tipo, "titulo": "Arquivo Existente",
+                        "texto": f'"{nome}" já existe em "{alvo}". Substituir?'}
+            os.remove(destino)
+        shutil.move(origem, destino)
+        _S["dxf_files"] = _arquivos()
+        if _S["current_index"] >= len(_S["dxf_files"]):
+            _S["current_index"] = max(0, len(_S["dxf_files"]) - 1)
+        return {**estado(), "status": f"✔ '{nome}' → '{alvo}'" + ("  (pasta criada)" if criada else "")}
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "titulo": "Erro", "erro": f"Erro ao mover para {tipo}:\n{e}"}
+
+
 def arvore() -> dict:
     raiz = _S["root_path"]
     if not raiz or not os.path.isdir(raiz):
@@ -296,6 +337,8 @@ def post(acao: str, d: dict) -> dict:
         return criar_pasta(str(d.get("tipo") or ""), bool(d.get("confirmado")))
     if acao == "mover":
         return mover(str(d.get("tipo") or ""), str(d.get("passo") or ""))
+    if acao == "mover_rapido":
+        return mover_rapido(str(d.get("tipo") or ""), bool(d.get("substituir")))
     if acao == "abrir_pasta":
         if _S["folder_path"] and os.path.exists(_S["folder_path"]):
             return fabrica.abrir_pasta_caminho(_S["folder_path"])

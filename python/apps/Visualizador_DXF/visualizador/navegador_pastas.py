@@ -26,12 +26,15 @@ class FolderNavigatorDialog(QtWidgets.QDialog):
         self.current_path = current_path
 
         self.setWindowTitle("Navegar Pastas")
-        self.setModal(True)
+        # Não modal e SEM 'sempre por cima': antes ele travava o programa inteiro e ficava por cima
+        # de todas as outras janelas/telas. Agora é uma janela-ferramenta: acompanha a janela do
+        # programa, mas deixa trocar de tela, usar outras ferramentas e outros programas.
+        self.setModal(False)
         self.setWindowFlags(
-            QtCore.Qt.Dialog |
-            QtCore.Qt.FramelessWindowHint |
-            QtCore.Qt.WindowStaysOnTopHint
+            QtCore.Qt.Tool |
+            QtCore.Qt.FramelessWindowHint
         )
+        self.setAttribute(QtCore.Qt.WA_DeleteOnClose, True)
         self.setAttribute(QtCore.Qt.WA_TranslucentBackground)
         self.resize(480, 520)
 
