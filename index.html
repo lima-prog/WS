@@ -12776,7 +12776,7 @@ body.embed{background:#d9dee5}body.embed .faixa h1,body.embed .faixa .online,bod
 .etq-v196 .abas>button{display:inline-flex;align-items:center;gap:7px;color:#6b7280!important;font-weight:600!important;font-size:13px!important;border-bottom:2px solid transparent!important;padding:8px 12px!important;background:transparent!important}
 .etq-v196 .abas>button.ativa{color:#111827!important;font-weight:700!important;border-bottom-color:#5f6b7a!important}
 .etq-v196 .abas>button svg{flex:none}
-.etq-nm-modo{display:flex!important;align-items:center;gap:8px;flex-wrap:nowrap!important;padding:3px 0;font-size:13px}.etq-nm-modo input{width:auto!important;margin:0;flex:none}.etq-nm-setores input[type=checkbox]{width:auto!important;flex:none}.etq-nm-setores{max-height:150px;overflow:auto;border:1px solid #cfd6df;border-radius:6px;padding:4px 8px;margin-top:6px;background:var(--fundo,#fff)}.etq-nm-setores label{padding:3px 0;font-size:12.5px;gap:8px}.etq-nm-cel{padding:4px 7px!important;font-size:12px!important;min-height:0!important;height:28px}.etq-nm-lista td{vertical-align:middle}.etq-nm-lista{max-height:150px;overflow:auto;border:1px solid #cfd6df;border-radius:6px;margin-top:6px}.etq-nm-lista table.t th{text-align:center!important}
+.etq-nm-modo{display:flex!important;align-items:center;gap:8px;flex-wrap:nowrap!important;padding:3px 0;font-size:13px}.etq-nm-modo input{width:auto!important;margin:0;flex:none}.etq-nm-setores input[type=checkbox]{width:auto!important;flex:none}.etq-nm-setores{max-height:118px;overflow:auto;border:1px solid #cfd6df;border-radius:6px;padding:4px 8px;margin-top:6px;background:var(--fundo,#fff)}.etq-nm-setores label{padding:3px 0;font-size:12.5px;gap:8px}.etq-nm-bt{display:inline-flex;align-items:center;gap:8px;font:700 14px 'Segoe UI',Roboto,Arial,sans-serif;color:#000!important;padding:8px 16px;cursor:pointer;background:linear-gradient(#f3f5f7,#d9dee5)!important;border:1px solid #8f9aa7!important;border-radius:4px;box-shadow:inset 0 1px 0 #fff;white-space:nowrap}.etq-nm-bt:hover{background:linear-gradient(#e7ebef,#c9d0d8)!important;border-color:#5f6b7a!important}.etq-nm-bt .kb{padding:0 6px;background:#fff;border:1px solid #98a3b3;border-bottom-width:2px;border-radius:3px;font:600 10.5px 'Segoe UI',Arial,sans-serif;color:#374151}.etq-nm-bt svg{flex:none}.etq-nm-cel{padding:4px 7px!important;font-size:12px!important;min-height:0!important;height:28px}.etq-nm-lista td{vertical-align:middle}.etq-nm-lista{max-height:150px;overflow:auto;border:1px solid #cfd6df;border-radius:6px;margin-top:6px}.etq-nm-lista table.t th{text-align:center!important}
 .etq-v196 .btn{display:inline-flex;align-items:center;gap:7px;border-radius:4px!important}
 .etq-v196 .btn svg{flex:none}
 .etq-v196 .btn.mini{background:#fff!important;border:1px solid #c5cbd6!important;color:#111827!important;font-weight:700!important;padding:6px 10px!important}
@@ -15795,12 +15795,16 @@ if (typeof module !== 'undefined') module.exports = PP;
         h('div', { class: 'linha mt' }, ui.botao('🎯 Imprimir calibração', { classe: 'mini', click: function () { imprimirNavegador([calibracaoPag(atual())]); } }), ui.botao('Restaurar padrão', { classe: 'mini', click: function () { CAMPOS_CFG.forEach(function (x) { campos[x[0]].value = String(PADRAO[x[0]]); }); cbB.checked = PADRAO.mostrar_borda; cbL.checked = PADRAO.mostrar_linhas; cbC.checked = PADRAO.centralizar; rp(); } }))), h('div', { style: 'flex:0 0 270px;position:sticky;top:0' }, prev)),
         botoes: [{ texto: 'Cancelar', valor: false }, { texto: '💾 Salvar', valor: true, classe: 'prim' }] }).then(function (ok) { if (ok) { salvarConfig(atual()); ui.toast('Layout salvo'); } });
     }
-    /* V309 — segunda tela: NOMES PERSONALIZADOS da etiqueta (mesmo estilo da janela Configurações da etiqueta) */
+    /* V309/V311 — segunda tela: NOMES PERSONALIZADOS da etiqueta.
+       V311: a lista grava sozinha (não precisa Salvar); o que se digita aparece na hora na etiqueta e na linha da lista;
+       botão IMPRIMIR (Enter) imprime direto a etiqueta da tela; Cancelar (Esc) fecha. */
     function dlgNomes() {
       aplicarPersonalizados();
       var lista = personalizados().map(function (p) { return { nome: normSetor(p.nome), setores: (p.setores || []).map(normSetor), modo: p.modo === 'obra' ? 'obra' : 'pacote', ativo: p.ativo !== false, lotes: Array.isArray(p.lotes) ? p.lotes : lerLotes(p.lotes) }; });
       function txtLotes(l) { return l && l.length ? l.join(', ') : 'TODOS'; }
       function txtSetores(t) { return String(t || '').split(/[,;\n]+/).map(normSetor).filter(function (v, i, a) { return v && a.indexOf(v) === i; }); }
+      var tGrava = null;
+      function gravar() { clearTimeout(tGrava); tGrava = setTimeout(function () { cfgTab().set('nomes_personalizados', lista); aplicarPersonalizados(); }, 250); }
       var setoresTodos = distintos('fluxo').map(normSetor).filter(function (v, i, arr) { return v && arr.indexOf(v) === i; });
       lista.forEach(function (p) { p.setores.forEach(function (x) { if (setoresTodos.indexOf(x) < 0) setoresTodos.push(x); }); });
       setoresTodos.sort();
@@ -15810,31 +15814,47 @@ if (typeof module !== 'undefined') module.exports = PP;
       rbPac.checked = true;
       var inBusca = h('input', { class: 'campo', type: 'search', placeholder: 'Procurar ou digitar um setor novo e apertar Enter…' });
       var inLote = h('input', { class: 'campo', type: 'text', placeholder: 'TODOS  (ou ex.: 716, 717)', style: 'text-transform:uppercase' });
-      inBusca.addEventListener('keydown', function (e) {             // V310: setor escrito à mão (qualquer nome)
-        if (e.key !== 'Enter') return; e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+      var caixaSt = h('div', { class: 'etq-nm-setores' }), marc = {};
+      inBusca.addEventListener('keydown', function (e) {             // setor escrito à mão (qualquer nome)
+        if (e.key !== 'Enter') return; e.preventDefault(); e.stopPropagation();
         var v = normSetor(inBusca.value); if (!v) return;
         if (setoresTodos.indexOf(v) < 0) { setoresTodos.push(v); setoresTodos.sort(); }
-        marc[v] = true; inBusca.value = ''; desenharSetores(); rp();
+        marc[v] = true; inBusca.value = ''; desenharSetores(); mudou();
       });
-      var caixaSt = h('div', { class: 'etq-nm-setores' }), marc = {};
       function desenharSetores() {
         var q = normSetor(inBusca.value); caixaSt.innerHTML = '';
         var vis = setoresTodos.filter(function (x) { return !q || x.indexOf(q) >= 0; });
         if (!vis.length) caixaSt.appendChild(h('div', { class: 'fraco', style: 'padding:6px' }, q ? 'Nenhum setor com esse nome — aperte Enter para adicionar "' + q + '".' : 'Importe um pacote ou digite o setor acima e aperte Enter.'));
         vis.forEach(function (x) {
           var cb = h('input', { type: 'checkbox' }); cb.checked = !!marc[x];
-          cb.addEventListener('change', function () { marc[x] = cb.checked; rp(); });
+          cb.addEventListener('change', function () { marc[x] = cb.checked; mudou(); });
           caixaSt.appendChild(h('label', { class: 'linha etq-nm-modo' }, cb, x));
         });
       }
       inBusca.addEventListener('input', desenharSetores);
       var prev = h('div', { class: 'etq-caixa pequena' });
       function atualNome() { return normSetor(inNome.value); }
-      function rp() {
-        var n = atualNome() || 'NOME DA ETIQUETA', et = rbObra.checked ? { obra: '1936-100-12', fluxo: n, pacote: 'PACOTE 689', observacao: '' } : { obra: n, fluxo: '', pacote: 'PACOTE 689', observacao: '', grupo: true };
-        prev.innerHTML = previaSVG(et, config());
+      function pacoteDaTela() {
+        var l = lerLotes(inLote.value);
+        if (l.length) return 'PACOTE ' + l[0];
+        return cbPac.value && cbPac.value !== TODOS ? cbPac.value : '';
       }
-      inNome.addEventListener('input', rp); rbPac.addEventListener('change', rp); rbObra.addEventListener('change', rp);
+      function etAtual() {
+        var n = atualNome() || 'NOME DA ETIQUETA', pac = pacoteDaTela() || 'PACOTE 689';
+        return rbObra.checked ? { obra: (cbObra.value && cbObra.value !== TODAS ? cbObra.value : '1936-100-12'), fluxo: n, pacote: pac, observacao: '' } : { obra: n, fluxo: '', pacote: pac, observacao: '', grupo: true };
+      }
+      function rp() { prev.innerHTML = previaSVG(etAtual(), config()); }
+      // V311: o que muda no formulário vai NA HORA para a etiqueta e, se estiver editando um nome da lista, para a linha dela
+      function mudou() {
+        rp();
+        if (editando < 0 || !lista[editando]) return;
+        var p = lista[editando], n = atualNome(), st = Object.keys(marc).filter(function (x) { return marc[x]; });
+        if (n && !lista.some(function (q, k) { return q.nome === n && k !== editando; })) p.nome = n;
+        if (st.length) p.setores = st;
+        p.lotes = lerLotes(inLote.value); p.modo = rbObra.checked ? 'obra' : 'pacote';
+        desenharLista(); gravar();
+      }
+      inNome.addEventListener('input', mudou); inLote.addEventListener('input', mudou); rbPac.addEventListener('change', mudou); rbObra.addEventListener('change', mudou);
       var tbl = h('div', { class: 'etq-nm-lista' });
       function desenharLista() {
         tbl.innerHTML = '';
@@ -15842,28 +15862,35 @@ if (typeof module !== 'undefined') module.exports = PP;
         var t = h('table', { class: 't' }), tb = h('tbody');
         t.appendChild(h('thead', null, h('tr', null, h('th', null, 'NOME DA ETIQUETA'), h('th', null, 'SETORES'), h('th', null, 'LOTE'), h('th', null, 'ATIVO'), h('th', null, ''))));
         lista.forEach(function (p, i) {
-          var cbA = h('input', { type: 'checkbox' }); cbA.checked = p.ativo; cbA.addEventListener('change', function () { p.ativo = cbA.checked; });
-          var bE = ui.botao('Editar', { classe: 'mini', click: function () { carregar(i); } }), bX = ui.botao('Excluir', { classe: 'mini', click: function () { lista.splice(i, 1); if (editando === i) limparForm(); desenharLista(); } });
+          var cbA = h('input', { type: 'checkbox' }); cbA.checked = p.ativo; cbA.addEventListener('change', function () { p.ativo = cbA.checked; gravar(); });
+          var bX = ui.botao('Excluir', { classe: 'mini', click: function (ev) { ev.stopPropagation(); lista.splice(i, 1); if (editando === i) limparForm(); else if (editando > i) editando--; desenharLista(); gravar(); } });
           var inS = h('input', { class: 'campo etq-nm-cel', type: 'text', value: p.setores.join(', '), title: 'Digite os setores separados por vírgula', style: 'text-transform:uppercase' });
-          inS.addEventListener('change', function () { var v = txtSetores(inS.value); if (!v.length) { inS.value = p.setores.join(', '); ui.alerta('Aviso', 'Deixe pelo menos um setor.', 'alerta'); return; } p.setores = v; inS.value = v.join(', '); });
+          inS.addEventListener('change', function () { var v = txtSetores(inS.value); if (!v.length) { inS.value = p.setores.join(', '); ui.alerta('Aviso', 'Deixe pelo menos um setor.', 'alerta'); return; } p.setores = v; inS.value = v.join(', '); v.forEach(function (x) { if (setoresTodos.indexOf(x) < 0) setoresTodos.push(x); }); if (editando === i) carregar(i); gravar(); });
           var inL = h('input', { class: 'campo etq-nm-cel', type: 'text', value: txtLotes(p.lotes), title: 'TODOS ou os números dos lotes, ex.: 716, 717', style: 'text-transform:uppercase;width:110px' });
-          inL.addEventListener('change', function () { p.lotes = lerLotes(inL.value); inL.value = txtLotes(p.lotes); });
-          tb.appendChild(h('tr', null, h('td', null, h('div', { style: 'font-weight:700' }, p.nome), h('div', { class: 'fraco', style: 'font-size:11px' }, p.modo === 'obra' ? 'uma por obra' : 'uma por pacote')),
-            h('td', null, inS), h('td', null, inL), h('td', { style: 'text-align:center' }, cbA), h('td', { style: 'white-space:nowrap' }, bE, ' ', bX)));
+          inL.addEventListener('input', function () { p.lotes = lerLotes(inL.value); if (editando === i) { inLote.value = p.lotes.join(', '); rp(); } gravar(); });
+          inL.addEventListener('change', function () { inL.value = txtLotes(p.lotes); });
+          var tr = h('tr', { class: editando === i ? 'pj-sel' : '', style: 'cursor:pointer', title: 'Clique para ver e mudar este nome' },
+            h('td', null, h('div', { style: 'font-weight:700' }, p.nome), h('div', { class: 'fraco', style: 'font-size:11px' }, p.modo === 'obra' ? 'uma por obra' : 'uma por pacote')),
+            h('td', null, inS), h('td', null, inL), h('td', { style: 'text-align:center' }, cbA), h('td', { style: 'white-space:nowrap' }, bX));
+          tr.addEventListener('click', function (ev) { if (editando !== i && !/INPUT|BUTTON/.test(ev.target.tagName)) carregar(i); else if (editando !== i) carregar(i, true); });
+          tb.appendChild(tr);
         });
         t.appendChild(tb); tbl.appendChild(t);
       }
-      function limparForm() { editando = -1; inNome.value = ''; inLote.value = ''; rbPac.checked = true; marc = {}; inBusca.value = ''; desenharSetores(); rp(); bAdd.lastChild.textContent = 'Adicionar à lista'; }
-      function carregar(i) { var p = lista[i]; editando = i; inNome.value = p.nome; inLote.value = p.lotes.length ? p.lotes.join(', ') : ''; (p.modo === 'obra' ? rbObra : rbPac).checked = true; marc = {}; p.setores.forEach(function (x) { marc[x] = true; }); inBusca.value = ''; desenharSetores(); rp(); bAdd.lastChild.textContent = 'Atualizar nome'; inNome.focus(); }
+      function limparForm() { editando = -1; inNome.value = ''; inLote.value = ''; rbPac.checked = true; marc = {}; inBusca.value = ''; desenharSetores(); rp(); bAdd.lastChild.textContent = 'Adicionar à lista'; desenharLista(); }
+      function carregar(i, semFoco) {
+        var p = lista[i]; editando = i; inNome.value = p.nome; inLote.value = p.lotes.length ? p.lotes.join(', ') : '';
+        (p.modo === 'obra' ? rbObra : rbPac).checked = true; marc = {}; p.setores.forEach(function (x) { marc[x] = true; });
+        inBusca.value = ''; desenharSetores(); rp(); bAdd.lastChild.textContent = 'Novo nome'; desenharLista(); if (!semFoco) inNome.focus();
+      }
       var bAdd = ebt('tag', 'Adicionar à lista', { classe: 'mini', click: function () {
+        if (editando >= 0) { limparForm(); inNome.focus(); return; }       // editando: as mudanças já foram gravadas; botão vira "Novo nome"
         var n = atualNome(), st = Object.keys(marc).filter(function (x) { return marc[x]; });
         if (!n) { ui.alerta('Aviso', 'Digite o nome da etiqueta.', 'alerta'); inNome.focus(); return; }
         if (!st.length) { ui.alerta('Aviso', 'Marque pelo menos um setor.', 'alerta'); return; }
-        var dup = lista.findIndex(function (p, k) { return p.nome === n && k !== editando; });
-        if (dup >= 0) { ui.alerta('Aviso', 'Já existe um nome personalizado "' + n + '". Use Editar nele.', 'alerta'); return; }
-        var item = { nome: n, setores: st, modo: rbObra.checked ? 'obra' : 'pacote', ativo: true, lotes: lerLotes(inLote.value) };
-        if (editando >= 0) { item.ativo = lista[editando].ativo; lista[editando] = item; } else lista.push(item);
-        desenharLista(); limparForm();
+        if (lista.some(function (p) { return p.nome === n; })) { ui.alerta('Aviso', 'Já existe um nome personalizado "' + n + '". Clique nele na lista para mudar.', 'alerta'); return; }
+        lista.push({ nome: n, setores: st, modo: rbObra.checked ? 'obra' : 'pacote', ativo: true, lotes: lerLotes(inLote.value) });
+        gravar(); carregar(lista.length - 1, true);
       } });
       var form = h('div', null,
         h('label', { class: 'rotulo' }, 'Nome da etiqueta (como vai sair impresso)', inNome),
@@ -15873,17 +15900,45 @@ if (typeof module !== 'undefined') module.exports = PP;
         h('label', { class: 'rotulo mt' }, 'Lote (vale só para estes lotes — deixe vazio para TODOS)', inLote),
         h('div', { class: 'rotulo mt' }, 'Setores que entram neste nome'), inBusca, caixaSt,
         h('div', { class: 'linha mt' }, bAdd, ui.botao('Limpar', { classe: 'mini', click: limparForm })));
-      var fixos = h('div', { class: 'fraco mt', style: 'font-size:11.5px' }, 'Nomes fixos do sistema: ' + Object.keys(GRUPOS_BASE).join(' · ') + '. Um nome personalizado com o mesmo nome substitui o fixo.');
+      var fixos = h('div', { class: 'fraco mt', style: 'font-size:11.5px' }, 'A lista grava sozinha. Nomes fixos do sistema: ' + Object.keys(GRUPOS_BASE).join(' · ') + '. Um nome personalizado com o mesmo nome substitui o fixo.');
       desenharSetores(); desenharLista(); rp();
-      ui.modal({ titulo: 'Nomes personalizados da etiqueta', largura: 900, enterConfirma: false, corpo: h('div', null,
-          h('div', { style: 'display:flex;gap:18px;align-items:flex-start' }, h('div', { style: 'flex:1;min-width:0' }, form), h('div', { style: 'width:230px;flex:none' }, prev, h('div', { class: 'fraco mt', style: 'font-size:11.5px' }, 'Pré-visualização com o layout atual da etiqueta.'))),
-          h('div', { class: 'rotulo mt' }, 'Nomes personalizados salvos'), tbl, fixos),
-        botoes: [{ texto: 'Cancelar', valor: false }, { texto: '💾 Salvar', valor: true, classe: 'prim' }] }).then(function (ok) {
-        if (!ok) return;
-        cfgTab().set('nomes_personalizados', lista);
-        aplicarPersonalizados(); combos(); buscarClick();
-        ui.toast('Nomes personalizados salvos');
+      async function imprimirDireto() {          // V311: imprime a etiqueta que está na tela, sem gravar nada no histórico
+        if (!atualNome()) { ui.alerta('Aviso', 'Digite o nome da etiqueta (ou clique num nome da lista).', 'alerta'); inNome.focus(); return; }
+        var pac = pacoteDaTela();
+        if (!pac) {
+          var v = await ui.perguntar('Pacote', 'Qual o número do pacote (lote) que vai na etiqueta?', '', { placeholder: 'ex.: 716' });
+          var nn = String(v || '').match(/\d+/); if (!nn) return; pac = 'PACOTE ' + nn[0]; inLote.value = nn[0]; mudou();
+        }
+        var et = etAtual(); et.pacote = pac;
+        if (typeof window.PPCP_IMPRIMIR_ZPL !== 'function') { await imprimirNavegador(paginasEtq([et], config())); return; }
+        var dest = await escolherImpressora(); if (!dest) return;
+        var z = gerar_zpl(et, config());
+        try {
+          if (dest.via === 'arquivo') { PP.fs.baixar(new Blob([z], { type: 'text/plain' }), 'etiqueta_' + atualNome().replace(/[^\w-]+/g, '_') + '.zpl'); return; }
+          await enviar(z, dest.imp, dest.via); cfgTab().set('ultima_impressora', dest.imp.name); rodape();
+          ui.toast('Etiqueta "' + atualNome() + '" enviada para ' + dest.imp.name);
+        } catch (e) { ui.erro('Erro', 'Erro: ' + U.msgErro(e)); }
+      }
+      var corpo = h('div', null,
+          h('div', { style: 'display:flex;gap:18px;align-items:flex-start' }, h('div', { style: 'flex:1;min-width:0' }, form), h('div', { style: 'width:230px;flex:none' }, prev, h('div', { class: 'fraco mt', style: 'font-size:11.5px' }, 'A etiqueta muda na hora com o que você digita.'))),
+          h('div', { class: 'rotulo mt' }, 'Nomes personalizados salvos'), tbl, fixos);
+      corpo.addEventListener('keydown', function (e) {     // Enter = Imprimir (menos no campo de setor e nas células da lista)
+        if (e.key !== 'Enter' || e.target === inBusca || (e.target.classList && e.target.classList.contains('etq-nm-cel'))) return;
+        e.preventDefault(); e.stopPropagation(); imprimirDireto();
       });
+      ui.modal({ titulo: 'Nomes personalizados da etiqueta', largura: 900, enterConfirma: false, corpo: corpo,
+        botoes: [{ texto: 'Cancelar', valor: false }, { texto: 'Imprimir', valor: true, validar: function () { imprimirDireto(); return false; } }] }).then(function () {
+        clearTimeout(tGrava); cfgTab().set('nomes_personalizados', lista); aplicarPersonalizados(); combos(); buscarClick();
+      });
+      // botões no padrão do sistema (cinza degradê, letra preta) com a tecla ao lado
+      setTimeout(function () {
+        var rod = corpo.closest('.modal') && corpo.closest('.modal').querySelector('footer'); if (!rod) return;
+        rod.querySelectorAll('button').forEach(function (b) {
+          var t = b.textContent.trim(); b.className = 'etq-nm-bt';
+          if (t === 'Imprimir') b.insertAdjacentHTML('afterbegin', EIC.prn);
+          b.insertAdjacentHTML('beforeend', '<span class="kb">' + (t === 'Imprimir' ? 'Enter' : 'Esc') + '</span>');
+        });
+      }, 0);
     }
     function dlgOperador() {
       ui.perguntar('Operador', 'Nome do operador gravado nas etiquetas importadas (no programa antigo era o usuário do Windows). Se o sistema abrir esta tela com ?usuario=NOME, esse nome tem prioridade.', cfgTab().get('operador', ''), { placeholder: 'ex.: joao.willam' })
@@ -25281,7 +25336,7 @@ function pop(on){const p=$('#gp'),b=$('#gb'),v=on===undefined?p.classList.contai
 
 const $=(s,e=document)=>e.querySelector(s),KEY='projeart_pcp_ops_v1',PROC=['Corte','Dobra','Solda','Pintura','Montagem'],CAP={Corte:6000,Dobra:5000,Solda:4500,Pintura:4000,Montagem:3500},STS=['Em aberto','Em produção','Concluída'];
 const COL={'Em produção':'#2b8cff','Concluída':'#22c55e','Atrasada':'#ef4444','Em aberto':'#8fa6cf','Em risco':'#f5b301'};
-const VERSAO='Versão 310';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
+const VERSAO='Versão 311';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addD=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)},today=()=>iso(new Date());
 const fd=s=>s.split('-').reverse().slice(0,2).join('/'),sum=(a,k)=>a.reduce((s,o)=>s+(+o[k]||0),0),nf=n=>Math.round(n).toLocaleString(LOC[LANG],{useGrouping:'always'});
