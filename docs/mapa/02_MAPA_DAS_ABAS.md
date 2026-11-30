@@ -36,7 +36,7 @@ Ligada à **PLANILHA DE CONTROLE DE PACOTES ENTREGUES.xlsx** (aba LIBERAÇÃO DE
 ## Área de impressão
 | Aba | id | O que faz |
 |---|---|---|
-| Impressão de Etiquetas | pg12 | Lê `Relatorio_Ordens_Fluxos_LOTE_xxx.xlsx` e imprime direto na **Zebra pelo cabo** (Py). Regras: Preparação obra por obra (máquinas em sequência), Não Preparação obra por obra (setor por setor); **PERFIL L** (L1+L2), **PERFIL U/C**, **PERFIL SOLDADO** (PS_PREP) e **TUBO** (TB_PREP) = 1 etiqueta só por pacote, sem obra; Selecionar impressora; Confirmar impressão (Esc/Enter). |
+| Impressão de Etiquetas | pg12 | Lê `Relatorio_Ordens_Fluxos_LOTE_xxx.xlsx` e imprime direto na **Zebra pelo cabo** (Py). Regras: Preparação obra por obra (máquinas em sequência), Não Preparação obra por obra (setor por setor); **PERFIL L** (L1+L2), **PERFIL L - PROJOIST** (BANZO JOIST), **PERFIL U/C**, **PERFIL SOLDADO** (PS_PREP) e **TUBO** (TB_PREP) = 1 etiqueta só por pacote, sem obra; Selecionar impressora; Confirmar impressão (Esc/Enter). |
 | Engenharia | pg14 | Desenhos PDF de pastas e .zip (zip dentro de zip), busca por obra na pasta da engenharia, **VISUALIZAR 3D** (SHX, furações, legenda, arquivos .CAM). |
 | Acesso ao Intranet | pg11 | Acesso/envio para a intranet. |
 

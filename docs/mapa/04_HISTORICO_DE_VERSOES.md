@@ -5,6 +5,9 @@
 > "pacote N" = versão do Python instalado nos PCs. Versões antes da V110 ficaram no projeto antigo (não estão aqui).
 
 
+## 2026-11-30
+
+- `416ebed` V299: Impressão de Etiquetas — novo grupo PERFIL L - PROJOIST (setor PERFILADEIRA BANZO JOIST), uma etiqueta só por pacote
 ## 2026-11-27
 
 - `be52102` V298: Impressão de Etiquetas — títulos das colunas centralizados
