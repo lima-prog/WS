@@ -20926,6 +20926,8 @@ input.campo-in.er,input[data-ao-mudar].er{background:#fdf6f6;border-color:#f3c7c
 .dlg-tab table{border-collapse:collapse;width:100%;font-size:12.5px}
 .dlg-tab th{position:sticky;top:0;background:#5f6b7a;color:#fff;text-align:left;padding:6px 8px;font-size:11px;text-transform:uppercase;white-space:nowrap}
 .dlg-tab td{padding:4px 8px;border-bottom:1px solid #e6e9ee;white-space:nowrap}
+/* V304 — Edições especiais (regras do corte) */
+.es-espd{color:#5f6b7a;font-size:12px;font-weight:500}
 </style>
 </head>
 <body>
@@ -20942,6 +20944,8 @@ input.campo-in.er,input[data-ao-mudar].er{background:#fdf6f6;border-color:#f3c7c
       <div class="cx-h"><span class="badge">2</span><h3>Configurações</h3></div>
       <label class="chk"><input type="checkbox" id="es-vis" checked><span>Habilitar visualização</span></label>
       <div class="linha"><span class="rotulo" style="min-width:0">Velocidade (ms):</span><input type="number" id="es-vel" min="100" max="10000" step="100" value="2000" style="width:110px"></div>
+      <div class="linha"><span class="rotulo" style="min-width:0">Espessura (mm):</span><input type="number" id="es-esp" min="0" max="100" step="0.5" value="0" style="width:110px" title="Usada no aproveitamento de chapas (chapa em estoque só a partir de 9,50 mm). 0 = ler do nome da pasta."><small class="es-espd" id="es-espd">0 = ler do nome da pasta</small></div>
+      <div class="linha"><button class="b cresce" data-a="regras" title="Regras por peça (não cortar, cortar em posições, partes iguais, não girar…) e aproveitamento de chapas"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 17.5h7M17.5 14v7"/></svg>Edições especiais</button></div>
     </div>
     <div class="cx">
       <div class="linha"><button class="b p grande" data-a="processar" id="es-ir"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>Processar</button><button class="b" data-a="limpar" id="es-limpar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>Limpar</button></div>
@@ -21142,13 +21146,98 @@ input.campo-in.er,input[data-ao-mudar].er{background:#fdf6f6;border-color:#f3c7c
     if (e.id !== ultimoId) { ultimoId = e.id; total = e.n_hist; if (seguir || idx < 0) mostrar(Math.max(0, e.n_hist - 1)); else nav(); }
     if (antes && !rodando && e.fim && !fimVisto) {
       fimVisto = true;
-      if (e.fim.ok) F.info('Concluído', 'Todos os arquivos foram processados.', 'ok');
+      var pl = e.fim.plano ? '\n\nAproveitamento de chapas: ' + e.fim.plano.n_chapas + ' chapa(s)' + (e.fim.plano.n_chapas_padrao != null ? ' (sem aproveitamento seriam ' + e.fim.plano.n_chapas_padrao + ')' : '') + '.\nPlano de chapas salvo na pasta Downloads:\n' + e.fim.plano.caminho : '';
+      if (e.fim.ok) F.info('Concluído', 'Todos os arquivos foram processados.' + pl, 'ok');
       else F.info('Erros', 'Alguns arquivos não puderam ser processados.', 'aviso');
     }
   }
   function ciclo() { clearTimeout(timer); api('estado?desde=' + nLog).then(aplicar).catch(function () { }).then(function () { timer = setTimeout(ciclo, rodando ? 400 : 3000); }); }
+
+  /* ================= V304 — Edições especiais do Corte (mesma lógica do app da rede: corte/regras.py) ================= */
+  function espDaPasta() {
+    var c = $('#es-pasta').value.trim(); if (!c) { $('#es-espd').textContent = '0 = ler do nome da pasta'; return; }
+    api('espessura?caminho=' + encodeURIComponent(c)).then(function (r) {
+      $('#es-espd').textContent = r && r.espessura ? '0 = ler do nome da pasta (lido: ' + String(r.espessura).replace('.', ',') + ' mm)' : '0 = ler do nome da pasta (não achei no nome)';
+    }).catch(function () { });
+  }
+  function regrasAbrir() {
+    api('regras').then(function (R) {
+      if (!R || R.ok === false) return F.erro(R, 'Edições especiais');
+      var d = R.dados, pad = d.padrao, ap = R.aproveitamento;
+      var opc = function (obj, v, vazio) { return (vazio ? '<option value="">' + vazio + '</option>' : '') + Object.keys(obj).map(function (k) { return '<option value="' + k + '"' + (k === v ? ' selected' : '') + '>' + esc(obj[k]) + '</option>'; }).join(''); };
+      var IN = 'background:#fff;color:#000;border:1px solid #98a3b3;border-radius:4px;padding:5px 8px;font:600 12.5px Segoe UI,Arial,sans-serif;box-sizing:border-box';
+      var lin = function (r) {
+        return '<tr data-rg><td style="text-align:center"><input type="checkbox" data-f="ativa"' + (r.ativa === false ? '' : ' checked') + '></td>' +
+          '<td><input data-f="nome_tem" style="' + IN + ';width:100%" value="' + esc(r.nome_tem || '') + '" placeholder="ex.: VIGA;V12"></td>' +
+          '<td><select data-f="acao" style="' + IN + ';width:100%">' + opc(R.acoes, r.acao || 'normal') + '</select></td>' +
+          '<td><input data-f="valor" style="' + IN + ';width:100%" value="' + esc(r.valor || '') + '"></td>' +
+          '<td><input data-f="parte_minima" style="' + IN + ';width:100%" value="' + esc(r.parte_minima == null ? '' : r.parte_minima) + '"></td>' +
+          '<td><input data-f="folga_furo" style="' + IN + ';width:100%" value="' + esc(r.folga_furo == null ? '' : r.folga_furo) + '"></td>' +
+          '<td><select data-f="girar" style="' + IN + ';width:100%">' + opc(R.girar, r.girar || '', '(padrão geral)') + '</select></td>' +
+          '<td><input data-f="obs" style="' + IN + ';width:100%" value="' + esc(r.obs || '') + '"></td></tr>';
+      };
+      var TH = 'position:sticky;top:0;background:linear-gradient(#e3e8ee,#cdd4de);color:#000;padding:6px 8px;font-size:12px;text-align:center;border-right:1px solid #98a3b3;border-bottom:1px solid #98a3b3;white-space:nowrap';
+      var BT = 'display:inline-flex;align-items:center;gap:6px;font:700 12.5px Segoe UI,Arial,sans-serif;color:#000;padding:5px 12px;cursor:pointer;background:linear-gradient(#f3f5f7,#d9dee5);border:1px solid #8f9aa7;border-radius:4px';
+      var FS = 'border:1px solid #aab2bd;border-radius:4px;padding:8px 12px;margin:0;background:#fff';
+      var LB = 'display:grid;grid-template-columns:minmax(170px,max-content) 1fr;align-items:center;gap:6px 10px;font-size:12.5px';
+      var html = '<div style="white-space:normal;font-size:12.5px;color:#374151;margin:0 0 10px"><b>Como funciona:</b> ao processar, o programa olha o nome de cada DXF. A <b>primeira regra ativa</b> (de cima para baixo) cujo texto aparecer no nome vale para aquela peça; o que a regra deixar em branco segue o <b>padrão geral</b>. Vários textos na mesma regra: separe com <b>;</b> (ex.: <i>VIGA;V12</i>).<br>' +
+        '<b>Valor:</b> em <i>Cortar normalmente</i> = tamanhos de barra só dessa peça (ex.: <i>3000; 6000</i>, vazio = padrão); em <i>Cortar nestas posições</i> = distâncias em mm a partir da ponta esquerda (ex.: <i>2500; 5500</i>); em <i>Dividir em N partes iguais</i> = o número N (ex.: <i>4</i>).<br>' +
+        '<b>Peça vertical:</b> por padrão é girada 90° e cortada deitada (vale também para arco de contra-flecha e vigas com pontas em ângulo). Use <i>Girar → Nunca girar</i> numa regra para exceções.</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;white-space:normal">' +
+        '<fieldset style="' + FS + '"><legend style="font-weight:700;padding:0 4px">Padrão geral (toda peça sem regra)</legend><div style="' + LB + '">' +
+        '<span>Tamanhos de barra (mm):</span><input data-p="tamanhos" style="' + IN + '" value="' + esc((pad.tamanhos || []).join('; ')) + '" title="Do preferido ao menos preferido. Ex.: 6000; 5590; 5500">' +
+        '<span>Parte mínima (mm):</span><input data-p="parte_minima" type="number" min="0" style="' + IN + ';width:110px" value="' + esc(pad.parte_minima) + '">' +
+        '<span>Folga em volta de furo (mm):</span><input data-p="folga_furo" type="number" min="0" style="' + IN + ';width:110px" value="' + esc(pad.folga_furo) + '">' +
+        '<span>Peça na vertical:</span><select data-p="girar" style="' + IN + '">' + opc(R.girar, pad.girar || 'auto') + '</select></div></fieldset>' +
+        '<fieldset style="' + FS + '"><legend style="font-weight:700;padding:0 4px">Aproveitamento de chapas (cortes de todas as peças da pasta juntas)</legend><div style="' + LB + '">' +
+        '<span>Aproveitamento:</span><label><input type="checkbox" data-p="aproveitar"' + (ap.aproveitar ? ' checked' : '') + '> Ligado</label>' +
+        '<span>Chapa em estoque a partir de (mm de espessura):</span><input data-p="esp_min" type="number" step="0.01" min="0" style="' + IN + ';width:110px" value="' + esc(ap.esp_min) + '">' +
+        '<span>Comprimento da chapa (mm):</span><input data-p="comp_chapa" type="number" min="500" style="' + IN + ';width:110px" value="' + esc(ap.comp_chapa) + '">' +
+        '<span>Folga entre partes na mesma chapa (mm):</span><input data-p="folga_partes" type="number" min="0" style="' + IN + ';width:110px" value="' + esc(ap.folga_partes) + '">' +
+        '<span></span><label><input type="checkbox" data-p="emenda_extra"' + (ap.emenda_extra ? ' checked' : '') + '> Aceitar UMA emenda a mais quando isso reduzir chapas</label>' +
+        '<span></span><label><input type="checkbox" data-p="usar_inteiras"' + (ap.usar_inteiras ? ' checked' : '') + '> Peças inteiras (até a chapa) também preenchem sobras</label></div></fieldset></div>' +
+        '<div style="display:flex;align-items:center;gap:8px;margin:12px 0 6px;white-space:normal"><b style="font-size:13.5px">Regras por peça</b><span style="flex:1"></span>' +
+        '<button type="button" data-rb="add" style="' + BT + '">+ Nova regra</button><button type="button" data-rb="del" style="' + BT + '">Remover</button><button type="button" data-rb="up" style="' + BT + '">▲ Subir</button><button type="button" data-rb="dn" style="' + BT + '">▼ Descer</button></div>' +
+        '<div style="max-height:34vh;overflow:auto;border:1px solid #99a3af;border-radius:4px;background:#fff;white-space:normal"><table style="border-collapse:collapse;width:100%;font-size:12.5px"><thead><tr>' +
+        ['Ativa', 'Quando o nome do DXF tiver…', 'O que fazer', 'Valor', 'Parte mín.', 'Folga furo', 'Girar', 'Observação'].map(function (c) { return '<th style="' + TH + '">' + c + '</th>'; }).join('') +
+        '</tr></thead><tbody data-rgs>' + (d.regras || []).map(lin).join('') + '</tbody></table></div>' +
+        '<div style="font-size:11px;color:#5f6b7a;margin-top:6px;white-space:normal">Gravado em: ' + esc(R.caminho) + '</div>';
+      var selRow = null;
+      F.janela({
+        titulo: 'Edições especiais — Corte Inteligente', ic: 'ed', larg: 1180, semFoco: true, html: html,
+        botoes: [{ v: null, t: 'Cancelar', kb: 'Esc' }, { v: 'ok', t: 'Salvar' }],
+        aoAbrir: function (c) {
+          var tb = c.querySelector('[data-rgs]');
+          var marcar = function (tr) { selRow = tr; [].forEach.call(tb.children, function (x) { x.style.background = x === tr ? '#dde6f3' : ''; }); };
+          tb.addEventListener('focusin', function (ev) { var tr = ev.target.closest('tr'); if (tr) marcar(tr); });
+          tb.addEventListener('click', function (ev) { var tr = ev.target.closest('tr'); if (tr) marcar(tr); });
+          c.addEventListener('click', function (ev) {
+            var b = ev.target.closest('[data-rb]'); if (!b) return;
+            var k = b.dataset.rb;
+            if (k === 'add') { tb.insertAdjacentHTML('beforeend', lin({})); var n = tb.lastElementChild; marcar(n); n.querySelector('[data-f="nome_tem"]').focus(); }
+            else if (!selRow || !selRow.parentNode) return;
+            else if (k === 'del') { var prox = selRow.nextElementSibling || selRow.previousElementSibling; selRow.remove(); selRow = null; if (prox) marcar(prox); }
+            else if (k === 'up' && selRow.previousElementSibling) tb.insertBefore(selRow, selRow.previousElementSibling);
+            else if (k === 'dn' && selRow.nextElementSibling) tb.insertBefore(selRow.nextElementSibling, selRow);
+          });
+        },
+        valor: function (c, v) {
+          if (v !== 'ok') return null;
+          var P = {}; [].forEach.call(c.querySelectorAll('[data-p]'), function (x) { P[x.dataset.p] = x.type === 'checkbox' ? x.checked : x.value; });
+          var L = [].map.call(c.querySelectorAll('[data-rg]'), function (tr) { var r = {}; [].forEach.call(tr.querySelectorAll('[data-f]'), function (x) { r[x.dataset.f] = x.type === 'checkbox' ? x.checked : x.value; }); return r; });
+          return { padrao: P, regras: L };
+        }
+      }).then(function (dados) {
+        if (!dados) return;
+        api('regras_salvar', { dados: dados }).then(function (r) {
+          if (r.ok === false) return F.erro(r, 'Edições especiais').then(regrasAbrir);
+          F.info('Edições especiais', 'Regras salvas (' + (r.dados.regras || []).length + ' regra(s) por peça). Valem no próximo processamento.', 'ok');
+        });
+      });
+    });
+  }
   function processar() {
-    api('processar', { caminho: $('#es-pasta').value.trim(), vis: $('#es-vis').checked, vel: +$('#es-vel').value || 2000 }).then(function (r) {
+    api('processar', { caminho: $('#es-pasta').value.trim(), vis: $('#es-vis').checked, vel: +$('#es-vel').value || 2000, espessura: +$('#es-esp').value || '' }).then(function (r) {
       if (r.ok === false) return F.erro(r, 'Caminho inválido');
       nLog = 0; addLog([], true); seguir = true; fimVisto = false; rodando = true; aplicar(r); ciclo();
     });
@@ -21209,15 +21298,17 @@ input.campo-in.er,input[data-ao-mudar].er{background:#fdf6f6;border-color:#f3c7c
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-a]'); if (!b || b.disabled) return;
     var a = b.dataset.a;
-    if (a === 'pasta') F.escolherPasta().then(function (c) { if (c) { $('#es-pasta').value = c; F.marcarCampo($('#es-pasta')); } });
+    if (a === 'pasta') F.escolherPasta().then(function (c) { if (c) { $('#es-pasta').value = c; F.marcarCampo($('#es-pasta')); espDaPasta(); } });
     else if (a === 'processar') processar();
     else if (a === 'limpar') api('limpar', {}).then(function (r) { if (r.ok === false) return F.erro(r); $('#es-pasta').value = ''; F.marcarCampo($('#es-pasta')); nLog = 0; addLog([], true); aplicar(r); });
     else if (a === 'ant') { seguir = false; mostrar(idx - 1); }
     else if (a === 'prox') { seguir = idx + 1 >= total - 1; mostrar(idx + 1); }
     else if (a === 'diag') diagnostico();
     else if (a === 'arqs') arquivos();
+    else if (a === 'regras') regrasAbrir();
   });
   document.addEventListener('input', function (ev) { if (ev.target.classList.contains('campo-in')) F.marcarCampo(ev.target); });
+  document.addEventListener('change', function (ev) { if (ev.target.id === 'es-pasta') espDaPasta(); });
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && ev.target.id === 'es-pasta') { ev.preventDefault(); processar(); } });
   document.addEventListener('DOMContentLoaded', function () { F.verificarApp(api, '#fb-falta'); ciclo(); });
 })();
@@ -24396,7 +24487,7 @@ function pop(on){const p=$('#gp'),b=$('#gb'),v=on===undefined?p.classList.contai
 
 const $=(s,e=document)=>e.querySelector(s),KEY='projeart_pcp_ops_v1',PROC=['Corte','Dobra','Solda','Pintura','Montagem'],CAP={Corte:6000,Dobra:5000,Solda:4500,Pintura:4000,Montagem:3500},STS=['Em aberto','Em produção','Concluída'];
 const COL={'Em produção':'#2b8cff','Concluída':'#22c55e','Atrasada':'#ef4444','Em aberto':'#8fa6cf','Em risco':'#f5b301'};
-const VERSAO='Versão 303';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
+const VERSAO='Versão 304';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addD=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)},today=()=>iso(new Date());
 const fd=s=>s.split('-').reverse().slice(0,2).join('/'),sum=(a,k)=>a.reduce((s,o)=>s+(+o[k]||0),0),nf=n=>Math.round(n).toLocaleString(LOC[LANG],{useGrouping:'always'});

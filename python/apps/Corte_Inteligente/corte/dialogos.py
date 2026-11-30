@@ -5,7 +5,7 @@ visualizacao, e os dois dialogos de consulta (Diagnostico de Cortes e
 Arquivos Processados), que leem do banco de dados compartilhado.
 """
 from PyQt5.QtWidgets import (QFrame, QHBoxLayout, QVBoxLayout, QLabel,
-                             QDialog, QComboBox, QLineEdit, QPushButton,
+                             QDialog, QComboBox, QLineEdit, QPushButton, QCheckBox,
                              QMessageBox, QTableWidget, QTableWidgetItem,
                              QHeaderView, QAbstractItemView)
 
@@ -99,6 +99,9 @@ class DialogoDiagnostico(QDialog):
         "Todos":              "Todos",
         "Corte forçado":      "corte_forcado",
         "Segmento bloqueado": "segmento_bloqueado",
+        "Peça girada":        "peca_girada",
+        "Regra especial":     "regra_aplicada",
+        "Corte otimizado":    "corte_otimizado",
         "Erro":               "erro",
     }
 

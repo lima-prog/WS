@@ -6,7 +6,7 @@ Diagnostico/Arquivos Processados.
 """
 import os
 
-from PyQt5.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout,
+from PyQt5.QtWidgets import (QApplication, QDoubleSpinBox, QWidget, QVBoxLayout, QHBoxLayout,
                              QLabel, QPushButton, QTextEdit, QProgressBar,
                              QMessageBox, QGraphicsView, QGraphicsScene,
                              QGraphicsRectItem, QGraphicsLineItem, QGraphicsEllipseItem,
@@ -17,6 +17,7 @@ from PyQt5.QtGui import QFont, QBrush, QColor, QPen, QPainter
 from nucleo.estilo import COR_BG, COR_PAINEL, COR_BORDA, COR_TEXTO, COR_TEXTO_SUB, CORES_PARTES
 from corte.processador import ProcessadorDXF
 from corte.dialogos import PainelMedidas, DialogoDiagnostico, DialogoArquivosProcessados
+from corte.regras_ui import DialogoRegrasCorte
 
 
 class AbaCorte(QWidget):
@@ -89,6 +90,15 @@ class AbaCorte(QWidget):
         gl.addWidget(self.chk_visualizacao)
         gl.addWidget(lbl_vel)
         gl.addWidget(self.spn_velocidade)
+        lbl_esp = QLabel("Espessura (mm) — 0 = ler do nome da pasta:")
+        lbl_esp.setStyleSheet(f"color:{COR_TEXTO_SUB}; font-size:11px;")
+        self.spn_espessura = QDoubleSpinBox()
+        self.spn_espessura.setRange(0, 100)
+        self.spn_espessura.setDecimals(2)
+        self.spn_espessura.setSingleStep(0.5)
+        self.spn_espessura.setToolTip("Usada no aproveitamento de chapas (chapa em estoque só a partir de 9,50 mm).")
+        gl.addWidget(lbl_esp)
+        gl.addWidget(self.spn_espessura)
         lay.addWidget(grp_cfg)
 
         # caminho
@@ -133,6 +143,12 @@ class AbaCorte(QWidget):
         self.btn_arquivos.setObjectName("btn_limpar")
         self.btn_arquivos.clicked.connect(self.abrir_arquivos_processados)
         lay.addWidget(self.btn_arquivos)
+
+        self.btn_regras = QPushButton("🧩 Edições especiais")
+        self.btn_regras.setObjectName("btn_limpar")
+        self.btn_regras.setToolTip("Regras por peça (não cortar, cortar em posições, partes iguais, não girar…)")
+        self.btn_regras.clicked.connect(self.abrir_regras)
+        lay.addWidget(self.btn_regras)
 
         # progresso
         self.progress_bar = QProgressBar()
@@ -338,16 +354,26 @@ class AbaCorte(QWidget):
         self.adicionar_log(f"📁 Pasta: {caminho}")
         QTimer.singleShot(100, lambda: self._executar(caminho))
 
+    def ocupado(self):
+        """True enquanto está processando (a área de trabalho pergunta antes de fechar a janela nesse momento)."""
+        try:
+            return not self.btn_processar.isEnabled()
+        except RuntimeError:
+            return False
+
     def _executar(self, caminho):
-        ok = self.processador.processar_pasta(caminho)
-        if ok:
-            self.adicionar_log("✅ Processamento concluído!")
-            QMessageBox.information(self, "Concluído", "Todos os arquivos foram processados.")
-        else:
-            self.adicionar_log("⚠ Concluído com erros. Verifique o log.")
-            QMessageBox.warning(self, "Erros", "Alguns arquivos não puderam ser processados.")
-        self.btn_processar.setEnabled(True)
-        self.progress_bar.setValue(100)
+        try:
+            ok = self.processador.processar_pasta(caminho, espessura=(self.spn_espessura.value() or None))
+            if ok:
+                self.adicionar_log("✅ Processamento concluído!")
+                QMessageBox.information(self, "Concluído", "Todos os arquivos foram processados.")
+            else:
+                self.adicionar_log("⚠ Concluído com erros. Verifique o log.")
+                QMessageBox.warning(self, "Erros", "Alguns arquivos não puderam ser processados.")
+            self.btn_processar.setEnabled(True)
+            self.progress_bar.setValue(100)
+        except RuntimeError:
+            return          # a janela foi fechada no meio do processamento: não há mais tela pra atualizar
 
     def atualizar_progresso(self, atual, total):
         self.progress_bar.setValue(int(atual / total * 100))
@@ -366,6 +392,11 @@ class AbaCorte(QWidget):
 
     def velocidade_visualizacao(self):
         return self.spn_velocidade.value()
+
+    def abrir_regras(self):
+        dlg = DialogoRegrasCorte(self)
+        if dlg.exec_() == DialogoRegrasCorte.Accepted:
+            self.adicionar_log("🧩 Edições especiais salvas — valem a partir do próximo processamento.")
 
     def abrir_diagnostico(self):
         dialogo = DialogoDiagnostico(self.banco_dados, self)
