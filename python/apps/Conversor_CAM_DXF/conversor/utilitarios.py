@@ -49,7 +49,7 @@ def ler_cam(caminho):
         "posicao": "", "obra": "", "num_com": "", "quantidade": "", "marca": "",
         "comprimento": "", "largura": "",
         "espessura": "", "material": "",
-        "tipo_cam": "DESCONHECIDO",
+        "tipo_cam": "DESCONHECIDO", "perfil": "", "peso": "", "descricao": "",
         "tem_recorte_interno": False,
         "arquivo": os.path.basename(caminho)
     }
@@ -98,6 +98,12 @@ def ler_cam(caminho):
                 dados["espessura"] = valor
             elif chave == "MAT_PRO":
                 dados["material"] = valor
+            elif chave == "NOM_PRO":
+                dados["perfil"] = valor
+            elif chave == "PES_PRO":
+                dados["peso"] = valor
+            elif chave == "DES_PEZ":
+                dados["descricao"] = valor
 
         elif secao == "[OUTLINE]":
             if linha.upper().startswith("LIV"):
@@ -361,3 +367,32 @@ def criar_dxf_corte(caminho_cam, caminho_dxf):
 
     doc.saveas(caminho_dxf)
     return dados
+
+
+def verificar_dxf(caminho_dxf, dados):
+    """Confere o DXF recém-gerado contra o CAM. Retorna None se estiver ok, ou um texto de aviso:
+    - DXF sem nenhuma entidade (peça vazia);
+    - caixa envolvente do desenho diferente de COMPRIMENTO x LARGURA do cabeçalho do CAM (tolerância
+      de 1 mm ou 0,2%, o que for maior; vale nas duas orientações). Só se aplica a CAM planificado."""
+    from ezdxf import bbox as _bbox
+    doc = ezdxf.readfile(caminho_dxf)
+    msp = doc.modelspace()
+    if len(msp) == 0:
+        return "DXF gerado sem nenhuma entidade (CAM sem contorno?)"
+    try:
+        comp = float(str(dados.get("comprimento", "")).replace(",", "."))
+        larg = float(str(dados.get("largura", "")).replace(",", "."))
+    except ValueError:
+        return None
+    ext = _bbox.extents(msp)
+    if not ext.has_data:
+        return "DXF gerado sem geometria mensurável"
+    dx = ext.extmax.x - ext.extmin.x
+    dy = ext.extmax.y - ext.extmin.y
+    a, b = sorted((dx, dy), reverse=True)
+    ca, cb = sorted((comp, larg), reverse=True)
+    tol_a, tol_b = max(1.0, ca * 0.002), max(1.0, cb * 0.002)
+    if abs(a - ca) > tol_a or abs(b - cb) > tol_b:
+        return (f"medida do DXF ({a:.1f} x {b:.1f} mm) difere do cabeçalho do CAM "
+                f"({ca:.1f} x {cb:.1f} mm)")
+    return None

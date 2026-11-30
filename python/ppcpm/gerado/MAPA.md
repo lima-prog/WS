@@ -1,4 +1,4 @@
-# Mapa do sistema — Versão 301
+# Mapa do sistema — Versão 302
 
 Gerado por `gerar_python.py` a partir do `index.html`. Não edite à mão: rode o gerador de novo.
 
@@ -23,7 +23,7 @@ Gerado por `gerar_python.py` a partir do `index.html`. Não edite à mão: rode 
 | `modulos/pg17.html` | 37 KB |
 | `modulos/pg18.html` | 44 KB |
 | `modulos/pg19.html` | 38 KB |
-| `modulos/pg20.html` | 41 KB |
+| `modulos/pg20.html` | 67 KB |
 | `modulos/pg21.html` | 51 KB |
 | `modulos/pg22.html` | 84 KB |
 | `js/sistema.js` | 258 KB |

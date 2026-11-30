@@ -14,7 +14,7 @@ import os
 from nucleo.logging_config import logger
 from conversor.utilitarios import (
     ler_cam, criar_dxf_corte, nome_dxf, caminho_unico,
-    limpar_nome_pasta, formatar_numero_pasta,
+    limpar_nome_pasta, formatar_numero_pasta, verificar_dxf,
 )
 
 
@@ -25,6 +25,10 @@ class ProcessadorConversor:
 
     def __init__(self, aba):
         self.aba = aba
+        self.avisos = []        # avisos da última conversão (DXF gerado, mas com medida/entidades suspeitas)
+
+    def _cancelado(self):
+        return bool(getattr(self.aba, "cancelado", False))
 
     # ── leitura da pasta de CAMs ───────────────────────────────────────────
 
@@ -45,6 +49,8 @@ class ProcessadorConversor:
         total = len(arquivos)
 
         for i, arquivo in enumerate(arquivos, start=1):
+            if self._cancelado():
+                break
             caminho = os.path.join(caminho_pasta, arquivo)
             try:
                 _, _, _, dados = ler_cam(caminho)
@@ -71,9 +77,13 @@ class ProcessadorConversor:
         lista de retorno. Retorna (sucesso, erros: list[str])."""
         sucesso = 0
         erros = []
+        self.avisos = []
         total = len(arquivos)
 
         for i, arquivo in enumerate(arquivos, start=1):
+            if self._cancelado():
+                erros.append(f"Cancelado pelo usuário após {sucesso} DXF(s) ({total - i + 1} não convertido(s)).")
+                break
             caminho_cam = os.path.join(pasta_cam, arquivo)
 
             try:
@@ -111,6 +121,14 @@ class ProcessadorConversor:
 
                 criar_dxf_corte(caminho_cam, caminho_dxf)
                 sucesso += 1
+
+                # confere o DXF recém-gerado (medida x cabeçalho do CAM); não é erro, é aviso
+                try:
+                    aviso = verificar_dxf(caminho_dxf, dados)
+                except Exception as e_ver:
+                    aviso = f"não consegui conferir o DXF ({e_ver})"
+                if aviso:
+                    self.avisos.append(f"{arquivo}: {aviso}")
 
                 # Atualiza o status periodicamente (não a cada arquivo)
                 # para não pesar em lotes grandes (ex.: 700+ arquivos).

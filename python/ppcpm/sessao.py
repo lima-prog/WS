@@ -22,7 +22,7 @@ from .config import PASTA_DADOS
 ARQ = PASTA_DADOS / "sessao_antes_atualizar.pkl"
 VALIDADE_SEG = 24 * 3600
 _FABRICA = ("aud", "cam", "cor", "esp", "ren", "rot", "vis")
-_SEM = ("rodando",)                 # nunca volta "rodando=True" (o trabalho em andamento não continua sozinho)
+_SEM = ("rodando", "lendo", "cancelar")   # nunca volta "rodando=True" (o trabalho em andamento não continua sozinho)
 
 
 def _pode(v) -> bool:
@@ -164,7 +164,7 @@ def ha_trabalho_rodando() -> bool:
         pass
     for a in _FABRICA:
         m = sys.modules.get(f"ppcpm.fabrica_{a}")
-        if m is not None and isinstance(getattr(m, "_S", None), dict) and m._S.get("rodando"):
+        if m is not None and isinstance(getattr(m, "_S", None), dict) and (m._S.get("rodando") or m._S.get("lendo")):
             return True
     return False
 
