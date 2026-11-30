@@ -39,6 +39,7 @@ ABAS = {
     "impm": ("impm_", None),
     "lic": ("lic_", None),
     "f4": ("f4_", None),
+    "csc": ("csc_", None),          # V306: Centro de Serviço (app da rede)
 }
 
 _lock_carga = threading.Lock()

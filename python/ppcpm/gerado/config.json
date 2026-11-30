@@ -1,5 +1,5 @@
 {
-  "versao": "Versão 305",
+  "versao": "Versão 306",
   "pacote_atual": 700,
   "obra_impressao": "2139-5-01",
   "supabase_url": "https://zlbgiodxpywrqapjlldg.supabase.co",
@@ -46,6 +46,12 @@
       "nome": "Impressão - FLUXO 04",
       "titulo": "PPCPM - IMPRESSÃO - FLUXO 04",
       "arquivo": "modulos/pg7.html"
+    },
+    {
+      "id": "pg23",
+      "nome": "Impressão - Centro de Serviço",
+      "titulo": "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO",
+      "arquivo": "modulos/pg23.html"
     },
     {
       "id": "pg10",
@@ -134,6 +140,7 @@
     "pg5",
     "pg6",
     "pg7",
+    "pg23",
     "pg10",
     "pg15",
     "pg11",

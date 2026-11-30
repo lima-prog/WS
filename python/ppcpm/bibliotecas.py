@@ -52,6 +52,7 @@ SECOES = [
     ("pg5", "Produção › Impressão Casada | Multi obra", PRODUCAO, []),
     ("pg6", "Produção › Impressão Grupo - LIC", PRODUCAO, []),
     ("pg7", "Produção › Impressão - FLUXO 04", PRODUCAO, []),
+    ("pg23", "Produção › Impressão - Centro de Serviço", PRODUCAO, []),
     ("pg1", "Processo de validação › Análise da DBF X Focco - ERP", PLANILHAS + ["lxml"] + PDF, []),
     ("pg13", "Gerenciador de Roteiros › Gerar relatórios das ordens", ["pandas", "openpyxl", "XlsxWriter", "xlrd", "lxml", "ezdxf"], []),
     ("pg14", "Área de impressão › Engenharia (desenhos PDF)", ["pypdf", "pywin32"], ["py7zr", "rarfile"]),

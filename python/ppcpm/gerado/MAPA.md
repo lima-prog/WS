@@ -1,4 +1,4 @@
-# Mapa do sistema — Versão 305
+# Mapa do sistema — Versão 306
 
 Gerado por `gerar_python.py` a partir do `index.html`. Não edite à mão: rode o gerador de novo.
 
@@ -13,6 +13,7 @@ Gerado por `gerar_python.py` a partir do `index.html`. Não edite à mão: rode 
 | `modulos/pg5.html` | 53 KB |
 | `modulos/pg6.html` | 50 KB |
 | `modulos/pg7.html` | 49 KB |
+| `modulos/pg23.html` | 48 KB |
 | `modulos/pg10.html` | 302 KB |
 | `modulos/pg15.html` | 318 KB |
 | `modulos/pg11.html` | 115 KB |
@@ -41,6 +42,7 @@ Gerado por `gerar_python.py` a partir do `index.html`. Não edite à mão: rode 
 | pg5 | Impressão Casada \| Multi obra | PPCPM - IMPRESSÃO CASADA \| MULTI OBRA |
 | pg6 | Impressão Grupo - LIC | PPCPM - IMPRESSÃO GRUPO - LIC |
 | pg7 | Impressão - FLUXO 04 | PPCPM - IMPRESSÃO - FLUXO 04 |
+| pg23 | Impressão - Centro de Serviço | PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO |
 | pg10 | Alteração de Roteiros | PPCPM - ALTERAÇÃO DE ROTEIROS |
 | pg15 | Gerenciamento de roteiro - ERP | PPCPM - GERENCIAMENTO DE ROTEIRO - ERP |
 | pg11 | Acesso ao Intranet | PPCPM - ACESSO AO INTRANET |

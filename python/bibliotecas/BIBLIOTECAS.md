@@ -17,6 +17,7 @@ que vão sendo passados para Python. Instale uma vez em cada PC com `INSTALAR_BI
 | Produção › Impressão Casada ¦ Multi obra | `pg5.txt` | pandas, openpyxl, xlrd, pyxlsb, dbfread, numpy, pymupdf, pypdf |
 | Produção › Impressão Grupo - LIC | `pg6.txt` | pandas, openpyxl, xlrd, pyxlsb, dbfread, numpy, pymupdf, pypdf |
 | Produção › Impressão - FLUXO 04 | `pg7.txt` | pandas, openpyxl, xlrd, pyxlsb, dbfread, numpy, pymupdf, pypdf |
+| Produção › Impressão - Centro de Serviço | `pg23.txt` | pandas, openpyxl, xlrd, pyxlsb, dbfread, numpy, pymupdf, pypdf |
 | Processo de validação › Análise da DBF X Focco - ERP | `pg1.txt` | pandas, openpyxl, XlsxWriter, xlrd, pyxlsb, dbfread, lxml, pypdf, pdfplumber |
 | Gerenciador de Roteiros › Gerar relatórios das ordens | `pg13.txt` | pandas, openpyxl, XlsxWriter, xlrd, lxml, ezdxf |
 | Área de impressão › Engenharia (desenhos PDF) | `pg14.txt` | pypdf, pywin32 (opcional: py7zr, rarfile) |

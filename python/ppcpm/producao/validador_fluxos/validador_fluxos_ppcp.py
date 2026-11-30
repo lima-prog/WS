@@ -3636,6 +3636,10 @@ class MainWindow(QWidget):
         tab_fluxo4 = QWidget()
         self._build_fluxo4_tab(tab_fluxo4)
         self.tabs.addTab(self._scroll(tab_fluxo4), '🔀 Fluxo 4')
+
+        tab_csc = QWidget()
+        self._build_csc_tab(tab_csc)
+        self.tabs.addTab(self._scroll(tab_csc), '🏭 Centro de Serviço')
         self._montar_navegacao()
 
         # ── Busca automática por número de obra (caixa própria, em destaque) ──
@@ -3885,6 +3889,7 @@ class MainWindow(QWidget):
         ('📚', 'Multi-Obra', 'Impressão Casada — Multi-Obra', 'Várias obras no mesmo lote, organizado por Obra → Fluxo'),
         ('🏷️', 'Grupo LIC', 'Grupo LIC', 'Separa as ordens do pacote por Grupo LIC, tipo e espessura'),
         ('🔀', 'Fluxo 4', 'Fluxo 4', 'Casa as ordens do fluxo escolhido pela roteirização, por espessura'),
+        ('🏭', 'Centro de Serviço', 'Centro de Serviço', 'Ordens do CSC organizadas por desenho e espessura, sem misturar desenhos'),
     ]
 
     def _criar_icone_janela(self):
@@ -6089,6 +6094,231 @@ class MainWindow(QWidget):
     def _f4_pdf_concluido(self, total_paginas, caminho_saida):
         msg = f'✅ PDF do fluxo gerado: {total_paginas} página(s) — {os.path.basename(caminho_saida)}'
         self.f4_lbl_status.setText(msg)
+        QMessageBox.information(self, 'Concluído', msg)
+
+    def _build_csc_tab(self, tab):
+        v = QVBoxLayout(tab)
+
+        gb1 = QGroupBox('1) PDF das Ordens do Pacote')
+        v1 = QVBoxLayout(gb1)
+        h1 = QHBoxLayout()
+        btn1 = QPushButton('📄 Escolher PDF do Pacote…')
+        btn1.clicked.connect(self._csc_escolher_pacote)
+        self.csc_lbl_pacote = QLabel('nenhum arquivo carregado (ou use o já lido na aba Grupo LIC)')
+        h1.addWidget(btn1)
+        h1.addWidget(self.csc_lbl_pacote, 1)
+        v1.addLayout(h1)
+        v1.addWidget(DropArea('⬇ arraste o PDF do pacote aqui', lambda paths: self._csc_definir_pacote(paths[0])))
+        v.addWidget(gb1)
+
+        gb2 = QGroupBox('2) Relatório de Ordens x Fluxos (planilha) — setor CENTRO DE SERVIÇO + desenhos da BASE DE DADOS')
+        v2 = QVBoxLayout(gb2)
+        h2 = QHBoxLayout()
+        btn2 = QPushButton('📊 Adicionar Relatório(s)…')
+        btn2.clicked.connect(self._csc_escolher_relatorio)
+        btn2_limpar = QPushButton('Limpar')
+        btn2_limpar.clicked.connect(self._csc_limpar_relatorios)
+        self.csc_lbl_relatorio = QLabel('nenhum relatório carregado')
+        self.csc_lbl_relatorio.setWordWrap(True)
+        h2.addWidget(btn2)
+        h2.addWidget(btn2_limpar)
+        h2.addWidget(self.csc_lbl_relatorio, 1)
+        v2.addLayout(h2)
+        v2.addWidget(DropArea('⬇ arraste o(s) relatório(s) aqui', lambda paths: self._csc_definir_relatorios(paths)))
+        v.addWidget(gb2)
+
+        h = QHBoxLayout()
+        self.csc_btn_processar = QPushButton('⚙️ Processar Centro de Serviço: organizar por desenho e espessura')
+        self.csc_btn_processar.setObjectName('btnAnalisar')
+        self.csc_btn_processar.clicked.connect(self._csc_processar)
+        h.addWidget(self.csc_btn_processar)
+        v.addLayout(h)
+
+        self.csc_lbl_status = QLabel('Aguardando arquivos...')
+        v.addWidget(self.csc_lbl_status)
+
+        self.csc_tree = QTreeWidget()
+        self.csc_tree.setHeaderLabels(['Desenho / Espessura / OF', 'Detalhe'])
+        self.csc_tree.setColumnWidth(0, 340)
+        self.csc_tree.setMinimumHeight(420)
+        self.csc_tree.itemChanged.connect(self._lic_item_marcacao_mudou)
+        v.addWidget(self.csc_tree, 1)
+
+        h3 = QHBoxLayout()
+        self.csc_btn_gerar_pdf = QPushButton('🖨️ Gerar PDF do Centro de Serviço')
+        self.csc_btn_gerar_pdf.setObjectName('btnPrincipal')
+        self.csc_btn_gerar_pdf.setEnabled(False)
+        self.csc_btn_gerar_pdf.clicked.connect(self._csc_gerar_pdf)
+        h3.addWidget(self.csc_btn_gerar_pdf)
+        self.csc_chk_pdf_por_obra = QCheckBox('Gerar um PDF separado por obra')
+        self.csc_chk_pdf_por_obra.setToolTip('só habilita quando há mais de uma obra-trecho; cada uma vira um arquivo, '
+                                              'mantendo a sequência por desenho e espessura')
+        self.csc_chk_pdf_por_obra.setEnabled(False)
+        h3.addWidget(self.csc_chk_pdf_por_obra)
+        h3.addStretch()
+        v.addLayout(h3)
+
+        self.csc_caminho_pacote = None
+        self.csc_caminhos_relatorio = []
+        self.csc_ordens_cache = None
+        self.csc_caminho_pacote_lido = None
+        self.csc_ultimo_resultado = None
+
+    def _csc_escolher_pacote(self):
+        path, _ = QFileDialog.getOpenFileName(self, 'Selecionar PDF do Pacote', '', 'PDF (*.pdf)')
+        if path:
+            self._csc_definir_pacote(path)
+
+    def _csc_definir_pacote(self, path):
+        self.csc_caminho_pacote = path
+        self.csc_lbl_pacote.setText(os.path.basename(path))
+
+    def _csc_escolher_relatorio(self):
+        paths, _ = QFileDialog.getOpenFileNames(self, 'Selecionar Relatório(s)', '',
+                                                  'Planilhas (*.xlsx *.xlsm *.xls *.xlsb *.csv);;Todos (*)')
+        if paths:
+            self._csc_definir_relatorios(paths)
+
+    def _csc_definir_relatorios(self, paths):
+        lista = list(self.csc_caminhos_relatorio)
+        for p in paths:
+            if p not in lista:
+                lista.append(p)
+        self.csc_caminhos_relatorio = lista
+        self.csc_lbl_relatorio.setText(f"{len(lista)} relatório(s): " + ' · '.join(os.path.basename(x) for x in lista))
+
+    def _csc_limpar_relatorios(self):
+        self.csc_caminhos_relatorio = []
+        self.csc_lbl_relatorio.setText('nenhum relatório carregado')
+
+    def _csc_processar(self):
+        caminho_pacote = self.csc_caminho_pacote or self.lic_caminho_pacote
+        if not caminho_pacote:
+            QMessageBox.warning(self, 'Aviso', 'Selecione o PDF das ordens do pacote (campo 1).')
+            return
+        if not self.csc_caminhos_relatorio:
+            QMessageBox.warning(self, 'Aviso', 'Selecione o relatório de Ordens x Fluxos (campo 2).')
+            return
+
+        def trabalho(caminho_pacote, caminhos_rel):
+            if self.csc_ordens_cache is not None and self.csc_caminho_pacote_lido == caminho_pacote:
+                ordens = self.csc_ordens_cache
+            else:
+                ordens, _pos = ler_pacote_pdf(caminho_pacote)
+            linhas, base = ler_relatorios_centro_servico(caminhos_rel)
+            resultado = casar_centro_servico(ordens, linhas, base)
+            return {'ordens': ordens, 'resultado': resultado, 'caminho_pacote': caminho_pacote,
+                    'total_linhas_cs': sum(1 for r in linhas if _setor_eh_centro_servico(r.get('setor'))),
+                    'tem_base': bool(base['por_ordem'])}
+
+        self._iniciar_trabalho_em_fundo(
+            trabalho, (caminho_pacote, list(self.csc_caminhos_relatorio)), {},
+            botoes_desabilitar=[self.csc_btn_processar, self.csc_btn_gerar_pdf],
+            label_status=self.csc_lbl_status,
+            msg_rodando='Lendo PDF e relatório, agrupando por desenho…',
+            on_sucesso=self._csc_concluido,
+        )
+
+    def _csc_concluido(self, r):
+        ordens, resultado = r['ordens'], r['resultado']
+        self.csc_ultimo_resultado = r
+        self.csc_ordens_cache = ordens
+        self.csc_caminho_pacote_lido = r['caminho_pacote']
+        tree = self.csc_tree
+        tree.blockSignals(True)
+        tree.clear()
+
+        def item_marcavel(textos):
+            it = QTreeWidgetItem(textos)
+            it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
+            it.setCheckState(0, Qt.Checked)
+            return it
+
+        n = len(resultado['ordens_do_cs'])
+        item_ok = item_marcavel([f'Ordens do Centro de Serviço ({n}) — por desenho e espessura', ''])
+        for g in resultado['grupos']:
+            rotulo = (f"Desenho {g['desenho']}" if g['desenho'] else 'Desenho não encontrado na BASE')
+            item_g = item_marcavel([f"{g['obra'] or '—'} · {rotulo} ({len(g['ordens'])})", ''])
+            item_ok.addChild(item_g)
+            esp_atual, item_esp = object(), None
+            for of in g['ordens']:
+                o = ordens.get(of, {})
+                esp = o.get('espessura') or '—'
+                if esp != esp_atual:
+                    esp_atual = esp
+                    item_esp = item_marcavel([rotulo_espessura(o.get('espessura')), ''])
+                    item_g.addChild(item_esp)
+                pos = resultado['posicao_por_ordem'].get(of, '')
+                item_of = item_marcavel([f'OF {of}', f"pos. {pos} · {o.get('descricao', '')}".strip(' ·')])
+                item_of.setData(0, Qt.UserRole, of)
+                item_esp.addChild(item_of)
+        tree.addTopLevelItem(item_ok)
+
+        if resultado['sem_desenho']:
+            it = QTreeWidgetItem([f"⚠️ Sem desenho na BASE DE DADOS ({len(resultado['sem_desenho'])}) — "
+                                   f"estão no fim, cada uma sozinha", ''])
+            it.setForeground(0, QColor(NEON_AMBER))
+            for d in resultado['sem_desenho']:
+                it.addChild(QTreeWidgetItem([f"OF {d['ordem']}", f"pos. {d.get('posicao', '—')} · obra {d.get('of', '—')}"]))
+            tree.addTopLevelItem(it)
+        if resultado['sem_ordem']:
+            it = QTreeWidgetItem([f"⚠️ Ordens do Centro de Serviço no relatório que NÃO estão neste PDF ({len(resultado['sem_ordem'])})",
+                                   'nenhuma ação necessária aqui — só não saem no PDF'])
+            it.setForeground(0, QColor(NEON_AMBER))
+            for d in resultado['sem_ordem'][:200]:
+                it.addChild(QTreeWidgetItem([f"OF {d['ordem']}", f"pos. {d.get('posicao', '—')} · obra {d.get('of', '—')}"]))
+            tree.addTopLevelItem(it)
+
+        tree.expandToDepth(1)
+        tree.blockSignals(False)
+        obras = {resultado['obra_por_ordem'].get(x) for x in resultado['ordens_do_cs']}
+        self.csc_chk_pdf_por_obra.setEnabled(len(obras) > 1)
+        self.csc_lbl_status.setText(
+            f"✅ {n} ordem(ns) do Centro de Serviço em {len(resultado['grupos'])} desenho(s) · "
+            f"{len(resultado['sem_desenho'])} sem desenho · {len(resultado['sem_ordem'])} fora deste PDF"
+            + ('' if r['tem_base'] else ' · ⚠️ a planilha não tem a aba BASE DE DADOS (sem desenhos)'))
+        self.csc_btn_gerar_pdf.setEnabled(bool(resultado['ordens_do_cs']))
+
+    def _csc_gerar_pdf(self):
+        r = self.csc_ultimo_resultado
+        if not r or not r['resultado']['ordens_do_cs']:
+            QMessageBox.warning(self, 'Aviso', 'Processe primeiro — não há ordens pra gerar PDF.')
+            return
+        if self.csc_tree.topLevelItemCount() == 0:
+            return
+        ofs = self._lic_ofs_marcados_sob(self.csc_tree.topLevelItem(0))
+        if not ofs:
+            QMessageBox.warning(self, 'Aviso', 'Nenhuma ordem marcada na árvore.')
+            return
+        pasta = os.path.dirname(r['caminho_pacote'])
+        caminho_saida, _ = QFileDialog.getSaveFileName(self, 'Salvar PDF do Centro de Serviço',
+                                                         os.path.join(pasta, f'centro_servico_{date_tag()}.pdf'), 'PDF (*.pdf)')
+        if not caminho_saida:
+            return
+        botoes = [self.csc_btn_processar, self.csc_btn_gerar_pdf]
+        if self.csc_chk_pdf_por_obra.isChecked() and self.csc_chk_pdf_por_obra.isEnabled():
+            self._iniciar_trabalho_em_fundo(
+                gerar_pdfs_fluxo_por_obra,
+                (r['caminho_pacote'], r['ordens'], ofs, r['resultado']['obra_por_ordem'], caminho_saida), {},
+                botoes_desabilitar=botoes, label_status=self.csc_lbl_status,
+                msg_rodando='Montando os PDFs por obra…', on_sucesso=self._csc_pdfs_por_obra_concluidos)
+            return
+        self._iniciar_trabalho_em_fundo(
+            gerar_pdf_fluxo, (r['caminho_pacote'], r['ordens'], ofs, caminho_saida), {},
+            botoes_desabilitar=botoes, label_status=self.csc_lbl_status,
+            msg_rodando='Montando o PDF do Centro de Serviço…',
+            on_sucesso=lambda total: self._csc_pdf_concluido(total, caminho_saida))
+
+    def _csc_pdfs_por_obra_concluidos(self, saidas):
+        total = sum(s['paginas'] for s in saidas)
+        msg = (f"✅ {len(saidas)} PDFs (um por obra): {total} página(s) — "
+               + ' · '.join(f"{s['obra']}: {os.path.basename(s['caminho'])} ({s['paginas']} págs)" for s in saidas))
+        self.csc_lbl_status.setText(msg)
+        QMessageBox.information(self, 'Concluído', msg)
+
+    def _csc_pdf_concluido(self, total_paginas, caminho_saida):
+        msg = f'✅ PDF do Centro de Serviço gerado: {total_paginas} página(s) — {os.path.basename(caminho_saida)}'
+        self.csc_lbl_status.setText(msg)
         QMessageBox.information(self, 'Concluído', msg)
 
     def an_adicionar_dbfs(self):
@@ -10700,6 +10930,143 @@ def gerar_pdfs_fluxo_por_obra(caminho_pacote, ordens, ordens_selecionadas, obra_
         n = gerar_pdf_fluxo(caminho_pacote, ordens, ofs, cam)
         saidas.append({'obra': obra, 'caminho': cam, 'paginas': n, 'ordens': len(ofs)})
     return saidas
+
+
+
+# ── V306: CENTRO DE SERVIÇO (copiado do app da rede: organiza as ordens do setor por desenho e espessura) ──
+RE_DESENHO_NA_MASCARA = re.compile(r'^F\d{4}_(.+)_R\d+$', re.IGNORECASE)
+
+def _setor_eh_centro_servico(setor):
+    return norm(str(setor or '')).replace(' ', '') in ('CENTRODESERVICO', 'CSC')
+
+
+def _desenho_da_mascara(mascara):
+    """MASCARA = 'MARCA#PREFIXO#MARCA#DESC#OBRA#TRECHO#F2026_2158-2-23_4_R0#…'
+    -> ('2158-2-23', '4'). Devolve (None, None) se não achar o trecho F####_…_R#."""
+    for tok in str(mascara or '').split('#'):
+        m = RE_DESENHO_NA_MASCARA.match(tok.strip())
+        if m:
+            miolo = m.group(1)                      # '2158-2-23_4'  ou  '2158-2-23_P5'
+            obra_trecho, _, desenho = miolo.partition('_')
+            if obra_trecho and desenho:
+                return obra_trecho, desenho
+    return None, None
+
+
+def ler_base_desenhos(planilhas):
+    """Lê a aba BASE DE DADOS e devolve {'por_ordem': {ordem: info}, 'por_posicao': {(obra_trecho, posicao): info}}
+    com info = {'obra_trecho', 'desenho', 'posicao'}. {} se a planilha não tem a aba/colunas."""
+    por_nome = {norm(n): r for n, r in planilhas}
+    rows = por_nome.get('BASE DE DADOS')
+    if not rows:
+        return {'por_ordem': {}, 'por_posicao': {}}
+    h = _achar_cabecalho(rows, 'ORDEM', 'POSICAO')
+    if h is None:
+        return {'por_ordem': {}, 'por_posicao': {}}
+    cab = [norm(str(c)) for c in rows[h]]
+
+    def col(n):
+        return cab.index(norm(n)) if norm(n) in cab else None
+    i_o, i_pos, i_obra = col('ORDEM'), col('POSICAO'), col('OBRA E TRECHO')
+    i_des, i_masc = col('DESENHO'), col('MASCARA')
+    por_ordem, por_posicao = {}, {}
+
+    def pega(r, i):
+        return r[i] if (i is not None and i < len(r)) else None
+    for r in rows[h + 1:]:
+        if not r:
+            continue
+        ordem = _ordem_str(pega(r, i_o))
+        posicao = str(pega(r, i_pos) or '').strip()
+        obra_trecho, desenho = _desenho_da_mascara(pega(r, i_masc))
+        if not desenho:
+            d = pega(r, i_des)
+            desenho = str(d).strip() if d not in (None, '') else ''
+            obra_trecho = str(pega(r, i_obra) or '').strip() or obra_trecho
+        if not desenho:
+            continue
+        info = {'obra_trecho': obra_trecho or '', 'desenho': desenho, 'posicao': posicao}
+        if ordem:
+            por_ordem.setdefault(ordem, info)
+        if posicao:
+            por_posicao.setdefault((info['obra_trecho'], posicao), info)
+    return {'por_ordem': por_ordem, 'por_posicao': por_posicao}
+
+
+def ler_relatorios_centro_servico(caminhos):
+    """Um ou vários relatórios "Ordens x Fluxos". Devolve (linhas, base) onde linhas são as do
+    relatório de ordens (uma por ordem, 1ª vez vale) e base é o dicionário de desenhos da BASE DE DADOS."""
+    if isinstance(caminhos, (str, bytes, os.PathLike)):
+        caminhos = [caminhos]
+    linhas, vistas = [], set()
+    base = {'por_ordem': {}, 'por_posicao': {}}
+    for cam in caminhos:
+        planilhas = ler_arquivo_tabular(cam)
+        for r in _linhas_do_relatorio_de_ordens(planilhas):
+            if r['ordem'] in vistas:
+                continue
+            vistas.add(r['ordem'])
+            linhas.append(r)
+        b = ler_base_desenhos(planilhas)
+        for k in ('por_ordem', 'por_posicao'):
+            for kk, vv in b[k].items():
+                base[k].setdefault(kk, vv)
+    return linhas, base
+
+
+def casar_centro_servico(ordens, linhas_relatorio, base):
+    """Ordens do PDF cujo SETOR no relatório é CENTRO DE SERVIÇO, na sequência de impressão:
+    obra-trecho -> DESENHO (bloco fechado, nunca misturado com outro) -> espessura -> posição.
+    Devolve {'ordens_do_cs', 'grupos': [{chave, obra, desenho, ordens}], 'obra_por_ordem',
+             'desenho_por_ordem', 'sem_desenho', 'sem_ordem'}."""
+    def esp_num(v):
+        n = numero_br(v)
+        return n if n is not None else float('inf')
+
+    achadas, sem_ordem = [], []
+    for r in linhas_relatorio:
+        if not _setor_eh_centro_servico(r.get('setor')):
+            continue
+        if r['ordem'] not in ordens:
+            sem_ordem.append(r)
+        else:
+            achadas.append(r)
+
+    itens, sem_desenho = [], []
+    for r in achadas:
+        info = base['por_ordem'].get(r['ordem'])
+        if not info:
+            for v in variacoes_de_posicao(r.get('posicao') or ''):
+                info = base['por_posicao'].get((r.get('of') or '', v))
+                if info:
+                    break
+        obra_trecho = (info or {}).get('obra_trecho') or r.get('of') or ''
+        if info:
+            desenho = info['desenho']
+        else:
+            desenho = ''
+            sem_desenho.append(r)
+        itens.append({'ordem': r['ordem'], 'obra': obra_trecho, 'desenho': desenho,
+                      'esp': esp_num(r.get('espessura')), 'posicao': str(r.get('posicao') or '')})
+    # ordens sem desenho conhecido vão pro FIM, cada uma sozinha (não se misturam com nenhum desenho)
+    itens.sort(key=lambda x: (x['obra'] == '', _chave_natural(x['obra']), x['desenho'] == '',
+                              _chave_natural(x['desenho']) if x['desenho'] else [int(x['ordem'])],
+                              x['esp'], _chave_natural(x['posicao']), int(x['ordem'])))
+    grupos, atual = [], None
+    for it in itens:
+        chave = (it['obra'], it['desenho'] or f"sem-desenho-{it['ordem']}")
+        if atual is None or atual['chave'] != chave:
+            atual = {'chave': chave, 'obra': it['obra'], 'desenho': it['desenho'], 'ordens': []}
+            grupos.append(atual)
+        atual['ordens'].append(it['ordem'])
+    for it in itens:                                     # espessura "da relatório" manda, igual o Fluxo 4
+        ordens[it['ordem']]['espessura'] = mm_br(it['esp']) if it['esp'] != float('inf') else ordens[it['ordem']].get('espessura')
+    return {'ordens_do_cs': [it['ordem'] for it in itens], 'grupos': grupos,
+            'obra_por_ordem': {it['ordem']: it['obra'] for it in itens},
+            'desenho_por_ordem': {it['ordem']: it['desenho'] for it in itens},
+            'posicao_por_ordem': {it['ordem']: it['posicao'] for it in itens},
+            'sem_desenho': sem_desenho, 'sem_ordem': sem_ordem}
+
 
 
 def conferir_selecao_lic(ordens, ofs, obra_por_ordem=None, relatorio_usado=False, stats_relatorio=None, por_obra=False):
