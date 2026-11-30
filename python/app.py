@@ -358,8 +358,10 @@ class Sistema(BaseHTTPRequestHandler):
             if acao == "pacotes":   # Tela inicial: planilha de controle de pacotes (linhas só quando mudou)
                 from ppcpm import pacotes
                 return self._json(pacotes.estado(q.get("linhas") == "1", q.get("desde", "")))
-            if acao in ("roteiro_envio", "roteiro_abrir", "roteiro_pasta", "roteiro_info"):
+            if acao in ("roteiro_envio", "roteiro_abrir", "roteiro_pasta", "roteiro_info", "roteiro_concluido"):
                 from ppcpm import roteiro_envio as RE
+                if acao == "roteiro_concluido":
+                    return self._json(RE.envio_concluido())
                 if acao == "roteiro_envio":
                     return self._json(RE.abrir_envio())
                 if acao == "roteiro_abrir":

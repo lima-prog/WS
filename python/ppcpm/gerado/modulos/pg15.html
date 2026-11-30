@@ -2036,10 +2036,24 @@ function grDialogo(n, caminho, aviso) {
 }
 async function grPc(acao) { try { const r = await fetch('/api/pc/' + acao, { cache: 'no-store', headers: { 'X-PPCPM': '1' } }); return await r.json(); } catch (e) { return { ok: false, msg: String(e) }; } }
 async function grCopiar(t) { try { await (window.top || window).navigator.clipboard.writeText(t); return true; } catch (e) { try { await navigator.clipboard.writeText(t); return true; } catch (e2) { return false; } } }
+/* V305 (app da rede): quando a pessoa clica em "Enviar Planilha" no navegador aberto pelo sistema, avisa aqui
+   "ALTERAÇÃO DE ROTEIRO CONCLUÍDA" (ou o erro do envio). O sistema só observa — nunca envia sozinho. */
+const grAvisa = m => { try { if (window.top && window.top.__avisa) return window.top.__avisa(m); } catch (e) { } alert(m); };
+let grVigia = null;
+function grVigiarEnvio() {
+  clearInterval(grVigia); let n = 0;
+  grVigia = setInterval(async () => {
+    if (++n > 2400) { clearInterval(grVigia); return; }               // ~1 h sem envio: para de vigiar
+    const j = await grPc('roteiro_concluido'); if (!j || !j.pronto) return;
+    clearInterval(grVigia);
+    if (j.ok) { toast('✔ ALTERAÇÃO DE ROTEIRO CONCLUÍDA — confira no Focco'); grAvisa('✔ ALTERAÇÃO DE ROTEIRO CONCLUÍDA\n\nA planilha foi enviada ao intranet.\nAgora confira no Focco se as ordens ficaram com o roteiro novo.'); }
+    else { toast('O envio retornou erro — verifique a página do intranet', true); grAvisa(`O envio da planilha retornou erro (HTTP ${j.status}).\nVerifique a página do intranet e tente de novo.`); }
+  }, 1500);
+}
 async function grAbrirEnvio() {
   if (!grLocal()) { window.open(GR_URL, '_blank'); toast('Página aberta. Anexe o arquivo baixado (pasta Downloads) e clique em "Enviar Planilha".'); return; }
   const j = await grPc('roteiro_envio');
-  if (j.modo === 'automatico') { toast('Abrindo o navegador com a planilha já anexada… confira a pré-visualização e clique em "Enviar Planilha".'); return; }
+  if (j.modo === 'automatico') { toast('Abrindo o navegador com a planilha já anexada… confira a pré-visualização e clique em "Enviar Planilha".'); grVigiarEnvio(); return; }
   if (j.modo === 'sem_planilha') { window.open(GR_URL, '_blank'); toast('Página aberta. Gere a planilha primeiro e anexe-a no campo de arquivo.', true); return; }
   const copiou = j.caminho ? await grCopiar(j.caminho) : false;
   window.open(j.url || GR_URL, '_blank');

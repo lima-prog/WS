@@ -16,8 +16,10 @@ from __future__ import annotations
 import getpass
 import os
 import shutil
+import json
 import subprocess
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -25,7 +27,7 @@ from .config import PASTA_DADOS
 
 URL_ENVIO = "http://intranet.projeart.ind.br:8000/upload_route_pcp"
 NOME = "modelo_alteracao_roteiro_pcp.xlsx"
-ESTADO = {"ultimo": ""}
+ESTADO = {"ultimo": "", "envio_inicio": 0.0}
 
 
 def pasta_envio() -> Path:
@@ -89,6 +91,8 @@ def abrir_envio() -> dict:
         return {"modo": "sem_planilha", "caminho": "", "url": URL_ENVIO}
     if tem_playwright():
         script = Path(__file__).with_name("envio_intranet.py")
+        _limpar_marcador()                            # V305: aviso de envio anterior não conta
+        ESTADO["envio_inicio"] = time.time()
         try:
             subprocess.Popen([sys.executable, str(script), os.path.normpath(c), URL_ENVIO],
                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -119,3 +123,31 @@ def mostrar_pasta() -> dict:
         return {"ok": False, "msg": "Ainda não há planilha gerada."}
     _explorer(c)
     return {"ok": True, "caminho": c}
+
+
+# ------------------------------------------------------------------ V305 (app da rede): aviso "ALTERAÇÃO DE ROTEIRO CONCLUÍDA"
+# Depois que a pessoa clica em "Enviar Planilha" no navegador aberto pelo sistema, o envio_intranet.py grava um marcador
+# (envio_concluido.json, ao lado do perfil do navegador). A aba lê aqui e mostra o aviso — o sistema só observa, nunca envia.
+def _marcador() -> str:
+    from .envio_intranet import caminho_marcador
+    return caminho_marcador()
+
+
+def _limpar_marcador() -> None:
+    try:
+        os.remove(_marcador())
+    except Exception:
+        pass
+
+
+def envio_concluido() -> dict:
+    """{pronto: False} enquanto não houver envio; {pronto: True, ok, status} uma vez só (o marcador é apagado)."""
+    try:
+        with open(_marcador(), "r", encoding="utf-8") as f:
+            info = json.load(f)
+    except Exception:
+        return {"pronto": False}
+    if float(info.get("quando") or 0) < ESTADO.get("envio_inicio", 0) - 1:
+        return {"pronto": False}
+    _limpar_marcador()
+    return {"pronto": True, "ok": bool(info.get("ok")), "status": info.get("status")}

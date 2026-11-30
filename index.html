@@ -11329,10 +11329,24 @@ function grDialogo(n, caminho, aviso) {
 }
 async function grPc(acao) { try { const r = await fetch('/api/pc/' + acao, { cache: 'no-store', headers: { 'X-PPCPM': '1' } }); return await r.json(); } catch (e) { return { ok: false, msg: String(e) }; } }
 async function grCopiar(t) { try { await (window.top || window).navigator.clipboard.writeText(t); return true; } catch (e) { try { await navigator.clipboard.writeText(t); return true; } catch (e2) { return false; } } }
+/* V305 (app da rede): quando a pessoa clica em "Enviar Planilha" no navegador aberto pelo sistema, avisa aqui
+   "ALTERAÇÃO DE ROTEIRO CONCLUÍDA" (ou o erro do envio). O sistema só observa — nunca envia sozinho. */
+const grAvisa = m => { try { if (window.top && window.top.__avisa) return window.top.__avisa(m); } catch (e) { } alert(m); };
+let grVigia = null;
+function grVigiarEnvio() {
+  clearInterval(grVigia); let n = 0;
+  grVigia = setInterval(async () => {
+    if (++n > 2400) { clearInterval(grVigia); return; }               // ~1 h sem envio: para de vigiar
+    const j = await grPc('roteiro_concluido'); if (!j || !j.pronto) return;
+    clearInterval(grVigia);
+    if (j.ok) { toast('✔ ALTERAÇÃO DE ROTEIRO CONCLUÍDA — confira no Focco'); grAvisa('✔ ALTERAÇÃO DE ROTEIRO CONCLUÍDA\n\nA planilha foi enviada ao intranet.\nAgora confira no Focco se as ordens ficaram com o roteiro novo.'); }
+    else { toast('O envio retornou erro — verifique a página do intranet', true); grAvisa(`O envio da planilha retornou erro (HTTP ${j.status}).\nVerifique a página do intranet e tente de novo.`); }
+  }, 1500);
+}
 async function grAbrirEnvio() {
   if (!grLocal()) { window.open(GR_URL, '_blank'); toast('Página aberta. Anexe o arquivo baixado (pasta Downloads) e clique em "Enviar Planilha".'); return; }
   const j = await grPc('roteiro_envio');
-  if (j.modo === 'automatico') { toast('Abrindo o navegador com a planilha já anexada… confira a pré-visualização e clique em "Enviar Planilha".'); return; }
+  if (j.modo === 'automatico') { toast('Abrindo o navegador com a planilha já anexada… confira a pré-visualização e clique em "Enviar Planilha".'); grVigiarEnvio(); return; }
   if (j.modo === 'sem_planilha') { window.open(GR_URL, '_blank'); toast('Página aberta. Gere a planilha primeiro e anexe-a no campo de arquivo.', true); return; }
   const copiou = j.caminho ? await grCopiar(j.caminho) : false;
   window.open(j.url || GR_URL, '_blank');
@@ -24487,7 +24501,7 @@ function pop(on){const p=$('#gp'),b=$('#gb'),v=on===undefined?p.classList.contai
 
 const $=(s,e=document)=>e.querySelector(s),KEY='projeart_pcp_ops_v1',PROC=['Corte','Dobra','Solda','Pintura','Montagem'],CAP={Corte:6000,Dobra:5000,Solda:4500,Pintura:4000,Montagem:3500},STS=['Em aberto','Em produção','Concluída'];
 const COL={'Em produção':'#2b8cff','Concluída':'#22c55e','Atrasada':'#ef4444','Em aberto':'#8fa6cf','Em risco':'#f5b301'};
-const VERSAO='Versão 304';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
+const VERSAO='Versão 305';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addD=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)},today=()=>iso(new Date());
 const fd=s=>s.split('-').reverse().slice(0,2).join('/'),sum=(a,k)=>a.reduce((s,o)=>s+(+o[k]||0),0),nf=n=>Math.round(n).toLocaleString(LOC[LANG],{useGrouping:'always'});
