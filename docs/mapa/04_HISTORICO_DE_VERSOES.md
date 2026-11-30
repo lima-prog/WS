@@ -7,6 +7,13 @@
 
 ## 2026-11-30
 
+- `c191332` V307: todas as telas — Atualizar/fechar o sistema pergunta se a tela ainda está processando (pacote 75)
+- `0a3d10b` V306: Produção — nova aba **Impressão - Centro de Serviço** (pg23): ordens do setor CENTRO DE SERVIÇO por desenho (aba BASE DE DADOS, sem misturar desenhos) e espessura; PDF ou um PDF por obra (pacote 74)
+- `0659161` V305: Gerenciamento de roteiro - ERP — aviso **ALTERAÇÃO DE ROTEIRO CONCLUÍDA** depois de clicar em Enviar Planilha no intranet (o sistema só observa) (pacote 73)
+- `0e72e1f` V304: Corte Inteligente — **Edições especiais** (padrão geral + regras por peça), peça vertical girada (contra-flecha, pontas em ângulo), **aproveitamento de chapas** (campo Espessura, 0 = nome da pasta); Plano de chapas (.xlsx) na Downloads (pacote 72)
+- `ef7b688` V303: Visualizador DXF — teclas **1–5** mandam a peça para Fluxo 1/2/3/4/LASER (cria a pasta se faltar); pasta LASER reconhecida como fluxo; janela de pastas do app não trava (pacote 71)
+- `3a4ee0f` V302: Conversor CAM → DXF — Cancelar (leitura e conversão), conferência de cada DXF (medida × cabeçalho do CAM), abas **Visualizador CAM** e **Filtrar / Pesquisar**; caminho com subpasta CAM aceito (pacote 70)
+- `0a567c8` V301: Gerar relatórios das ordens — código do app da rede (30/11): cartão **DBF das obras** (busca nas pastas raiz fixas, Listar PCT, Adicionar arquivos) → abas CDI_PROG_PCT, CLEBER_TS x VM x VP x PERFIL e DBF AGRUPADAS (última); escada de lança (subtrecho 55, 4,75 mm); Excel salvo mais rápido (pacote 69)
 - `8c29dd1` V300: etiqueta de grupo — nome que não cabe numa linha (PERFIL L - PROJOIST) sai em 2 linhas; corrige letras sobrepostas na Zebra
 - `416ebed` V299: Impressão de Etiquetas — novo grupo PERFIL L - PROJOIST (setor PERFILADEIRA BANZO JOIST), uma etiqueta só por pacote
 ## 2026-11-27
