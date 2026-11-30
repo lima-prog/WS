@@ -169,6 +169,32 @@ def ha_trabalho_rodando() -> bool:
     return False
 
 
+# V307 (app da rede): o sistema pergunta antes de apagar/fechar uma tela que ainda está processando
+_PAG_FABRICA = {"aud": "pg21", "cam": "pg20", "cor": "pg18", "esp": "pg17", "ren": "pg19", "rot": "pg22", "vis": "pg16"}
+_PAG_PRODUCAO = ("pg2", "pg4", "pg5", "pg6", "pg7", "pg23")
+
+
+def ocupados() -> dict:
+    """{pgN: True} das telas que estão no meio de um processamento (o navegador pergunta antes de apagar/fechar)."""
+    out = {}
+    try:
+        from .producao import motor
+        if motor._S.get("rodando", 0) > 0 or motor.Q.tarefas_rodando(None) > 0:
+            for pg in _PAG_PRODUCAO:
+                out[pg] = True
+    except Exception:
+        pass
+    for a, pg in _PAG_FABRICA.items():
+        m = sys.modules.get(f"ppcpm.fabrica_{a}")
+        S = getattr(m, "_S", None) if m else None
+        if isinstance(S, dict) and (S.get("rodando") or S.get("lendo")):
+            out[pg] = True
+        if a == "rot" and m is not None:
+            if (getattr(m, "_RO", {}) or {}).get("rodando") or (getattr(m, "_RO_DBF", {}) or {}).get("rodando"):
+                out["pg13"] = True
+    return out
+
+
 def esperar_trabalho(max_seg: int = 900) -> None:
     """Antes de reiniciar: espera terminar o que estiver rodando (ex.: gerando a Base), até 15 min."""
     fim = time.time() + max_seg

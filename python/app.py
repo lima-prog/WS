@@ -369,6 +369,9 @@ class Sistema(BaseHTTPRequestHandler):
                 if acao == "roteiro_pasta":
                     return self._json(RE.mostrar_pasta())
                 return self._json({"ultima": RE.ultima(), "playwright": RE.tem_playwright(), "url": RE.URL_ENVIO})
+            if acao == "ocupados":   # V307: telas que ainda estão processando (pergunta antes de apagar/fechar)
+                from ppcpm import sessao
+                return self._json({"ok": True, "pg": sessao.ocupados()})
             if acao == "caminho_unc":   # caminho de rede verdadeiro (vale em qualquer PC, qualquer letra)
                 from ppcpm import caminhos
                 return self._json({"unc": caminhos.para_unc(q.get("caminho", ""))})
