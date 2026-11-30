@@ -14379,7 +14379,7 @@ if (typeof module !== 'undefined') module.exports = PP;
     if (c.mostrar_borda) z += '^FO' + L.bx + ',' + L.by + '^GB' + L.bw + ',' + L.bh + ',' + c.espessura_linha + '^FS\n';
     var linha = function (y) { return '^FO' + (L.x + 10) + ',' + y + '^GB' + (L.lt - 20) + ',' + c.espessura_linha + '^FS\n'; };
     if (c.mostrar_linhas) z += (L.grupo ? '' : linha(L.yL1)) + linha(L.yL2) + linha(L.yL3);   // PERFIL L / U/C: sem o 1º traço
-    if (L.grupo) z += '^FO' + L.x + ',' + yGrupo(L, c) + '^FB' + L.lt + ',1,0,C^A0N,' + c.fonte_obra + ',' + largura_fonte_obra(L.obra) + '^FD' + L.obra + '^FS\n';
+    if (L.grupo) linhasGrupo(L, c).forEach(function (g) { z += '^FO' + L.x + ',' + g.y + '^FB' + L.lt + ',1,0,C^A0N,' + c.fonte_obra + ',' + g.w + '^FD' + g.t + '^FS\n'; });   // V300
     else {
       z += '^FO' + L.x + ',' + L.yObra + '^FB' + L.lt + ',1,0,C^A0N,' + c.fonte_obra + ',' + largura_fonte_obra(L.obra) + '^FD' + L.obra + '^FS\n';
       var f2 = fonte_linha2(L.fluxo, c, L.lt);
@@ -14395,6 +14395,24 @@ if (typeof module !== 'undefined') module.exports = PP;
   }
   // etiqueta de grupo (PERFIL L / PERFIL U/C): o nome fica no meio do espaço acima do pacote
   function yGrupo(L, c) { return Math.round((L.yObra + L.yL2 - pt(c.fonte_obra)) / 2); }
+  /* V300 — nome do grupo que não cabe numa linha (ex.: "PERFIL L - PROJOIST") ia para a Zebra numa caixa de 1 linha
+     e o resto do texto era impresso POR CIMA. Agora: quebra em 2 linhas no " - " (ou no espaço do meio) e, se ainda
+     não couber, afina a letra até caber (fonte 0 da Zebra ≈ 0,55 × largura por letra; PERFIL SOLDADO continua em 1 linha). */
+  function linhasGrupo(L, c) {
+    var t = String(L.obra || ''), cabe = function (x, w) { return len(x) * w * 0.55 <= L.lt; };
+    var ls = [t];
+    if (!cabe(t, largura_fonte_obra(t))) {
+      var k = t.indexOf(' - ');
+      if (k > 0) ls = [t.slice(0, k), t.slice(k + 3)];
+      else { var p = t.split(' '); if (p.length > 1) { var m = Math.ceil(p.length / 2); ls = [p.slice(0, m).join(' '), p.slice(m).join(' ')]; } }
+    }
+    var alt = pt(c.fonte_obra), gap = 10, tot = ls.length * alt + (ls.length - 1) * gap;
+    var y0 = ls.length > 1 ? Math.round((L.yObra + L.yL2 - tot) / 2) : yGrupo(L, c);
+    return ls.map(function (x, i) {
+      var w = Math.min(largura_fonte_obra(x), Math.max(18, Math.floor(L.lt / (Math.max(1, len(x)) * 0.55))));
+      return { t: x, y: y0 + i * (alt + gap), w: w };
+    });
+  }
   // Prévia aproximada (SVG, 1 dot = 1 unidade) — a Zebra usa a fonte 0 (CG Triumvirate condensada)
   function previaSVG(et, c) {
     var L = layout(et, c), data = fmtData(new Date()), s = [];
@@ -14407,7 +14425,7 @@ if (typeof module !== 'undefined') module.exports = PP;
     var tx = function (y, alt, larg, t) {
       s.push('<text x="' + (L.x + L.lt / 2) + '" y="' + (y + alt * 0.8) + '" font-family="Arial Narrow,Arial,sans-serif" font-weight="700" font-size="' + alt + '" text-anchor="middle" textLength="' + Math.min(L.lt, len(t) * larg * 0.62) + '" lengthAdjust="spacingAndGlyphs" fill="#000">' + U.esc(t) + '</text>');
     };
-    if (L.grupo) tx(yGrupo(L, c), c.fonte_obra, largura_fonte_obra(L.obra), L.obra);
+    if (L.grupo) linhasGrupo(L, c).forEach(function (g) { tx(g.y, c.fonte_obra, g.w, g.t); });   // V300
     else { tx(L.yObra, c.fonte_obra, largura_fonte_obra(L.obra), L.obra); var f2 = fonte_linha2(L.fluxo, c, L.lt); tx(L.yFluxo + f2.dy, f2.alt, f2.larg, L.fluxo); }
     tx(L.yPac, c.fonte_pacote, c.fonte_pacote, L.pacote);
     if (L.obs) { tx(L.yObs, 20, 20, L.obs); if (c.mostrar_linhas) ln(L.yObs + mm(25)); }
@@ -23981,7 +23999,7 @@ function pop(on){const p=$('#gp'),b=$('#gb'),v=on===undefined?p.classList.contai
 
 const $=(s,e=document)=>e.querySelector(s),KEY='projeart_pcp_ops_v1',PROC=['Corte','Dobra','Solda','Pintura','Montagem'],CAP={Corte:6000,Dobra:5000,Solda:4500,Pintura:4000,Montagem:3500},STS=['Em aberto','Em produção','Concluída'];
 const COL={'Em produção':'#2b8cff','Concluída':'#22c55e','Atrasada':'#ef4444','Em aberto':'#8fa6cf','Em risco':'#f5b301'};
-const VERSAO='Versão 299';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
+const VERSAO='Versão 300';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addD=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)},today=()=>iso(new Date());
 const fd=s=>s.split('-').reverse().slice(0,2).join('/'),sum=(a,k)=>a.reduce((s,o)=>s+(+o[k]||0),0),nf=n=>Math.round(n).toLocaleString(LOC[LANG],{useGrouping:'always'});
