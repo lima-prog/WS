@@ -1,1 +1,1 @@
-{"pacote": 77, "data": "2026-12-01", "notas": "Roteirizador igual ao app da rede de 01/12: esticador reconhecido por qualquer forma do nome ou pela descrição (limite 800 mm pelo maior comprimento); dobradeira pelo maior valor entre COMP, LARG e DXF"}
+{"pacote": 78, "data": "2026-12-01", "notas": "Roteirizador igual ao app da rede de 01/12: busca de pastas na rede com limite (não trava), relatório gravado com segurança em pasta de rede (sem sobras .tmp), arrastar e soltar sem derrubar o programa"}

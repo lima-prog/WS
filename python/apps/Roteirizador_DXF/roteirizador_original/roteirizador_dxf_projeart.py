@@ -4503,9 +4503,16 @@ def _classificar_caminho(caminho):
     # pasta: tem DXF (até 4 níveis)? senão tem relatório Excel/CSV? senão trata como pasta de DXF
     base_n = c.rstrip(os.sep).count(os.sep)
     tem_tabela = False
+    import time as _t
+    t0, visitadas = _t.time(), 0
     for raiz, _d, nomes in os.walk(c):
-        if raiz.count(os.sep) - base_n > 4:
-            continue
+        visitadas += 1
+        if raiz.count(os.sep) - base_n >= 4:
+            _d[:] = []                               # não desce além de 4 níveis (antes varria a árvore inteira, na rede travava)
+            if raiz.count(os.sep) - base_n > 4:
+                continue
+        if visitadas > 3000 or _t.time() - t0 > 8:  # pasta enorme na rede: para de procurar e trata como pasta de DXF
+            break
         if any(n.lower().endswith(".dxf") for n in nomes):
             return "pasta_dxf", c
         if raiz == c and any(os.path.splitext(n)[1].lower() in _EXT_TABELA and not n.startswith("~$") for n in nomes):
@@ -5239,6 +5246,42 @@ def _cond_sem_grupo(rng, tipo, valor, col_grupo="GRUPO LIC"):
     return f'{base},--({rng("SETOR")}="{v}")'
 
 
+def _trocar_arquivo(tmp, destino, tentativas=6):
+    """Põe o arquivo temporário no lugar do destino (com novas tentativas: em pasta de rede o antivírus/Excel pode segurar o
+    arquivo por instantes) e NUNCA deixa o .tmp para trás, mesmo se falhar."""
+    import os as _os, shutil as _sh, time as _t
+    ultimo = None
+    try:
+        for i in range(tentativas):
+            try:
+                _os.replace(tmp, destino)
+                return
+            except OSError as ex:
+                ultimo = ex
+                try:
+                    _sh.copyfile(tmp, destino)
+                    return
+                except OSError as ex2:
+                    ultimo = ex2
+                _t.sleep(0.5 * (i + 1))
+        raise ultimo
+    finally:
+        for sobra in (tmp, destino + ".tmp", destino + ".gv.tmp"):      # inclui sobras de versões anteriores
+            try:
+                if _os.path.exists(sobra):
+                    _os.remove(sobra)
+            except OSError:
+                pass
+
+
+def _tmp_local(caminho, sufixo=".tmp"):
+    """Caminho temporário na pasta de temporários do Windows (não na pasta do lote)."""
+    import tempfile as _tf, os as _os
+    fd, p = _tf.mkstemp(suffix=sufixo, prefix="ppcp_")
+    _os.close(fd)
+    return p
+
+
 def _salvar_xlsx_rapido(wb, destino):
     """wb.save(destino) com o zip no nível de compressão 1 (bem mais rápido; o arquivo fica só um pouco maior)."""
     import functools as _fx, zipfile as _zf
@@ -5255,7 +5298,7 @@ def _corrigir_numfmt_graficos(caminho):
     """O openpyxl grava <numFmt formatCode=".."/> dos rótulos sem sourceLinked="0"; sem isso o Excel/LibreOffice podem ignorar o formato
     (e mostrar "0" onde o formato manda esconder). Acrescenta o atributo nos gráficos do relatório."""
     import zipfile, shutil, re as _re
-    tmp = caminho + ".tmp"
+    tmp = _tmp_local(caminho)
     with zipfile.ZipFile(caminho) as zin, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as zout:
         for it in zin.infolist():
             dados = zin.read(it.filename)
@@ -5264,7 +5307,7 @@ def _corrigir_numfmt_graficos(caminho):
                 txt = _re.sub(r'<numFmt formatCode="([^"]*)"\s*/>', r'<numFmt formatCode="\1" sourceLinked="0"/>', txt)
                 dados = txt.encode("utf-8")
             zout.writestr(it, dados)
-    shutil.move(tmp, caminho)
+    _trocar_arquivo(tmp, caminho)
 
 
 import copy
@@ -6583,12 +6626,12 @@ def _inserir_imagem_xlsx(caminho, nome_aba, png_bytes, larg_px, alt_px, off_x_px
     dados[nome_desenho] = desenho.encode("utf-8")
     dados["xl/drawings/_rels/" + nome_desenho.rsplit("/", 1)[1] + ".rels"] = rels_desenho.encode("utf-8")
     dados[nome_img] = png_bytes
-    tmp = caminho + ".tmp"
+    tmp = _tmp_local(caminho)
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as zout:
         ordem = ["[Content_Types].xml"] + [n for n in dados if n != "[Content_Types].xml"]
         for n in ordem:
             zout.writestr(n, dados[n])
-    os.replace(tmp, caminho)
+    _trocar_arquivo(tmp, caminho)
     return True
 
 
@@ -7703,6 +7746,15 @@ def _instalar_arrastar_soltar(root, callback):
         antigo = {"proc": None}
 
         def proc(h, msg, wp, lp):
+            try:
+                return proc_int(h, msg, wp, lp)
+            except Exception:                              # exceção solta num callback do ctypes pode derrubar o processo
+                try:
+                    return user32.CallWindowProcW(antigo["proc"], h, msg, wp, lp)
+                except Exception:
+                    return 0
+
+        def proc_int(h, msg, wp, lp):
             if msg == WM_DROPFILES:
                 caminhos = []
                 try:
@@ -7717,7 +7769,10 @@ def _instalar_arrastar_soltar(root, callback):
                 finally:
                     shell32.DragFinish(wp)
                 if caminhos:
-                    root.after(0, callback, caminhos)   # trata fora do laço de mensagens do Windows
+                    try:
+                        root.after(50, callback, caminhos)   # trata fora do laço de mensagens do Windows (e depois do Explorer soltar)
+                    except Exception:
+                        pass
                 return 0
             return user32.CallWindowProcW(antigo["proc"], h, msg, wp, lp)
 
@@ -8168,7 +8223,26 @@ class AplicativoRoteirizador:
                 log(f"⚠️ Não reconheci o que foi solto: {bruto}")
 
     def _ao_soltar_arquivos(self, caminhos):
-        """Chamado quando arquivos/pastas são soltos na janela: cada aba entende do seu jeito."""
+        """Chamado quando arquivos/pastas são soltos na janela: nunca derruba o programa (erro vai pro log e pra tela)."""
+        try:
+            self._ao_soltar_arquivos_int(caminhos)
+        except Exception as ex:
+            try:
+                import traceback
+                from nucleo.logging_config import logger
+                logger.error("Erro ao tratar arquivo(s) solto(s): %s\n%s", ex, traceback.format_exc())
+            except Exception:
+                pass
+            try:
+                self._ro_mensagem_zona(f"⚠️ Não consegui usar o que foi solto: {ex}", False)
+            except Exception:
+                pass
+            try:
+                log(f"⚠️ Não consegui usar o que foi solto: {ex}")
+            except Exception:
+                pass
+
+    def _ao_soltar_arquivos_int(self, caminhos):
         try:
             aba = self._aba_atual()
         except Exception:
