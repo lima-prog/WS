@@ -2018,9 +2018,20 @@ def regra_escada_lanca(esp, largura_dxf, altura_dxf):
     return "Fluxo 1"
 
 
+def _eh_esticador(posicao, nome_arquivo, descricao=""):
+    """Esticador pelo nome, ignorando espaço/traço/underline/ponto (E-3, E 3, E_3, E3, E3_U) ou pela descrição ("ESTICADOR...")."""
+    if "ESTICADOR" in str(descricao or "").upper():
+        return True
+    for t in (posicao, nome_arquivo):
+        n = re.sub(r"[^A-Z0-9]", "", str(t or "").upper())
+        if re.match(r"^E\d", n) or "ESTICADOR" in n:
+            return True
+    return False
+
+
 def decidir_fluxo_peca(esp, identificador, definicao, pos_planilha, arq, caminho,
                         largura_dxf, altura_dxf, irregular, quantidade_furos, material="",
-                        desenvolvimento_planilha=None, of=None, ajustes_manuais=None, grupo_lic="", preparacao=False):
+                        desenvolvimento_planilha=None, of=None, ajustes_manuais=None, grupo_lic="", preparacao=False, descricao=""):
     """
     preparacao=True (a posição consome CHAPA CORTADA e nenhuma bobina, no Focco): perfil L/U/C feito na PREPARAÇÃO a partir da chapa -
     nunca vai para Perfiladeira L nem U e C, mesmo que a definição caiba no catálogo da máquina: segue as regras de tamanho (Fluxo 1/2/4).
@@ -2262,12 +2273,20 @@ def decidir_fluxo_peca(esp, identificador, definicao, pos_planilha, arq, caminho
     # cadeia acima decidiu Perfiladeira U e C - não mexe em Fluxo 3 (irregular,
     # furos etc.), e o ajuste manual da memória continua com prioridade (já
     # retornou lá no início da função).
-    pos_upper_esticador = str(pos_planilha).upper().strip() if pos_planilha else ""
-    eh_esticador_e = bool(re.match(r'^E-\d', pos_upper_esticador)
-                          or re.match(r'^E-\d', nome_sem_prefixo_obra.upper()))
+    # ESTICADOR: reconhecido pelo NOME (posição ou nome do arquivo) sem depender de espaço, traço, underline, ponto ou o que for
+    # ("E-3", "E 3", "E_3", "E3", "E3_U"...) OU pela DESCRIÇÃO da peça (DES_PEZ: "ESTICADOR ..."). O LIMITE DE COMPRIMENTO é conferido
+    # pelo DXF E pelo DESENVOLVIMENTO/comprimento da planilha: vale o MAIOR comprimento conhecido (se qualquer um passa de 800 mm a
+    # máquina faz, então segue as regras da Perfiladeira U e C). Até 800 mm vai para o Fluxo 2.
+    eh_esticador_e = _eh_esticador(pos_planilha, nome_sem_prefixo_obra, descricao)
+    _comps_estic = []
+    for _v in (largura_dxf, altura_dxf, desenvolvimento_planilha):
+        try:
+            if _v is not None and float(_v) == float(_v) and float(_v) > 0:
+                _comps_estic.append(float(_v))
+        except (TypeError, ValueError):
+            pass
     if (eh_esticador_e and resultado and resultado.startswith("Perfiladeira U e C")
-            and largura_dxf is not None and altura_dxf is not None
-            and max(largura_dxf, altura_dxf) <= 800):
+            and _comps_estic and max(_comps_estic) <= 800):
         resultado = f"Fluxo 2 [{fmt(esp)}]"
     # Item 1: limite de máquina da PERFILADEIRA U e C - a máquina não roteia bem peças
     # curtas. Peça U/C com comprimento (maior dimensão do DXF) MENOR que 700mm e espessura
@@ -2693,7 +2712,8 @@ def processar(planilha, pasta_base, simulacao=None):
                 fluxo_atual = decidir_fluxo_peca(
                     esp, identificador, definicao, pos_planilha, arq, caminho,
                     largura_dxf, altura_dxf, irregular, quantidade_furos, material_planilha,
-                    desenvolvimento_planilha, of, ajustes_manuais, grupo_lic_planilha, preparacao_planilha
+                    desenvolvimento_planilha, of, ajustes_manuais, grupo_lic_planilha, preparacao_planilha,
+                    descricao=descricao_planilha
                 )
                 # DIAGNÓSTICO TEMPORÁRIO "ZD": mostra no log todos os valores usados
                 # na decisão pra essa categoria específica, pra confirmar por qual
@@ -4608,6 +4628,22 @@ def _eh_guarda_corpo(*textos):
     return False
 
 
+def _comprimento_dobra(*valores):
+    """Comprimento que decide a DOBRADEIRA (PQ/3M/6M). Às vezes o Focco traz o comprimento real (ex.: 2000) na coluna
+    ALTURA/LARGURA e não em COMP (que fica pequeno ou vazio); a guilhotina já é escolhida pelo maior lado do DXF, e a
+    dobradeira pelo COMP — daí saía GUILHOTINA 3M + DOBRADEIRA PQ (ou ao contrário). Vale o MAIOR valor entre COMP, LARG
+    (Focco/máscara) e o maior lado do DXF; None/0/texto são ignorados."""
+    nums = []
+    for v in valores:
+        try:
+            f = float(v)
+        except (TypeError, ValueError):
+            continue
+        if f > 0:
+            nums.append(f)
+    return max(nums) if nums else None
+
+
 def _regra_dobra(mascara_info, comp, pos=None, marca=None):
     """Regra da planilha PCP: só dobra se a máscara diz PERFIL DOBRADO; até
     400mm de comprimento = PQ, até 3000mm = 3M, acima = 6M. Guarda-corpo (GC…) nunca dobra na preparação."""
@@ -6161,7 +6197,7 @@ def montar_base_dados(fl, mapa_ordem, mapa_pintura=None):
         comp_num = _foc_float(get(linha, "comp"))
         mascara = _foc_texto(get(linha, "mascara"))
         if "PERFIL DOBRADO" in mascara and not _eh_guarda_corpo(pos, _foc_texto(get(linha, "marca"))):
-            c = comp_num or 0
+            c = _comprimento_dobra(comp_num, _foc_float(get(linha, "larg"))) or 0
             dobra = "DOBRADEIRA PQ" if c <= 400 else ("DOBRADEIRA 3M" if c <= 3000 else "DOBRADEIRA 6M")
         else:
             dobra = "NÃO"
@@ -6669,7 +6705,7 @@ def gerar_relatorio_ordens_fluxos(caminho_focco, registros, pasta_saida, log_fn=
         if tem_dxf:
             fluxo = r["fluxo_final"] or "SEM FLUXO"
             tem_furo = any((a["quantidade_furos"] or 0) > 0 for a in achados)
-            comp_dobra = (o["comp"] if o and o["comp"] else None) or mk.get("comp") or larg
+            comp_dobra = _comprimento_dobra(o["comp"] if o else None, o["larg"] if o else None, mk.get("comp"), mk.get("larg"), larg)
             if r["fluxo_final"]:
                 centro, corte, furo, dobra, seq = _sequencia_e_maquinas(fluxo, tem_furo, _regra_dobra(mk, comp_dobra, o["pos"] if o else r["pos"], o["marca"] if o else None))
             else:
