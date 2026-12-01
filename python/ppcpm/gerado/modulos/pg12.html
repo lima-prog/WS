@@ -3294,7 +3294,16 @@ if (typeof module !== 'undefined') module.exports = PP;
     var tHist = new ui.Tabela({ selecao: 'multipla', altura: 'calc(100vh - 360px)', vazio: 'Histórico vazio.', colunas: colunas.map(function (c) { return Object.assign({ ordenavel: true }, c); }), aoDuploClique: previa });
     tHist.el.style.minHeight = '260px';
     aba(['clk', 'Histórico'], h('div', { class: 'card' }, tHist.el,
-      h('div', { class: 'linha mt' }, h('div', { class: 'espaco' }), ebt('file', 'Exportar CSV', { click: function () {
+      h('div', { class: 'linha mt' }, h('div', { class: 'espaco' }), ebt('trash', 'Limpar histórico', { click: async function () {
+        /* V323 — apaga TODO o histórico de etiquetas (todos os pacotes) para começar do zero com o próximo relatório.
+           Etiquetas personalizadas, layout, operador e impressora ficam guardados (são configurações, não histórico). */
+        var n = tab().todos().length;
+        if (!n) { ui.toast('O histórico já está vazio.'); return; }
+        if (!(await ui.confirmar('Limpar histórico', 'Apagar TODAS as ' + n + ' etiqueta(s) do histórico (todos os pacotes)?\n\nDepois disso, ao importar o novo relatório, só ele vai aparecer. Se quiser guardar uma cópia antes, use Exportar CSV ou Backup.\n\nAs etiquetas personalizadas, o layout e o operador continuam salvos.', { sim: 'Limpar tudo', nao: 'Cancelar' }))) return;
+        tab().remover(function () { return true; });
+        tHist.definirLinhas(buscar()); try { combos(); buscarClick(); } catch (e) { }
+        ui.toast('Histórico limpo (' + n + ' etiqueta(s) apagadas). Importe o novo relatório.');
+      } }), ebt('file', 'Exportar CSV', { click: function () {
         var l = [['ID', 'Data', 'Pacote', 'Obra', 'Máquina / Setor', 'Observação', 'Operador', 'Status']].concat(tHist.linhas.map(function (r) { return [r.id, r.data_hora, r.pacote, r.obra, r.fluxo, r.observacao || '', r.usuario, r.impresso === 1 ? 'Impresso' : 'Pendente']; }));
         PP.fs.baixar(new Blob(['﻿' + PL.escreverCSV(l, ';')], { type: 'text/csv' }), 'historico_etiquetas.csv');
       } }))), function () { tHist.definirLinhas(buscar()); });
