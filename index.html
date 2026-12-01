@@ -15470,7 +15470,7 @@ if (typeof module !== 'undefined') module.exports = PP;
     var marcados = new Set();
     var cbPac = h('select', { class: 'campo' }), cbObra = h('select', { class: 'campo' }), cbFl = h('select', { class: 'campo' }), cbEtapa = h('select', { class: 'campo' });
     [[TODAS, 'Todas'], ['preparacao', 'Preparação'], ['nao_preparacao', 'Não Preparação']].forEach(function (x) { cbEtapa.appendChild(h('option', { value: x[0] }, x[1])); });
-    cbEtapa.addEventListener('change', function () { buscarClick(); });
+    cbEtapa.addEventListener('change', function () { combos(); buscarClick(); });
     var lblTot = h('span', { class: 'fraco' }, 'Total: 0 | Selecionadas: 0');
     /* V136 — filtro em que dá para DIGITAR: a lista vai filtrando enquanto escreve (o <select> fica escondido por baixo) */
     var COMBOS = [];
@@ -15516,7 +15516,8 @@ if (typeof module !== 'undefined') module.exports = PP;
       return box;
     }
     function syncCombos() { COMBOS.forEach(function (f) { f(); }); }
-    [cbPac, cbObra, cbFl].forEach(function (c) { c.addEventListener('change', function () { buscarClick(); }); });
+    [cbPac, cbObra].forEach(function (c) { c.addEventListener('change', function () { combos(); buscarClick(); }); });   // V318: refaz as listas dos outros filtros
+    cbFl.addEventListener('change', function () { buscarClick(); });
     function chk(r) {
       var c = h('input', { type: 'checkbox' }); c.checked = marcados.has(r.id);
       c.addEventListener('change', function () { if (c.checked) marcados.add(r.id); else marcados.delete(r.id); contador(); });
@@ -15534,9 +15535,26 @@ if (typeof module !== 'undefined') module.exports = PP;
       h('div', { class: 'mt' }, tEmit.el),
       h('div', { class: 'linha mt' }, ebt('chk', 'Marcar todas', { click: function () { marcar(true); } }), ebt('x', 'Desmarcar todas', { click: function () { marcar(false); } }), lblTot,
         h('div', { class: 'espaco' }), h('span', { class: 'fraco' }, 'duplo clique = prévia'), ebt('dl', 'Baixar PDF', { click: function () { imprimir('pdf'); } }), ebt('prn', 'Imprimir selecionadas', { classe: 'prim', click: function () { if (typeof window.PPCP_IMPRIMIR_ZPL === 'function') imprimirZpl(false); else imprimir(false); } }))), combos);
+    /* V318 — filtros em cascata: escolhido o PACOTE, Obra / Etapa / Máquina-Setor mostram só o que existe nele
+       (a Obra também respeita a Etapa; a Máquina-Setor respeita Obra e Etapa). */
+    function valoresDe(campo, filtro) {
+      var s = new Set(); tab().todos().forEach(function (r) { if (filtro(r)) s.add(r[campo]); });
+      return Array.from(s).filter(function (v) { return v != null && v !== ''; }).sort(function (a, b) { return U.cmpPy(String(a), String(b)); });
+    }
     function combos() {
       aplicarPersonalizados();
-      [[cbPac, TODOS, distintos('pacote', true)], [cbObra, TODAS, distintos('obra')], [cbFl, TODOS, comGrupos(distintos('fluxo'))]].forEach(function (x) {
+      var pac = cbPac.value, obra = cbObra.value, et = cbEtapa.value;
+      var noPac = function (r) { return !pac || pac === TODOS || r.pacote === pac; };
+      var naEtapa = function (r) { return !et || et === TODAS || r.tipo === et || r.tipo === 'saquinho'; };
+      var naObra = function (r) { return !obra || obra === TODAS || r.obra === obra; };
+      // Etapa: só as que existem no pacote
+      var tps = new Set(); tab().todos().forEach(function (r) { if (noPac(r)) tps.add(r.tipo); });
+      var etAtual = cbEtapa.value; cbEtapa.innerHTML = '';
+      [[TODAS, 'Todas'], ['preparacao', 'Preparação'], ['nao_preparacao', 'Não Preparação']].forEach(function (x) { if (x[0] === TODAS || tps.has(x[0])) cbEtapa.appendChild(h('option', { value: x[0] }, x[1])); });
+      cbEtapa.value = Array.prototype.some.call(cbEtapa.options, function (o) { return o.value === etAtual; }) ? etAtual : TODAS;
+      [[cbPac, TODOS, distintos('pacote', true)],
+       [cbObra, TODAS, valoresDe('obra', function (r) { return noPac(r) && naEtapa(r); })],
+       [cbFl, TODOS, comGrupos(valoresDe('fluxo', function (r) { return noPac(r) && naEtapa(r) && naObra(r); }))]].forEach(function (x) {
         var atual = x[0].value; x[0].innerHTML = '';
         [x[1]].concat(x[2].map(String)).forEach(function (v) { x[0].appendChild(h('option', { value: v }, v)); });
         x[0].value = Array.prototype.some.call(x[0].options, function (o) { return o.value === atual; }) ? atual : x[1];
@@ -25365,7 +25383,7 @@ function pop(on){const p=$('#gp'),b=$('#gb'),v=on===undefined?p.classList.contai
 
 const $=(s,e=document)=>e.querySelector(s),KEY='projeart_pcp_ops_v1',PROC=['Corte','Dobra','Solda','Pintura','Montagem'],CAP={Corte:6000,Dobra:5000,Solda:4500,Pintura:4000,Montagem:3500},STS=['Em aberto','Em produção','Concluída'];
 const COL={'Em produção':'#2b8cff','Concluída':'#22c55e','Atrasada':'#ef4444','Em aberto':'#8fa6cf','Em risco':'#f5b301'};
-const VERSAO='Versão 317';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
+const VERSAO='Versão 318';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addD=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)},today=()=>iso(new Date());
 const fd=s=>s.split('-').reverse().slice(0,2).join('/'),sum=(a,k)=>a.reduce((s,o)=>s+(+o[k]||0),0),nf=n=>Math.round(n).toLocaleString(LOC[LANG],{useGrouping:'always'});

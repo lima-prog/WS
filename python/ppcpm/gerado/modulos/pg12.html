@@ -2933,7 +2933,7 @@ if (typeof module !== 'undefined') module.exports = PP;
     var marcados = new Set();
     var cbPac = h('select', { class: 'campo' }), cbObra = h('select', { class: 'campo' }), cbFl = h('select', { class: 'campo' }), cbEtapa = h('select', { class: 'campo' });
     [[TODAS, 'Todas'], ['preparacao', 'Preparação'], ['nao_preparacao', 'Não Preparação']].forEach(function (x) { cbEtapa.appendChild(h('option', { value: x[0] }, x[1])); });
-    cbEtapa.addEventListener('change', function () { buscarClick(); });
+    cbEtapa.addEventListener('change', function () { combos(); buscarClick(); });
     var lblTot = h('span', { class: 'fraco' }, 'Total: 0 | Selecionadas: 0');
     /* V136 — filtro em que dá para DIGITAR: a lista vai filtrando enquanto escreve (o <select> fica escondido por baixo) */
     var COMBOS = [];
@@ -2979,7 +2979,8 @@ if (typeof module !== 'undefined') module.exports = PP;
       return box;
     }
     function syncCombos() { COMBOS.forEach(function (f) { f(); }); }
-    [cbPac, cbObra, cbFl].forEach(function (c) { c.addEventListener('change', function () { buscarClick(); }); });
+    [cbPac, cbObra].forEach(function (c) { c.addEventListener('change', function () { combos(); buscarClick(); }); });   // V318: refaz as listas dos outros filtros
+    cbFl.addEventListener('change', function () { buscarClick(); });
     function chk(r) {
       var c = h('input', { type: 'checkbox' }); c.checked = marcados.has(r.id);
       c.addEventListener('change', function () { if (c.checked) marcados.add(r.id); else marcados.delete(r.id); contador(); });
@@ -2997,9 +2998,26 @@ if (typeof module !== 'undefined') module.exports = PP;
       h('div', { class: 'mt' }, tEmit.el),
       h('div', { class: 'linha mt' }, ebt('chk', 'Marcar todas', { click: function () { marcar(true); } }), ebt('x', 'Desmarcar todas', { click: function () { marcar(false); } }), lblTot,
         h('div', { class: 'espaco' }), h('span', { class: 'fraco' }, 'duplo clique = prévia'), ebt('dl', 'Baixar PDF', { click: function () { imprimir('pdf'); } }), ebt('prn', 'Imprimir selecionadas', { classe: 'prim', click: function () { if (typeof window.PPCP_IMPRIMIR_ZPL === 'function') imprimirZpl(false); else imprimir(false); } }))), combos);
+    /* V318 — filtros em cascata: escolhido o PACOTE, Obra / Etapa / Máquina-Setor mostram só o que existe nele
+       (a Obra também respeita a Etapa; a Máquina-Setor respeita Obra e Etapa). */
+    function valoresDe(campo, filtro) {
+      var s = new Set(); tab().todos().forEach(function (r) { if (filtro(r)) s.add(r[campo]); });
+      return Array.from(s).filter(function (v) { return v != null && v !== ''; }).sort(function (a, b) { return U.cmpPy(String(a), String(b)); });
+    }
     function combos() {
       aplicarPersonalizados();
-      [[cbPac, TODOS, distintos('pacote', true)], [cbObra, TODAS, distintos('obra')], [cbFl, TODOS, comGrupos(distintos('fluxo'))]].forEach(function (x) {
+      var pac = cbPac.value, obra = cbObra.value, et = cbEtapa.value;
+      var noPac = function (r) { return !pac || pac === TODOS || r.pacote === pac; };
+      var naEtapa = function (r) { return !et || et === TODAS || r.tipo === et || r.tipo === 'saquinho'; };
+      var naObra = function (r) { return !obra || obra === TODAS || r.obra === obra; };
+      // Etapa: só as que existem no pacote
+      var tps = new Set(); tab().todos().forEach(function (r) { if (noPac(r)) tps.add(r.tipo); });
+      var etAtual = cbEtapa.value; cbEtapa.innerHTML = '';
+      [[TODAS, 'Todas'], ['preparacao', 'Preparação'], ['nao_preparacao', 'Não Preparação']].forEach(function (x) { if (x[0] === TODAS || tps.has(x[0])) cbEtapa.appendChild(h('option', { value: x[0] }, x[1])); });
+      cbEtapa.value = Array.prototype.some.call(cbEtapa.options, function (o) { return o.value === etAtual; }) ? etAtual : TODAS;
+      [[cbPac, TODOS, distintos('pacote', true)],
+       [cbObra, TODAS, valoresDe('obra', function (r) { return noPac(r) && naEtapa(r); })],
+       [cbFl, TODOS, comGrupos(valoresDe('fluxo', function (r) { return noPac(r) && naEtapa(r) && naObra(r); }))]].forEach(function (x) {
         var atual = x[0].value; x[0].innerHTML = '';
         [x[1]].concat(x[2].map(String)).forEach(function (v) { x[0].appendChild(h('option', { value: v }, v)); });
         x[0].value = Array.prototype.some.call(x[0].options, function (o) { return o.value === atual; }) ? atual : x[1];
