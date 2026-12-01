@@ -7,6 +7,7 @@
 
 ## 2026-12-01
 
+- `45ab851` V327: Ajuda, avisos, perguntas e Operador da Impressão de Etiquetas no padrão de janela
 - `425ff61` V326: Configurações da etiqueta no padrão do sistema (título, arrastar, botões Esc/Enter)
 - `6c716b5` V325: grupos (PERFIL L, U/C, PS, OBRAS JOIST) e DEMANDA fora do filtro Obra; só em Máquina / Setor
 - `7983f34` V324: confirmação do Limpar histórico no padrão do sistema
