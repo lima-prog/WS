@@ -251,6 +251,7 @@ body.embed{background:#d9dee5}body.embed .faixa h1,body.embed .faixa .online,bod
 .etq-v196 .status{color:#4b5563!important;font-size:12px!important}
 .etq-v196 .etq-rod{display:inline-flex;align-items:center;gap:6px}.etq-v196 .etq-rod svg{width:13px;height:13px}.etq-v196 .etq-rod i{font-style:normal;margin:0 4px;color:#9aa3b5}
 .etq-v196 .etq-filtros{gap:8px!important;align-items:center}
+.etq-obra-cx{position:relative}.etq-obras-imp{position:absolute;left:0;top:calc(100% + 4px);white-space:nowrap;font:600 11.5px 'Segoe UI',Arial,sans-serif;color:#374151;background:#e9edf2;border:1px solid #d3d9e1;border-radius:3px;padding:1px 8px;z-index:2;pointer-events:auto}.etq-obras-imp.ok{background:#e8f6ec;border-color:#b9e2c5;color:#14632f}
 .etq-v196 .etq-filtros>b{font-size:12.5px;color:#111827}
 .etq-v196 .etq-filtros input.campo{width:150px!important;min-width:0!important;padding-top:6px!important;padding-bottom:6px!important}
 .etq-v196 .etq-filtros .btn{padding:6px 12px!important}
@@ -2931,6 +2932,7 @@ if (typeof module !== 'undefined') module.exports = PP;
 
     /* Emitir */
     var marcados = new Set();
+    var lblObrasImp = h('div', { class: 'etq-obras-imp', style: 'display:none' });   // V319
     var cbPac = h('select', { class: 'campo' }), cbObra = h('select', { class: 'campo' }), cbFl = h('select', { class: 'campo' }), cbEtapa = h('select', { class: 'campo' });
     [[TODAS, 'Todas'], ['preparacao', 'Preparação'], ['nao_preparacao', 'Não Preparação']].forEach(function (x) { cbEtapa.appendChild(h('option', { value: x[0] }, x[1])); });
     cbEtapa.addEventListener('change', function () { combos(); buscarClick(); });
@@ -2992,7 +2994,7 @@ if (typeof module !== 'undefined') module.exports = PP;
     var tEmit = new ui.Tabela({ selecao: 'nenhuma', altura: 'calc(100vh - 420px)', vazio: 'Nenhuma etiqueta — importe uma planilha ou ajuste os filtros.', colunas: [{ chave: 'sel', titulo: 'Sel', alinhar: 'c', celula: chk }].concat(colunas), aoDuploClique: previa });
     tEmit.el.style.minHeight = '260px';
     aba(['prn', 'Emitir etiqueta'], h('div', { class: 'card' },
-      h('div', { class: 'linha etq-filtros' }, h('b', null, 'Pacote:'), digitavel(cbPac), h('b', null, 'Obra:'), digitavel(cbObra), h('b', null, 'Etapa:'), digitavel(cbEtapa), h('b', null, 'Máquina / Setor:'), digitavel(cbFl),
+      h('div', { class: 'linha etq-filtros' }, h('b', null, 'Pacote:'), digitavel(cbPac), h('b', null, 'Obra:'), h('div', { class: 'etq-obra-cx' }, digitavel(cbObra), lblObrasImp), h('b', null, 'Etapa:'), digitavel(cbEtapa), h('b', null, 'Máquina / Setor:'), digitavel(cbFl),
         ebt('srch', 'Buscar', { classe: 'prim', click: buscarClick }), ebt('trash', 'Limpar', { click: function () { [cbPac, cbObra, cbFl, cbEtapa].forEach(function (c) { c.selectedIndex = 0; }); buscarClick(); } }),
         ebt('box', 'DEMANDA/LCT', { click: demanda })),
       h('div', { class: 'mt' }, tEmit.el),
@@ -3033,7 +3035,24 @@ if (typeof module !== 'undefined') module.exports = PP;
       });
       return out;
     }
-    function preencher(l) { marcados.clear(); tEmit.definirLinhas(l); contador(); }
+    function preencher(l) { marcados.clear(); tEmit.definirLinhas(l); contador(); obrasImpressas(); }
+    /* V319 — "X de N obras impressas" do pacote escolhido (mesma lógica da Tela inicial): obra impressa = todas as etiquetas
+       dela no pacote impressas, inclusive as etiquetas juntadas (PERFIL L, OBRAS JOIST…) em que ela entra. */
+    function obrasImpressas() {
+      var pac = cbPac.value;
+      if (!pac || pac === TODOS) { lblObrasImp.style.display = 'none'; return; }
+      var st = {};   // obra -> true (tudo impresso) / false
+      tab().todos().forEach(function (r) {
+        if (r.pacote !== pac || r.tipo === 'saquinho') return;
+        var lista = r.grupo ? String(r.obras || '').split(/\s*,\s*/).filter(Boolean) : [r.obra];
+        lista.forEach(function (o) { if (!o || o === 'DEMANDA') return; st[o] = (st[o] === undefined ? true : st[o]) && r.impresso === 1; });
+      });
+      var n = Object.keys(st).length, imp = Object.keys(st).filter(function (o) { return st[o]; }).length;
+      lblObrasImp.textContent = imp + ' de ' + n + ' ' + (n === 1 ? 'obra impressa' : 'obras impressas');
+      lblObrasImp.title = n ? Object.keys(st).sort().map(function (o) { return (st[o] ? '✓ ' : '• ') + o; }).join('\n') : '';
+      lblObrasImp.className = 'etq-obras-imp' + (n && imp === n ? ' ok' : '');
+      lblObrasImp.style.display = n ? '' : 'none';
+    }
     function buscarClick() {
       var l = buscar(cbPac.value || TODOS, cbObra.value || TODAS, cbFl.value || TODOS, cbEtapa.value || TODAS);
       VIRT = {}; if (GRUPOS_SETOR[cbFl.value]) l = juntarGrupo(l, cbFl.value);
