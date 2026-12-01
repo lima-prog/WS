@@ -15114,7 +15114,7 @@ if (typeof module !== 'undefined') module.exports = PP;
   function substituir_pacote(pacote, etqs, usuario, obs) {
     var t = tab(), agora = U.agoraFmt('%d/%m/%Y %H:%M:%S');
     t.remover(function (r) { return r.pacote === pacote; });
-    etqs.forEach(function (e) { t.inserir({ data_hora: agora, pacote: e.pacote, obra: e.obra, fluxo: e.fluxo, tipo: e.tipo || '', usuario: usuario, impresso: 0, observacao: obs }); });
+    etqs.forEach(function (e) { var reg = { data_hora: agora, pacote: e.pacote, obra: e.obra, fluxo: e.fluxo, tipo: e.tipo || '', usuario: usuario, impresso: 0, observacao: obs }; if (e.grupo) { reg.grupo = 1; reg.obras = e.obras || ''; } t.inserir(reg); });   // V317: grupo = etiqueta única do pacote
   }
   function distintos(campo, desc) {
     var s = new Set(); tab().todos().forEach(function (r) { s.add(r[campo]); });
@@ -15126,7 +15126,21 @@ if (typeof module !== 'undefined') module.exports = PP;
   // e juntam TODAS as obras do pacote num saco só (uma etiqueta com só o nome do grupo)
   var SETOR_PS = 'PERFIL SOLDADO';   // V136: aba PS PREP (COD ITEM = PS_PREP)
   var SETOR_TUBO = 'TUBO';            // V262: COD ITEM = TB_PREP vira o setor "TUBO" (mesmo que o relatório mande para LAMINADOS)
-  var GRUPOS_SETOR = { 'PERFIL L': ['PERFILADEIRA L1', 'PERFILADEIRA L2'], 'PERFIL L - PROJOIST': ['PERFILADEIRA BANZO JOIST'], 'PERFIL U/C': ['PERFILADEIRA U/C'], 'PERFIL SOLDADO': [SETOR_PS], 'TUBO': [SETOR_TUBO] };   // V299: PERFIL L - PROJOIST = PERFILADEIRA BANZO JOIST, uma etiqueta só por pacote   // V216: PERFIL SOLDADO também vira uma etiqueta só, sem obra
+  /* V317 — JUNTA SOZINHO NA IMPORTAÇÃO (uma etiqueta só por pacote, sem obra):
+       PERFILADEIRA L1 + L2 → PERFIL L · PERFILADEIRA U/C → PERFILADEIRA U/C · PS PREP (ARMAÇÃO) → PERFIL SOLDADO ·
+       JOIST / BANZO JOIST / ACESSÓRIOS JOIST / PERFILADEIRA BANZO JOIST / PERFILADEIRA U JOIST e trechos que terminam em 11 ou 12 → OBRAS JOIST */
+  var SETORES_JOIST = ['JOIST', 'BANZO JOIST', 'ACESSORIOS JOIST', 'PERFILADEIRA BANZO JOIST', 'PERFILADEIRA U JOIST'];
+  var ORDEM_AUTO = ['PERFIL L', 'PERFILADEIRA U/C', 'PERFIL SOLDADO', 'OBRAS JOIST'];
+  function grupoAuto(obra, setor) {
+    var st = String(setor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+    if (SETORES_JOIST.indexOf(st) >= 0 || /-(11|12)$/.test(String(obra || '').trim())) return 'OBRAS JOIST';
+    if (st === 'PERFILADEIRA L1' || st === 'PERFILADEIRA L2') return 'PERFIL L';
+    if (st === 'PERFILADEIRA U/C' || st === 'PERFILADEIRA U\\C') return 'PERFILADEIRA U/C';
+    if (st === SETOR_PS) return SETOR_PS;
+    return '';
+  }
+  var GRUPOS_SETOR = { 'PERFIL L': ['PERFILADEIRA L1', 'PERFILADEIRA L2', 'PERFIL L'], 'PERFILADEIRA U/C': ['PERFILADEIRA U/C', 'PERFIL U/C'], 'PERFIL SOLDADO': [SETOR_PS],
+    'OBRAS JOIST': ['OBRAS JOIST', 'JOIST', 'BANZO JOIST', 'ACESSÓRIOS JOIST', 'PERFILADEIRA BANZO JOIST', 'PERFILADEIRA U JOIST'], 'TUBO': [SETOR_TUBO] };   // V299: PERFIL L - PROJOIST = PERFILADEIRA BANZO JOIST, uma etiqueta só por pacote   // V216: PERFIL SOLDADO também vira uma etiqueta só, sem obra
   /* V309 — NOMES PERSONALIZADOS (botão "Nomes personalizados"): o próprio usuário cria o nome da etiqueta e escolhe os setores,
      sem mexer no código. Modo "pacote" = junta as obras do pacote numa etiqueta só (igual PERFIL L / PERFIL SOLDADO);
      modo "obra" = continua uma etiqueta por obra, só troca o nome impresso do setor. Fica em etiquetas_config (servidor). */
@@ -15156,7 +15170,7 @@ if (typeof module !== 'undefined') module.exports = PP;
     if (fl && LOTES_GRUPO[fl] && LOTES_GRUPO[fl].length && pacote !== undefined && !loteOk(LOTES_GRUPO[fl], pacote)) return false;
     if (!fl || fl === TODOS) return true;
     var g = GRUPOS_SETOR[fl];
-    if (g) { var f = String(fluxo || '').trim().toUpperCase().replace(/\s+/g, ' '); return g.indexOf(f) >= 0; }
+    if (g) { var f = String(fluxo || '').trim().toUpperCase().replace(/\s+/g, ' '); return f === fl || g.indexOf(f) >= 0; }
     return fluxo === fl;
   }
   function buscar(pac, obra, fl, etapa) {
@@ -15241,7 +15255,13 @@ if (typeof module !== 'undefined') module.exports = PP;
     //        3º NÃO PREPARAÇÃO obra por obra (setor por setor)
     var etqs = [{ obra: 'DEMANDA', fluxo: 'LCT', pacote: pacote, tipo: 'saquinho' }];
     ordem.forEach(function (obra) { obras.get(obra).prep.forEach(function (m) { etqs.push({ obra: obra, fluxo: m, pacote: pacote, tipo: 'preparacao' }); }); });
-    ordem.forEach(function (obra) { obras.get(obra).nao.sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); }).forEach(function (st) { etqs.push({ obra: obra, fluxo: st, pacote: pacote, tipo: 'nao_preparacao' }); }); });
+    var autos = {};
+    ordem.forEach(function (obra) { obras.get(obra).nao.sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); }).forEach(function (st) {
+      var g = grupoAuto(obra, st);
+      if (g) { (autos[g] = autos[g] || []); if (autos[g].indexOf(obra) < 0) autos[g].push(obra); return; }   // V317: vai para a etiqueta única
+      etqs.push({ obra: obra, fluxo: st, pacote: pacote, tipo: 'nao_preparacao' });
+    }); });
+    ORDEM_AUTO.forEach(function (g) { if (autos[g]) etqs.push({ obra: g, fluxo: g, pacote: pacote, tipo: 'nao_preparacao', grupo: 1, obras: autos[g].join(', ') }); });
     return { pacote: pacote, obras: ordem.length, etiquetas: etqs, preparacao: nPrep, nao_preparacao: nNao, perfil_soldado: nPs };
   }
   function importar(bytes, nomeArquivo, obs) {
@@ -15565,7 +15585,7 @@ if (typeof module !== 'undefined') module.exports = PP;
     function marcar(v) { marcados.clear(); if (v) tEmit.linhas.forEach(function (r) { marcados.add(r.id); }); tEmit.render(); contador(); }
     function ids() { return tEmit.linhas.filter(function (r) { return marcados.has(r.id); }).map(function (r) { return r.id; }).sort(function (a, b) { return a - b; }); }  // imprime na ordem do relatório: saquinho, depois obra por obra
     function contador() { lblTot.textContent = 'Total: ' + tEmit.linhas.length + ' | Selecionadas: ' + ids().length; }
-    function porIds(l) { var t = tab(); return l.map(function (i) { if (VIRT[i]) { var v = VIRT[i]; return { id: i, pacote: v.pacote, obra: v.obra, fluxo: '', observacao: v.observacao || '', grupo: true }; } var r = t.achar(function (x) { return x.id === i; }); return r ? { id: i, pacote: r.pacote, obra: r.obra, fluxo: nomeImpresso(r.fluxo, r.pacote), observacao: r.observacao || '' } : null; }).filter(Boolean); }
+    function porIds(l) { var t = tab(); return l.map(function (i) { var rg = !VIRT[i] && t.achar(function (x) { return x.id === i && x.grupo; }); if (rg) return { id: i, pacote: rg.pacote, obra: rg.obra, fluxo: '', observacao: rg.observacao || '', grupo: true }; if (VIRT[i]) { var v = VIRT[i]; return { id: i, pacote: v.pacote, obra: v.obra, fluxo: '', observacao: v.observacao || '', grupo: true }; } var r = t.achar(function (x) { return x.id === i; }); return r ? { id: i, pacote: r.pacote, obra: r.obra, fluxo: nomeImpresso(r.fluxo, r.pacote), observacao: r.observacao || '' } : null; }).filter(Boolean); }
 
     async function escolherImpressora() {
       status.textContent = 'Procurando impressoras...';
@@ -15758,7 +15778,7 @@ if (typeof module !== 'undefined') module.exports = PP;
       });
     }
     function previa(r) {
-      var c = config(), et = { obra: r.obra, fluxo: r.membros ? '' : nomeImpresso(r.fluxo, r.pacote), pacote: r.pacote, observacao: r.observacao || '', grupo: !!r.membros };
+      var c = config(), et = { obra: r.obra, fluxo: (r.membros || r.grupo) ? '' : nomeImpresso(r.fluxo, r.pacote), pacote: r.pacote, observacao: r.observacao || '', grupo: !!(r.membros || r.grupo) };
       var caixa = h('div', { class: 'etq-caixa', html: previaSVG(et, c) });
       var pre = h('pre', { class: 'log', style: { height: '160px', marginTop: '10px' } }, gerar_zpl(et, c));
       ui.modal({ titulo: 'Prévia da etiqueta #' + r.id, corpo: h('div', null, caixa, h('div', { class: 'fraco mt' }, 'Prévia aproximada (a fonte real é a da impressora). Código ZPL:'), pre), largura: 520, botoes: [{ texto: 'Fechar', valor: true }] });
@@ -25345,7 +25365,7 @@ function pop(on){const p=$('#gp'),b=$('#gb'),v=on===undefined?p.classList.contai
 
 const $=(s,e=document)=>e.querySelector(s),KEY='projeart_pcp_ops_v1',PROC=['Corte','Dobra','Solda','Pintura','Montagem'],CAP={Corte:6000,Dobra:5000,Solda:4500,Pintura:4000,Montagem:3500},STS=['Em aberto','Em produção','Concluída'];
 const COL={'Em produção':'#2b8cff','Concluída':'#22c55e','Atrasada':'#ef4444','Em aberto':'#8fa6cf','Em risco':'#f5b301'};
-const VERSAO='Versão 316';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
+const VERSAO='Versão 317';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addD=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)},today=()=>iso(new Date());
 const fd=s=>s.split('-').reverse().slice(0,2).join('/'),sum=(a,k)=>a.reduce((s,o)=>s+(+o[k]||0),0),nf=n=>Math.round(n).toLocaleString(LOC[LANG],{useGrouping:'always'});
