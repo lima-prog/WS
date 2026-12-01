@@ -6644,6 +6644,18 @@ def _gestao_vista():
     return _m
 
 
+_DBF_ABA_NOME = "DBF AGRUPADAS"
+
+
+def _det_pct():
+    """Módulo da aba DET. PCT (det_pct.py, na mesma pasta deste script)."""
+    try:
+        from roteirizador_original import det_pct as _m
+    except ImportError:
+        import det_pct as _m
+    return _m
+
+
 def _dbf_ordens():
     """Módulo do agrupador de DBF (arquivo dbf_ordens.py, na mesma pasta deste script)."""
     try:
@@ -7531,6 +7543,11 @@ def gerar_relatorio_ordens_fluxos(caminho_focco, registros, pasta_saida, log_fn=
                 log_fn("⚠️  Nenhuma linha de DBF lida; as abas DBF não foram criadas.")
         except Exception as ex_dbf:
             log_fn(f"⚠️  Não consegui montar as abas das DBF ({ex_dbf}); o restante do relatório está completo.")
+        try:                                         # DET. PCT (detalhe do pacote, filtros já aplicados) logo depois de GESTÃO À VISTA
+            if _DBF_ABA_NOME in wb.sheetnames and _det_pct().aplicar(wb, lote_ref, log_fn=log_fn):
+                log_fn("📑 Aba DET. PCT montada (depois de GESTÃO À VISTA).")
+        except Exception as ex_det:
+            log_fn(f"⚠️  Aba DET. PCT não montada ({ex_det}); o restante do relatório está completo.")
     nome = f"Relatorio_Ordens_Fluxos_LOTE_{lote_ref}.xlsx" if lote_ref else "Relatorio_Ordens_Fluxos.xlsx"
     destino = os.path.join(pasta_saida, nome)
     try:
