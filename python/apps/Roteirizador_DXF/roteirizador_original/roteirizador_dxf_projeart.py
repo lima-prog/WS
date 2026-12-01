@@ -6656,6 +6656,15 @@ def _det_pct():
     return _m
 
 
+def _avisos_rot():
+    """Módulo dos avisos de roteirização ajustáveis (avisos_roteirizacao.py, na mesma pasta deste script)."""
+    try:
+        from roteirizador_original import avisos_roteirizacao as _m
+    except ImportError:
+        import avisos_roteirizacao as _m
+    return _m
+
+
 def _dbf_ordens():
     """Módulo do agrupador de DBF (arquivo dbf_ordens.py, na mesma pasta deste script)."""
     try:
@@ -7548,6 +7557,10 @@ def gerar_relatorio_ordens_fluxos(caminho_focco, registros, pasta_saida, log_fn=
                 log_fn("📑 Aba DET. PCT montada (depois de GESTÃO À VISTA).")
         except Exception as ex_det:
             log_fn(f"⚠️  Aba DET. PCT não montada ({ex_det}); o restante do relatório está completo.")
+    try:                                             # avisos de roteirização ajustáveis (aba REGRAS AVISOS)
+        _avisos_rot().aplicar(wb, lote_ref, log_fn=log_fn)
+    except Exception as ex_av:
+        log_fn(f"⚠️  Avisos de roteirização não aplicados ({ex_av}); o restante do relatório está completo.")
     nome = f"Relatorio_Ordens_Fluxos_LOTE_{lote_ref}.xlsx" if lote_ref else "Relatorio_Ordens_Fluxos.xlsx"
     destino = os.path.join(pasta_saida, nome)
     try:
