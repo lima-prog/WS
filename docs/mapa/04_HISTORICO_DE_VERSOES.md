@@ -7,6 +7,7 @@
 
 ## 2026-12-01
 
+- `425ff61` V326: Configurações da etiqueta no padrão do sistema (título, arrastar, botões Esc/Enter)
 - `6c716b5` V325: grupos (PERFIL L, U/C, PS, OBRAS JOIST) e DEMANDA fora do filtro Obra; só em Máquina / Setor
 - `7983f34` V324: confirmação do Limpar histórico no padrão do sistema
 - `af837b2` V323: Impressão de Etiquetas — botão Limpar histórico (apaga tudo, com confirmação)
