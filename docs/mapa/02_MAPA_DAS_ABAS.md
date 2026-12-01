@@ -30,7 +30,7 @@ Ligada à **PLANILHA DE CONTROLE DE PACOTES ENTREGUES.xlsx** (aba LIBERAÇÃO DE
 ## Gerenciador de Roteiros
 | Aba | id | O que faz |
 |---|---|---|
-| Gerar relatórios das ordens | pg13 | Relatório de Ordens x Fluxos a partir do arquivo do Focco. Desde V296, no sistema instalado usa o código Python do app da rede (regras novas + gráficos); botão "Abrir Excel do relatório" (salvo em Downloads). Desde V301: cartão **DBF das obras** (busca nas pastas raiz fixas, Listar PCT, Adicionar arquivos) → abas CDI_PROG_PCT, CLEBER e DBF AGRUPADAS (`fabrica_rot.ro_dbf_*` + `dbf_ordens.py`). |
+| Gerar relatórios das ordens | pg13 | Relatório de Ordens x Fluxos a partir do arquivo do Focco. Desde V296, no sistema instalado usa o código Python do app da rede (regras novas + gráficos); botão "Abrir Excel do relatório" (salvo em Downloads). Desde V301: cartão **DBF das obras** (busca nas pastas raiz fixas, Listar PCT, Adicionar arquivos) → abas CDI_PROG_PCT, CLEBER e DBF AGRUPADAS (`fabrica_rot.ro_dbf_*` + `dbf_ordens.py`). Desde V313–V316 (01/12, do app da rede): esticador e dobradeira pelo maior comprimento, aba **DET. PCT** e **avisos de roteirização ajustáveis** (abas REGRAS AVISOS e AVISOS ROTEIRIZAÇÃO). |
 | Gerenciamento de roteiro - ERP | pg15 | Gerencia roteiros do ERP; regras em massa. Desde V305: aviso ALTERAÇÃO DE ROTEIRO CONCLUÍDA depois do envio no intranet. |
 | Alteração de Roteiros | pg10 | Altera roteiros; regras em massa. |
 

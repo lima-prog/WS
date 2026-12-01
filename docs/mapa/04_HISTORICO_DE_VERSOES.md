@@ -5,6 +5,13 @@
 > "pacote N" = versão do Python instalado nos PCs. Versões antes da V110 ficaram no projeto antigo (não estão aqui).
 
 
+## 2026-12-01
+
+- `faa61b8` V316: Gerar relatórios das ordens — **avisos de roteirização ajustáveis** (`avisos_roteirizacao.py` da rede): abas **REGRAS AVISOS** (R1–R7, liga/desliga e limites em mm) e **AVISOS ROTEIRIZAÇÃO** (colunas amarelas para ajustar), coluna AVISO ROTEIRIZAÇÃO em Não Preparação e Ordens x DXF, faixa vermelha na ROTEIRIZAÇÃO FOCCO, contador no Resumo (pacote 80)
+- `01e4802` V315: Gerar relatórios das ordens — nova aba **DET. PCT** depois de GESTÃO À VISTA (`det_pct.py` da rede): detalhe do pacote com fórmulas sobre a DBF AGRUPADAS e filtros nas células azuis (pacote 79)
+- `55b4064` V314: Roteirizador — procura de pastas na rede com limite (não trava); relatório gravado com segurança em pasta de rede (sem sobras .tmp); arrastar e soltar não derruba o programa (pacote 78)
+- `1a3ad51` V313: Roteirizador — **esticador** por qualquer forma do nome (E-3, E 3, E_3, E3, E3_U) ou descrição "ESTICADOR", limite 800 mm pelo maior comprimento; **dobradeira** PQ/3M/6M pelo maior valor entre COMP, LARG e DXF (pacote 77)
+
 ## 2026-11-30
 
 - `63a3128` V312: Impressão de Etiquetas — "Nomes personalizados" no estilo das abas; campo **Cópias** (− / +, 1 a 99) ao lado do Cancelar
