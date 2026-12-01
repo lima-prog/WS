@@ -7,6 +7,7 @@
 
 ## 2026-12-01
 
+- `af837b2` V323: Impressão de Etiquetas — botão Limpar histórico (apaga tudo, com confirmação)
 - `2c3899c` V322: Etiquetas personalizadas — editar direto na etiqueta da prévia (nome, lote, texto extra até 2 linhas)
 - `f286ba0` V321: Etiquetas personalizadas — sem setores; etiquetas salvas (nome + lote) só nesta aba; edição junto da prévia; janela arrastável
 - `0cae3a3` V320: Impressão de Etiquetas — indicador depois do DEMANDA/LCT, só "N obras ao total"
