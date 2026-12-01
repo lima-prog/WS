@@ -7,6 +7,7 @@
 
 ## 2026-12-01
 
+- `0cae3a3` V320: Impressão de Etiquetas — indicador depois do DEMANDA/LCT, só "N obras ao total"
 - `75b48e9` V319: Impressão de Etiquetas — indicador "X de N obras impressas" do pacote embaixo do filtro Obra
 - `7f0779b` V318: Impressão de Etiquetas — filtros em cascata (pacote → obra / etapa / máquina-setor só do pacote)
 - `7b024ea` V317: Impressão de Etiquetas — importação junta sozinha: PERFIL L (L1+L2), PERFILADEIRA U/C, PERFIL SOLDADO (PS PREP/ARMAÇÃO), OBRAS JOIST (setores Joist e trechos 11/12) — uma etiqueta por pacote
