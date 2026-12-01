@@ -7,6 +7,7 @@
 
 ## 2026-12-01
 
+- `7983f34` V324: confirmação do Limpar histórico no padrão do sistema
 - `af837b2` V323: Impressão de Etiquetas — botão Limpar histórico (apaga tudo, com confirmação)
 - `2c3899c` V322: Etiquetas personalizadas — editar direto na etiqueta da prévia (nome, lote, texto extra até 2 linhas)
 - `f286ba0` V321: Etiquetas personalizadas — sem setores; etiquetas salvas (nome + lote) só nesta aba; edição junto da prévia; janela arrastável
