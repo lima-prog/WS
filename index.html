@@ -14605,12 +14605,34 @@ if (typeof module !== 'undefined') module.exports = PP;
         }
       }
       document.addEventListener('keydown', tecla, true);
+      if (window.__padraoJanela) estiloPadrao(caixa, cab, rod, op, tipoIc);   // V327: telas que pedem o padrão (ex.: Impressão de Etiquetas)
       caixa.appendChild(cab); caixa.appendChild(corpo); caixa.appendChild(rod);
       fundo.appendChild(caixa);
       document.body.appendChild(fundo);
       var foco = corpo.querySelector('input,select,textarea') || rod.querySelector('button:last-child');
       if (foco) setTimeout(function () { foco.focus(); if (foco.select) foco.select(); }, 30);
     });
+  }
+  /* V327 — padrão de janela (ligado por window.__padraoJanela na tela): título na faixa cinza com o ícone num círculo
+     (azul = info/pergunta, laranja = aviso, vermelho = erro, verde = ok), arrastável pelo título sem sair da tela,
+     botões cinza em degradê com as teclas (Enter no último botão, Esc nos outros). CSS .etq-pz-cab / .etq-nm-bt da tela. */
+  function estiloPadrao(caixa, cab, rod, op, tipoIc) {
+    var cor = { alerta: '#d97706', erro: '#dc2626', ok: '#16a34a' }[op.tipo] || '#0b3d91';
+    cab.className = 'etq-pz-cab';
+    cab.innerHTML = '<span class="bd" style="background:' + cor + '">' + icone(tipoIc, 15) + '</span><span>' + U.esc(op.titulo || '') + '</span>';
+    var dx = 0, dy = 0, arr = null;
+    cab.addEventListener('mousedown', function (e) { if (e.button !== 0) return; arr = { x: e.clientX - dx, y: e.clientY - dy }; e.preventDefault(); });
+    document.addEventListener('mousemove', function mv(e) {
+      if (!caixa.isConnected) { document.removeEventListener('mousemove', mv); return; }
+      if (!arr) return;
+      var nx = e.clientX - arr.x, ny = e.clientY - arr.y; caixa.style.transform = 'translate(' + nx + 'px,' + ny + 'px)';
+      var r = caixa.getBoundingClientRect(), W = document.documentElement.clientWidth, H = document.documentElement.clientHeight;
+      if (r.left < 0) nx -= r.left; if (r.top < 0) ny -= r.top; if (r.right > W) nx -= (r.right - W); if (r.bottom > H) ny -= (r.bottom - H);
+      dx = nx; dy = ny; caixa.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+    });
+    document.addEventListener('mouseup', function () { arr = null; });
+    var bts = rod.querySelectorAll('button');
+    bts.forEach(function (b, i) { b.className = 'etq-nm-bt'; b.insertAdjacentHTML('beforeend', '<span class="kb">' + (i === bts.length - 1 ? 'Enter' : 'Esc') + '</span>'); });
   }
   function alerta(titulo, msg, tipo) { return modal({ titulo: titulo, corpo: msg, tipo: tipo || 'info' }); }
   function erro(titulo, msg) { return modal({ titulo: titulo, corpo: msg, tipo: 'erro' }); }
@@ -15399,6 +15421,7 @@ if (typeof module !== 'undefined') module.exports = PP;
   function montar(raiz) {
     var ui = PP.ui, h = ui.h, arquivo = null, df = null;
     raiz.classList.add('etq-v196');
+    window.__padraoJanela = true;   // V327: avisos, ajuda e perguntas desta tela no padrão de janela do sistema
     var EIC={'alvo':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>','rst':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>','disk':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg>','tag':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>','home':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>', 'prn':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>', 'clk':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>', 'lay':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h6M7 13h10M7 16h4"/></svg>', 'pen':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/></svg>', 'usr':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>', 'dl':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>', 'srch':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>', 'trash':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>', 'box':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg>', 'chk':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="m8 12 3 3 5-6"/></svg>', 'x':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>', 'file':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>', 'ok':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>'};
     function ebt(ic, txt, op) { var bb = ui.botao(txt, op); bb.insertAdjacentHTML('afterbegin', EIC[ic]); return bb; }
     var status = h('div', { class: 'status mt' });
@@ -15884,25 +15907,11 @@ if (typeof module !== 'undefined') module.exports = PP;
        título na faixa cinza com ícone no círculo azul, arrastável pelo título sem sair da tela do sistema,
        botões do rodapé cinza em degradê com as teclas (Esc no Cancelar, Enter no botão principal). */
     function janelaPadrao(corpo, titulo, icone, txtEnter, icEnter) {
+      // V327: faixa, arrastar e teclas já vêm do ui.modal (window.__padraoJanela); aqui só o ícone próprio e o ícone do botão principal
       var cx = corpo.closest('.modal'); if (!cx) return null;
-      var cab = cx.querySelector('header'); cab.className = 'etq-pz-cab'; cab.innerHTML = '<span class="bd">' + icone + '</span><span>' + U.esc(titulo) + '</span>';
-      var dx = 0, dy = 0, arr = null;
-      cab.addEventListener('mousedown', function (e) { if (e.button !== 0) return; arr = { x: e.clientX - dx, y: e.clientY - dy }; e.preventDefault(); });
-      document.addEventListener('mousemove', function mv(e) {
-        if (!cx.isConnected) { document.removeEventListener('mousemove', mv); return; }
-        if (!arr) return;
-        var nx = e.clientX - arr.x, ny = e.clientY - arr.y; cx.style.transform = 'translate(' + nx + 'px,' + ny + 'px)';
-        var r = cx.getBoundingClientRect(), W = document.documentElement.clientWidth, H = document.documentElement.clientHeight;
-        if (r.left < 0) nx -= r.left; if (r.top < 0) ny -= r.top; if (r.right > W) nx -= (r.right - W); if (r.bottom > H) ny -= (r.bottom - H);
-        dx = nx; dy = ny; cx.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
-      });
-      document.addEventListener('mouseup', function () { arr = null; });
+      var bd = cx.querySelector('header .bd'); if (bd) { bd.innerHTML = icone; bd.style.background = ''; }
       var rod = cx.querySelector('footer');
-      if (rod) rod.querySelectorAll('button').forEach(function (b) {
-        var t = b.textContent.replace(/[^\wÀ-ú ]/g, '').trim(); b.textContent = t; b.className = 'etq-nm-bt';
-        if (t === txtEnter && icEnter) b.insertAdjacentHTML('afterbegin', icEnter);
-        b.insertAdjacentHTML('beforeend', '<span class="kb">' + (t === txtEnter ? 'Enter' : 'Esc') + '</span>');
-      });
+      if (rod && icEnter) rod.querySelectorAll('button').forEach(function (b) { var sp = b.querySelector('span:not(.kb)'); if (sp && sp.textContent.trim() === txtEnter) b.insertAdjacentHTML('afterbegin', icEnter); });
       return { cx: cx, rod: rod };
     }
     function dlgConfig() {
@@ -25438,7 +25447,7 @@ function pop(on){const p=$('#gp'),b=$('#gb'),v=on===undefined?p.classList.contai
 
 const $=(s,e=document)=>e.querySelector(s),KEY='projeart_pcp_ops_v1',PROC=['Corte','Dobra','Solda','Pintura','Montagem'],CAP={Corte:6000,Dobra:5000,Solda:4500,Pintura:4000,Montagem:3500},STS=['Em aberto','Em produção','Concluída'];
 const COL={'Em produção':'#2b8cff','Concluída':'#22c55e','Atrasada':'#ef4444','Em aberto':'#8fa6cf','Em risco':'#f5b301'};
-const VERSAO='Versão 326';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
+const VERSAO='Versão 327';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addD=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)},today=()=>iso(new Date());
 const fd=s=>s.split('-').reverse().slice(0,2).join('/'),sum=(a,k)=>a.reduce((s,o)=>s+(+o[k]||0),0),nf=n=>Math.round(n).toLocaleString(LOC[LANG],{useGrouping:'always'});
