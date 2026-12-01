@@ -1,4 +1,4 @@
-# Mapa do sistema — Versão 332
+# Mapa do sistema — Versão 333
 
 Gerado por `gerar_python.py` a partir do `index.html`. Não edite à mão: rode o gerador de novo.
 
@@ -28,7 +28,7 @@ Gerado por `gerar_python.py` a partir do `index.html`. Não edite à mão: rode 
 | `modulos/pg21.html` | 51 KB |
 | `modulos/pg22.html` | 84 KB |
 | `js/sistema.js` | 259 KB |
-| `molde.html` | 80 KB |
+| `molde.html` | 81 KB |
 | `config.json` | 4 KB |
 
 ## Menu de programas
