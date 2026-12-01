@@ -7,6 +7,7 @@
 
 ## 2026-12-01
 
+- `75b48e9` V319: Impressão de Etiquetas — indicador "X de N obras impressas" do pacote embaixo do filtro Obra
 - `7f0779b` V318: Impressão de Etiquetas — filtros em cascata (pacote → obra / etapa / máquina-setor só do pacote)
 - `7b024ea` V317: Impressão de Etiquetas — importação junta sozinha: PERFIL L (L1+L2), PERFILADEIRA U/C, PERFIL SOLDADO (PS PREP/ARMAÇÃO), OBRAS JOIST (setores Joist e trechos 11/12) — uma etiqueta por pacote
 - `faa61b8` V316: Gerar relatórios das ordens — **avisos de roteirização ajustáveis** (`avisos_roteirizacao.py` da rede): abas **REGRAS AVISOS** (R1–R7, liga/desliga e limites em mm) e **AVISOS ROTEIRIZAÇÃO** (colunas amarelas para ajustar), coluna AVISO ROTEIRIZAÇÃO em Não Preparação e Ordens x DXF, faixa vermelha na ROTEIRIZAÇÃO FOCCO, contador no Resumo (pacote 80)
