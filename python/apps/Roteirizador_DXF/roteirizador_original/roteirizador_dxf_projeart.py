@@ -5008,9 +5008,26 @@ def _ordem_ps_prep(o):
     return bool(o) and _flags_pcp("", o.get("cod_item"))[2]
 
 
-def _setor_exibicao(rota, nome_perfil, comp):
+def _trecho_num(obra_trecho):
+    """Número do trecho de '2130-11-01' -> 11 (None se não achar)."""
+    p = str(obra_trecho or "").replace("_", "-").split("-")
+    try:
+        return int(p[1]) if len(p) > 1 else None
+    except ValueError:
+        return None
+
+
+def _eh_projoist_trecho(grp_lic, obra_trecho):
+    """Peça JOIST/PROJOIST (GRUPO LIC) dos TRECHOS 11 e 12: NÃO é LAMINADOS — o SETOR sai como PROJOIST."""
+    return "JOIST" in str(grp_lic or "").upper() and _trecho_num(obra_trecho) in (11, 12)
+
+
+def _setor_exibicao(rota, nome_perfil, comp, grp_lic=None, obra_trecho=None):
     """SETOR mostrado nos relatórios: a rota 'PERFILADEIRA L' aparece como 'PERFILADEIRA L1' ou 'PERFILADEIRA L2'
-    (mesma regra do programador das perfiladeiras L). As demais rotas ficam como estão."""
+    (mesma regra do programador das perfiladeiras L). JOIST/PROJOIST dos trechos 11 e 12 aparecem como 'PROJOIST' (não LAMINADOS).
+    As demais rotas ficam como estão."""
+    if rota == "LAMINADOS" and _eh_projoist_trecho(grp_lic, obra_trecho):
+        return "PROJOIST"
     if rota == "PERFILADEIRA L":
         return f"PERFILADEIRA {destino_perfiladeira_L(nome_perfil, comp)}"
     return rota
@@ -6256,7 +6273,7 @@ def montar_base_dados(fl, mapa_ordem, mapa_pintura=None):
                       for i in cols_saida] +
                      [esp_calc, chave, fluxo_txt, furo_txt, dobra, seq,
                       "X" if arm else None, "X" if pint else None, "X" if ps else None, "X" if csc else None,
-                      "DESCONSIDERAR" if desc_flag else None, _setor_exibicao(rota, nome_perfil, get(linha, "comp")),
+                      "DESCONSIDERAR" if desc_flag else None, _setor_exibicao(rota, nome_perfil, get(linha, "comp"), get(linha, "grupo_lic"), obra_trecho),
                       tipo_pintura_da_ordem(mascara, obra_trecho, _foc_texto(get(linha, "marca")), mapa_pintura)])
         calc.append({"ordem": num, "pos": pos, "chave": chave, "obra_trecho": obra_trecho, "fluxo": fluxo_txt,
                      "seq": seq, "planejador": _foc_texto(get(linha, "planejador")), "espessura": esp_calc,
@@ -6815,7 +6832,8 @@ def gerar_relatorio_ordens_fluxos(caminho_focco, registros, pasta_saida, log_fn=
         return (ident + [fluxo, centro, corte, furo, dobra, material, esp_txt, _num_limpo(larg), _num_limpo(alt),
                          _num_limpo(peso_unit, 4), _num_limpo(peso_total, 4), arquivos, status] + extra
                 + [seq, tem_furo_txt, obs,
-                   (_setor_exibicao(rota, (o["nome_perfil"] or o["desc_item"]) if o else "", o["comp"] if o else None) or "-"),
+                   (_setor_exibicao(rota, (o["nome_perfil"] or o["desc_item"]) if o else "", o["comp"] if o else None,
+                                   o["grupo_lic"] if o else None, o["of"] if o else None) or "-"),
                    tipo_pintura_da_ordem(o["mascara"], o["of"], o["marca"], mapa_pintura) if o else "-"])
 
     pares = [(montar_linha(o, a), o, a) for o, a in linhas]
