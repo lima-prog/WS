@@ -7,6 +7,7 @@
 
 ## 2026-12-01
 
+- `2b75969` V329: Roteirizador — peças **JOIST/PROJOIST** dos trechos 11 e 12 saem no setor **PROJOIST** (não LAMINADOS), igual ao app da rede de 01/12 10:50 (pacote 81)
 - `b47ae2b` V328: Emitir etiqueta — título STATUS filtra Todas / Impressas / Pendentes
 - `45ab851` V327: Ajuda, avisos, perguntas e Operador da Impressão de Etiquetas no padrão de janela
 - `425ff61` V326: Configurações da etiqueta no padrão do sistema (título, arrastar, botões Esc/Enter)
