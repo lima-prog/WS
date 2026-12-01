@@ -7,6 +7,7 @@
 
 ## 2026-12-01
 
+- `f286ba0` V321: Etiquetas personalizadas — sem setores; etiquetas salvas (nome + lote) só nesta aba; edição junto da prévia; janela arrastável
 - `0cae3a3` V320: Impressão de Etiquetas — indicador depois do DEMANDA/LCT, só "N obras ao total"
 - `75b48e9` V319: Impressão de Etiquetas — indicador "X de N obras impressas" do pacote embaixo do filtro Obra
 - `7f0779b` V318: Impressão de Etiquetas — filtros em cascata (pacote → obra / etapa / máquina-setor só do pacote)
