@@ -2989,6 +2989,7 @@ if (typeof module !== 'undefined') module.exports = PP;
         Array.prototype.forEach.call(sel.options, function (o) {
           if (f && sem(o.text).indexOf(f) < 0) return;
           var d = h('div', { style: 'padding:5px 10px;cursor:pointer;white-space:nowrap' }, o.text);
+          if (o.dataset && o.dataset.n) { d.style.display = 'flex'; d.style.gap = '14px'; d.style.justifyContent = 'space-between'; d.appendChild(h('span', { style: 'opacity:.7;font-weight:400' }, o.dataset.n)); }   // V330: quantas obras tem no setor
           d.addEventListener('mousedown', function (e) { e.preventDefault(); escolher(o.value); });
           d.addEventListener('mouseenter', function () { marcar(itens.indexOf(d)); });
           d._v = o.value; itens.push(d); lista.appendChild(d);
@@ -3067,7 +3068,27 @@ if (typeof module !== 'undefined') module.exports = PP;
         [x[1]].concat(x[2].map(String)).forEach(function (v) { x[0].appendChild(h('option', { value: v }, v)); });
         x[0].value = Array.prototype.some.call(x[0].options, function (o) { return o.value === atual; }) ? atual : x[1];
       });
+      contarObrasSetores();
       syncCombos();
+    }
+    /* V330 — quantas OBRAS cada Máquina / Setor tem no pacote escolhido (mesma lógica do "N obras ao total": DEMANDA e o
+       saquinho não contam; etiqueta juntada (PERFIL L, OBRAS JOIST…) conta as obras que entram nela). Respeita a Etapa. */
+    function obrasDe(filtro) {
+      var pac = cbPac.value, s = {};
+      if (!pac || pac === TODOS) return null;
+      tab().todos().forEach(function (r) {
+        if (r.pacote !== pac || r.tipo === 'saquinho' || !filtro(r)) return;
+        (r.grupo ? String(r.obras || '').split(/\s*,\s*/) : [r.obra]).forEach(function (o) { o = String(o || '').trim(); if (o && o.toUpperCase() !== 'DEMANDA') s[o] = 1; });
+      });
+      return Object.keys(s).sort();
+    }
+    function naEtapaAtual(r) { var et = cbEtapa.value; return !et || et === TODAS || r.tipo === et; }
+    function txtObras(n) { return n + (n === 1 ? ' obra' : ' obras'); }
+    function contarObrasSetores() {
+      Array.prototype.forEach.call(cbFl.options, function (o) {
+        var l = obrasDe(function (r) { return naEtapaAtual(r) && (o.value === TODOS || noSetor(r.fluxo, o.value, r.pacote)); });
+        if (l && l.length) o.dataset.n = txtObras(l.length); else delete o.dataset.n;
+      });
     }
     // coloca o filtro de grupo (PERFIL L) logo antes dos setores que ele junta, se algum deles existir
     function comGrupos(lista) {
@@ -3093,6 +3114,12 @@ if (typeof module !== 'undefined') module.exports = PP;
       var n = Object.keys(st).length, imp = Object.keys(st).filter(function (o) { return st[o]; }).length;
       lblObrasImp.textContent = n + (n === 1 ? ' obra ao total' : ' obras ao total');   // V320: só a quantidade de obras do pacote
       lblObrasImp.title = n ? 'Obras do ' + pac + ' (' + imp + ' já impressas):\n' + Object.keys(st).sort().map(function (o) { return (st[o] ? '✓ ' : '• ') + o; }).join('\n') : '';
+      var fl = cbFl.value;   // V330: com uma Máquina / Setor escolhida, mostra quantas obras tem nela
+      if (n && fl && fl !== TODOS) {
+        var ls = obrasDe(function (r) { return naEtapaAtual(r) && noSetor(r.fluxo, fl, r.pacote); }) || [];
+        lblObrasImp.textContent = txtObras(ls.length) + ' no setor · ' + n + ' ao total';
+        lblObrasImp.title = ls.length + ' obra(s) em ' + fl + ' no ' + pac + ':\n' + ls.map(function (o) { return (st[o] ? '✓ ' : '• ') + o; }).join('\n');
+      }
       lblObrasImp.className = 'etq-obras-imp';
       lblObrasImp.style.display = n ? '' : 'none';
     }
