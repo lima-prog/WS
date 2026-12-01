@@ -3012,6 +3012,9 @@ if (typeof module !== 'undefined') module.exports = PP;
       var s = new Set(); tab().todos().forEach(function (r) { if (filtro(r)) s.add(r[campo]); });
       return Array.from(s).filter(function (v) { return v != null && v !== ''; }).sort(function (a, b) { return U.cmpPy(String(a), String(b)); });
     }
+    /* V325 — DEMANDA, OBRAS JOIST, PERFIL L, PERFIL SOLDADO, PERFILADEIRA U/C (e TUBO) são etiquetas de grupo/setor,
+       não obras: ficam só no filtro Máquina / Setor (PERFIL L…) ou no botão DEMANDA/LCT, e saem do filtro Obra. */
+    function ehGrupoObra(r) { var o = String(r.obra || '').trim().toUpperCase(); return !!r.grupo || r.tipo === 'saquinho' || o === 'DEMANDA' || Object.prototype.hasOwnProperty.call(GRUPOS_SETOR, o) || ORDEM_AUTO.indexOf(o) >= 0; }
     function combos() {
       aplicarPersonalizados();
       var pac = cbPac.value, obra = cbObra.value, et = cbEtapa.value;
@@ -3024,7 +3027,7 @@ if (typeof module !== 'undefined') module.exports = PP;
       [[TODAS, 'Todas'], ['preparacao', 'Preparação'], ['nao_preparacao', 'Não Preparação']].forEach(function (x) { if (x[0] === TODAS || tps.has(x[0])) cbEtapa.appendChild(h('option', { value: x[0] }, x[1])); });
       cbEtapa.value = Array.prototype.some.call(cbEtapa.options, function (o) { return o.value === etAtual; }) ? etAtual : TODAS;
       [[cbPac, TODOS, distintos('pacote', true)],
-       [cbObra, TODAS, valoresDe('obra', function (r) { return noPac(r) && naEtapa(r); })],
+       [cbObra, TODAS, valoresDe('obra', function (r) { return noPac(r) && naEtapa(r) && !ehGrupoObra(r); })],   // V325: grupos e DEMANDA não são obra
        [cbFl, TODOS, comGrupos(valoresDe('fluxo', function (r) { return noPac(r) && naEtapa(r) && naObra(r); }))]].forEach(function (x) {
         var atual = x[0].value; x[0].innerHTML = '';
         [x[1]].concat(x[2].map(String)).forEach(function (v) { x[0].appendChild(h('option', { value: v }, v)); });
