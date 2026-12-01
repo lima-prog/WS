@@ -3082,6 +3082,16 @@ if (typeof module !== 'undefined') module.exports = PP;
       });
       return Object.keys(s).sort();
     }
+    /* V332 — situação de cada obra só nas etiquetas que passam no filtro (ex.: só o setor escolhido):
+       impressa = todas as etiquetas dela nesse filtro impressas (antes olhava o pacote inteiro). */
+    function stDe(filtro) {
+      var pac = cbPac.value, st = {};
+      tab().todos().forEach(function (r) {
+        if (r.pacote !== pac || r.tipo === 'saquinho' || !filtro(r)) return;
+        (r.grupo ? String(r.obras || '').split(/\s*,\s*/) : [r.obra]).forEach(function (o) { o = String(o || '').trim(); if (!o || o.toUpperCase() === 'DEMANDA') return; st[o] = (st[o] === undefined ? true : st[o]) && r.impresso === 1; });
+      });
+      return st;
+    }
     function naEtapaAtual(r) { var et = cbEtapa.value; return !et || et === TODAS || r.tipo === et; }
     function txtObras(n) { return n + (n === 1 ? ' obra' : ' obras'); }
     function contarObrasSetores() {
@@ -3117,13 +3127,15 @@ if (typeof module !== 'undefined') module.exports = PP;
       var fl = cbFl.value;   // V330: com uma Máquina / Setor escolhida, mostra quantas obras tem nela
       if (n && fl && fl !== TODOS) {
         var ls = obrasDe(function (r) { return naEtapaAtual(r) && noSetor(r.fluxo, fl, r.pacote); }) || [];
+        var stS = stDe(function (r) { return naEtapaAtual(r) && noSetor(r.fluxo, fl, r.pacote); });   // V332: impressa NESTE setor
         lblObrasImp.textContent = txtObras(ls.length) + ' no setor · ' + n + ' ao total';
-        lblObrasImp.title = ls.length + ' obra(s) em ' + fl + ' no ' + pac + ':\n' + ls.map(function (o) { return (st[o] ? '✓ ' : '• ') + o; }).join('\n');
+        lblObrasImp.title = ls.length + ' obra(s) em ' + fl + ' no ' + pac + ':\n' + ls.map(function (o) { return (stS[o] ? '✓ ' : '• ') + o; }).join('\n');
       }
       lblObrasImp.className = 'etq-obras-imp';
       lblObrasImp.style.display = n ? '' : 'none';
       infoObras = { pac: pac, fl: (fl && fl !== TODOS) ? fl : '', n: n, imp: imp, st: st,
         setor: (n && fl && fl !== TODOS) ? (obrasDe(function (r) { return naEtapaAtual(r) && noSetor(r.fluxo, fl, r.pacote); }) || []) : null };
+      if (infoObras.setor) infoObras.st = stDe(function (r) { return naEtapaAtual(r) && noSetor(r.fluxo, fl, r.pacote); });   // V332
     }
     /* V331 — passar o mouse em PACOTE ou MÁQUINA / SETOR (título ou campo) mostra um quadro com o resumo:
        pacote e setor escolhidos, "N obras no setor · M ao total", impressas / pendentes e a lista de obras (✓ = impressa). */
