@@ -7,6 +7,7 @@
 
 ## 2026-12-01
 
+- `bcbfbb6` V333: avisos SISTEMA PPCPM (ATUALIZAR / AVISA / perguntas) no modelo padrão cinza
 - `a4a47bf` V332: impressas/pendentes do setor contam só as etiquetas do setor
 - `06e0d40` V331: quadro ao passar o mouse em Pacote / Máquina-Setor (obras no setor, total, impressas, lista)
 - `eaf30b4` V330: Impressão de Etiquetas — filtro **Máquina / Setor** mostra quantas obras tem em cada setor do pacote (ex.: CENTRO DE SERVIÇO 6 obras); com um setor escolhido o indicador mostra "N obras no setor · M ao total"
