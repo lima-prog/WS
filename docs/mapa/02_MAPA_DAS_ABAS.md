@@ -49,7 +49,7 @@ Backends `python/ppcpm/fabrica_{rot,ren,cam,esp,cor,vis,aud}.py`, carregados por
 | Renomear DXF | pg19 | ren |
 | Conversor CAM → DXF | pg20 | cam — abas Conversor · Visualizador CAM · Filtrar / Pesquisar, Cancelar e conferência do DXF (V302) |
 | Espelhar DXF | pg17 | esp |
-| Corte Inteligente | pg18 | cor — Edições especiais, peça vertical girada, aproveitamento de chapas + Plano de chapas na Downloads (V304) |
+| Corte Inteligente | pg18 | cor — Edições especiais, peça vertical girada, aproveitamento de chapas + Plano de chapas na Downloads (V304); abas **Processar pasta** e **Editar peça** (corte manual de peça avulsa, V336) |
 | Visualizador DXF | pg16 | vis — teclas 1–5 = Fluxo 1–4 / LASER (V303) |
 | Criar Pasta / Auditoria | pg21 | aud |
 
