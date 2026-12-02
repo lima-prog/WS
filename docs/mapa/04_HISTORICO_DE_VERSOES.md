@@ -5,6 +5,10 @@
 > "pacote N" = versão do Python instalado nos PCs. Versões antes da V110 ficaram no projeto antigo (não estão aqui).
 
 
+## 2026-12-02
+
+- `ea7f7d5` V334: Emitir etiqueta — DATA centralizada; OBSERVAÇÃO editável em cada linha
+
 ## 2026-12-01
 
 - `bcbfbb6` V333: avisos SISTEMA PPCPM (ATUALIZAR / AVISA / perguntas) no modelo padrão cinza
