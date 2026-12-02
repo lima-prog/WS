@@ -7,6 +7,7 @@
 
 ## 2026-12-02
 
+- `5956657` V335: Tela inicial — quadrado marcado mostra Validada no Peso LIC / lote
 - `ea7f7d5` V334: Emitir etiqueta — DATA centralizada; OBSERVAÇÃO editável em cada linha
 
 ## 2026-12-01
