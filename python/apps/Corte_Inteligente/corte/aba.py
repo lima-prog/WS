@@ -10,14 +10,15 @@ from PyQt5.QtWidgets import (QApplication, QDoubleSpinBox, QWidget, QVBoxLayout,
                              QLabel, QPushButton, QTextEdit, QProgressBar,
                              QMessageBox, QGraphicsView, QGraphicsScene,
                              QGraphicsRectItem, QGraphicsLineItem, QGraphicsEllipseItem,
-                             QCheckBox, QSpinBox, QGroupBox, QFrame, QFileDialog)
+                             QCheckBox, QSpinBox, QGroupBox, QFrame, QFileDialog, QStackedWidget)
 from PyQt5.QtCore import Qt, QTimer
 from PyQt5.QtGui import QFont, QBrush, QColor, QPen, QPainter
 
-from nucleo.estilo import COR_BG, COR_PAINEL, COR_BORDA, COR_TEXTO, COR_TEXTO_SUB, CORES_PARTES
+from nucleo.estilo import COR_BG, COR_PAINEL, COR_BORDA, COR_TEXTO, COR_TEXTO_SUB, COR_DESTAQUE, CORES_PARTES
 from corte.processador import ProcessadorDXF
 from corte.dialogos import PainelMedidas, DialogoDiagnostico, DialogoArquivosProcessados
 from corte.regras_ui import DialogoRegrasCorte
+from corte.edicao_peca import AbaEdicaoPeca
 
 
 class AbaCorte(QWidget):
@@ -43,22 +44,32 @@ class AbaCorte(QWidget):
             f"background:#E4E8ED; border-bottom:2px solid #0B3D91;")
         hl = QHBoxLayout(header)
         hl.setContentsMargins(16, 0, 16, 0)
-        lbl_titulo = QLabel("⚙  Sistema de Corte Inteligente")
-        lbl_titulo.setStyleSheet(
-            f"color:{COR_TEXTO}; font-size:15px; font-weight:bold;")
+        # abas no cabeçalho (app da rede, 02/12): "Processar pasta" (automático) e "Editar peça" (manual, peça avulsa)
+        self.btn_aba_pasta = self._botao_aba("⚙  Processar pasta")
+        self.btn_aba_editar = self._botao_aba("✂  Editar peça")
+        self.btn_aba_pasta.clicked.connect(lambda: self._trocar_aba(0))
+        self.btn_aba_editar.clicked.connect(lambda: self._trocar_aba(1))
         lbl_sub = QLabel("SISTEMA - PPCPM")
         lbl_sub.setStyleSheet(f"color:{COR_TEXTO_SUB}; font-size:11px;")
-        hl.addWidget(lbl_titulo)
+        hl.addWidget(self.btn_aba_pasta)
+        hl.addWidget(self.btn_aba_editar)
         hl.addStretch()
         hl.addWidget(lbl_sub)
         root_layout.addWidget(header)
 
-        # corpo central
+        self.pilha = QStackedWidget()
+        root_layout.addWidget(self.pilha, 1)
+
+        # página 0: processamento automático da pasta
+        pag_pasta = QWidget()
+        pl = QVBoxLayout(pag_pasta)
+        pl.setContentsMargins(0, 0, 0, 0)
+        pl.setSpacing(0)
         corpo = QWidget()
         corpo_layout = QHBoxLayout(corpo)
         corpo_layout.setContentsMargins(10, 10, 10, 10)
         corpo_layout.setSpacing(10)
-        root_layout.addWidget(corpo, 1)
+        pl.addWidget(corpo, 1)
 
         # painel esquerdo
         corpo_layout.addWidget(self._painel_controle(), 0)
@@ -67,7 +78,30 @@ class AbaCorte(QWidget):
 
         # painel de medidas (rodapé)
         self.painel_medidas = PainelMedidas()
-        root_layout.addWidget(self.painel_medidas)
+        pl.addWidget(self.painel_medidas)
+        self.pilha.addWidget(pag_pasta)
+
+        # página 1: edição manual de peça
+        self.aba_edicao = AbaEdicaoPeca()
+        self.pilha.addWidget(self.aba_edicao)
+        self._trocar_aba(0)
+
+    def _botao_aba(self, texto):
+        b = QPushButton(texto)
+        b.setCheckable(True)
+        b.setCursor(Qt.PointingHandCursor)
+        b.setFixedHeight(46)
+        b.setStyleSheet(
+            f"QPushButton{{background:transparent; border:none; border-bottom:3px solid transparent; "
+            f"color:{COR_TEXTO_SUB}; font-size:14px; font-weight:bold; padding:0 18px;}}"
+            f"QPushButton:hover{{color:{COR_TEXTO};}}"
+            f"QPushButton:checked{{color:{COR_DESTAQUE}; border-bottom:3px solid {COR_DESTAQUE};}}")
+        return b
+
+    def _trocar_aba(self, i):
+        self.pilha.setCurrentIndex(i)
+        self.btn_aba_pasta.setChecked(i == 0)
+        self.btn_aba_editar.setChecked(i == 1)
 
     def _painel_controle(self):
         w = QWidget()

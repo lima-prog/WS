@@ -7,6 +7,7 @@ mesmo banco (pcp_projeart.db, tabelas corte_*).
 V304 (código do app da rede): peça vertical girada (respeita arco/contra-flecha), "Edições especiais" (padrão geral + regras
 por peça, arquivo corte_regras.json na pasta de dados) e aproveitamento de chapas (planeja os cortes de todas as peças
 juntas a partir da espessura). Padrão PPCPM: o Plano de chapas (.xlsx) vai para a pasta Downloads.
+V336 (código do app da rede de 02/12, corte/edicao_peca.py): aba "Editar peça" — corte manual de peça avulsa.
 """
 from __future__ import annotations
 
@@ -233,6 +234,93 @@ def espessura_da_pasta(caminho: str) -> dict:
     return {"ok": True, "espessura": esp}
 
 
+# ------------------------------------------------------------------ app da rede 02/12: aba "Editar peça" (corte MANUAL de peça avulsa)
+# Mesma lógica do corte/edicao_peca.py do app da rede: lê o DXF como o corte automático (gira a peça vertical), o usuário diz onde
+# cortar (tamanho das partes, posições, N partes iguais ou clique na peça) e as partes são gravadas AO LADO do DXF original,
+# com o nome de sempre (nome[A] - …dxf). O desenho e o cálculo dos cortes ficam no navegador; a gravação usa o código do app.
+_ED: dict = {}
+
+
+def _ed():
+    return FA.carregar(PASTA, MODS + ["corte.edicao_peca"])["corte.edicao_peca"]
+
+
+def _ed_desenho(p: dict) -> dict:
+    """Contorno da peça em mm a partir do canto (x0, y0): linhas, círculos e arcos (arco vira pontos, como na tela do app)."""
+    import math
+    x0, y0 = p["x0"], p["y0"]
+    L, C = [], []
+    for pr in p["prim"]:
+        if pr[0] == "L":
+            L.append([round(pr[1][0] - x0, 2), round(pr[1][1] - y0, 2), round(pr[2][0] - x0, 2), round(pr[2][1] - y0, 2)])
+        elif pr[0] == "C":
+            C.append([round(pr[1] - x0, 2), round(pr[2] - y0, 2), round(pr[3], 2)])
+        else:
+            _, cx, cy, r, a1, a2 = pr
+            n = max(8, int((a2 - a1) / 3))
+            pts = [(cx + r * math.cos(math.radians(a1 + (a2 - a1) * k / n)), cy + r * math.sin(math.radians(a1 + (a2 - a1) * k / n)))
+                   for k in range(n + 1)]
+            L += [[round(a[0] - x0, 2), round(a[1] - y0, 2), round(b[0] - x0, 2), round(b[1] - y0, 2)] for a, b in zip(pts, pts[1:])]
+    return {"linhas": L, "circulos": C}
+
+
+def _ed_peca(p: dict) -> dict:
+    return {"caminho": p["caminho"], "nome": p["nome"], "comp": round(p["x1"] - p["x0"], 3), "altura": round(p["altura"], 3),
+            "girou": p["girou"], "furos": [[round(f["center"][0] - p["x0"], 2), round(f["radius"], 2)] for f in p["furos"]],
+            "folga_furo": _ed().FOLGA_FURO, **_ed_desenho(p)}
+
+
+def ed_abrir(caminhos, girar: bool = True) -> dict:
+    import os
+    E = _ed()
+    todos = []
+    for c in caminhos or []:
+        c = str(c or "").strip().strip('"')
+        if not c:
+            continue
+        if os.path.isdir(c):
+            todos += [os.path.join(c, f) for f in sorted(os.listdir(c)) if f.lower().endswith(".dxf")]
+        elif c.lower().endswith(".dxf") and os.path.isfile(c):
+            todos.append(c)
+        else:
+            todos.append(c)                                # vai para a lista de erros abaixo
+    pecas, erros = [], []
+    for c in todos:
+        if not (c.lower().endswith(".dxf") and os.path.isfile(c)):
+            erros.append(f"{os.path.basename(c) or c}: não é um DXF ou não foi encontrado")
+            continue
+        try:
+            p = E.carregar_peca(c, girar=bool(girar))
+        except Exception as e:  # noqa: BLE001
+            erros.append(f"{os.path.basename(c)}: {e}")
+            continue
+        _ED[(c, bool(girar))] = p
+        pecas.append(_ed_peca(p))
+    if not pecas and not erros:
+        erros.append("Nenhum DXF encontrado.")
+    return FA.limpo({"ok": True, "pecas": pecas, "erros": erros})
+
+
+def ed_gerar(lista) -> dict:
+    import os
+    E = _ed()
+    feitos, erros = [], []
+    for item in lista or []:
+        c = str((item or {}).get("caminho") or "")
+        try:
+            g = bool((item or {}).get("girar", True))
+            p = _ED.get((c, g)) or E.carregar_peca(c, girar=g)
+            comp = p["x1"] - p["x0"]
+            cortes = sorted({round(float(v), 3) for v in ((item or {}).get("cortes") or []) if 1e-6 < float(v) < comp - 1e-6})
+            if not cortes:
+                continue
+            p = dict(p, cortes=cortes)
+            feitos += [x["nome"] for x in E.gerar_partes(p)]
+        except Exception as e:  # noqa: BLE001
+            erros.append(f"{os.path.basename(c)}: {e}")
+    return {"ok": True, "feitos": feitos, "erros": erros}
+
+
 def get(acao: str, q: dict) -> dict:
     if acao == "disponivel":
         return FA.disponivel("pg18", PASTA, MODS)
@@ -256,6 +344,10 @@ def post(acao: str, d: dict) -> dict:
         return regras_salvar(d.get("dados") or {})
     if acao == "limpar":
         return limpar()
+    if acao == "ed_abrir":
+        return ed_abrir(d.get("caminhos") or [], bool(d.get("girar", True)))
+    if acao == "ed_gerar":
+        return ed_gerar(d.get("pecas") or [])
     if acao == "diagnostico":
         return diagnostico(str(d.get("tipo") or "Todos"), str(d.get("arquivo") or ""), str(d.get("desde") or ""))
     if acao == "processados":

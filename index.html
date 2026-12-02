@@ -21984,6 +21984,19 @@ input.campo-in.er,input[data-ao-mudar].er{background:#fdf6f6;border-color:#f3c7c
 .dlg-tab table{border-collapse:collapse;width:100%;font-size:12.5px}
 .dlg-tab th{position:sticky;top:0;background:#5f6b7a;color:#fff;text-align:left;padding:6px 8px;font-size:11px;text-transform:uppercase;white-space:nowrap}
 .dlg-tab td{padding:4px 8px;border-bottom:1px solid #e6e9ee;white-space:nowrap}
+/* V336 — aba "Editar peça" (corte manual de peça avulsa, código do app da rede de 02/12) */
+.ed-lista{height:300px;overflow:auto;border:1px solid #99a3af;border-radius:4px;background:#fff;margin:0 0 8px}
+.ed-lista.over{border-color:#0b3d91;background:#eef3fb}
+.ed-lista .it{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid #e6e9ee;cursor:pointer;font-size:12.5px;white-space:nowrap}
+.ed-lista .it:hover{background:#e8ebf0}.ed-lista .it.sel{background:#dde6f3}
+.ed-lista .it span{flex:1;overflow:hidden;text-overflow:ellipsis}.ed-lista .it em{font-style:normal;color:#0b3d91;font-weight:700}
+.ed-lista .vz{padding:28px 12px;text-align:center;color:#6b7280;font-weight:600;white-space:normal}
+.ed-tela{background:#f6f7f9;border:1px solid #99a3af;border-radius:4px;height:400px;display:flex;align-items:center;justify-content:center;color:#9aa3b5;font-weight:600;cursor:crosshair}
+.ed-tela svg{width:100%;height:100%}
+.ed-dica{font-size:11.5px;color:#5f6b7a;font-weight:500;margin:6px 0 10px}
+.ed-par{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+.ed-par select,.ed-par input{background:#fff;color:#000;border:1px solid #98a3b3;border-radius:4px;padding:6px 9px;font:600 13px 'Segoe UI',Arial,sans-serif}
+.ed-av{color:#c62828;font-weight:700}
 /* V304 — Edições especiais (regras do corte) */
 .es-espd{color:#5f6b7a;font-size:12px;font-weight:500}
 </style>
@@ -21991,6 +22004,11 @@ input.campo-in.er,input[data-ao-mudar].er{background:#fdf6f6;border-color:#f3c7c
 <body>
 <div class="pr-topo"><b>Preparação fábrica | Sistema de Corte Inteligente:</b><span class="c">Pasta dos DXF</span><i>→</i><span class="c">dividir peças compridas</span><i>→</i><span class="c">DXF [A] [B] [C]</span></div>
 <div class="fb-falta" id="fb-falta"></div>
+<nav class="abas" id="co-abas">
+  <button class="ab on" data-aba="pasta"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Processar pasta</button>
+  <button class="ab" data-aba="edit"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>Editar peça</button>
+</nav>
+<div class="painel on" id="p-pasta">
 <div class="es-grid">
   <div class="es-col">
     <div class="cx">
@@ -22024,6 +22042,34 @@ input.campo-in.er,input[data-ao-mudar].er{background:#fdf6f6;border-color:#f3c7c
     <div class="sub-info" id="es-info"></div>
     <div class="co-med" id="co-med"><span class="vz">Nenhum processamento ainda</span></div>
   </div>
+</div>
+</div>
+<div class="painel" id="p-edit">
+<div class="es-grid">
+  <div class="es-col">
+    <div class="cx">
+      <div class="cx-h"><span class="badge">1</span><h3>Peças para editar</h3></div>
+      <div class="linha"><input type="text" class="cresce campo-in" id="ed-cam" placeholder="Cole o caminho do DXF ou da pasta" spellcheck="false"><button class="b" data-ed="abrir"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Abrir</button></div>
+      <div class="ed-lista" id="ed-lista"><div class="vz">Arraste aqui os DXF que quer editar<br>ou use os botões abaixo.</div></div>
+      <div class="linha"><button class="b cresce" data-ed="arq"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg>Adicionar DXF…</button><button class="b cresce" data-ed="pasta"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Adicionar pasta</button></div>
+      <div class="linha"><button class="b cresce" data-ed="remover"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Remover da lista</button></div>
+      <label class="chk" title="Como no corte automático. Vale para as peças adicionadas depois de mudar isto."><input type="checkbox" id="ed-girar" checked><span>Girar peça vertical</span></label>
+    </div>
+  </div>
+  <div class="cx">
+    <div class="cx-h"><span class="badge">2</span><h3>Onde cortar</h3><span class="sub" id="ed-info">Arraste um DXF para começar.</span></div>
+    <div class="ed-tela" id="ed-tela">Nenhuma peça escolhida</div>
+    <div class="ed-dica">Clique na peça para cortar naquele ponto · botão direito perto de um corte remove · ou digite as medidas abaixo.</div>
+    <div class="ed-par">
+      <select id="ed-modo"><option value="tam">Tamanho das partes (mm) — digite só A, B é o resto</option><option value="pos">Posições de corte (mm a partir da ponta esquerda)</option><option value="n">Dividir em N partes iguais</option></select>
+      <input type="text" id="ed-valor" style="flex:1;min-width:220px" spellcheck="false">
+      <input type="number" id="ed-n" min="2" max="50" value="2" style="width:80px;display:none">
+    </div>
+    <div class="linha"><button class="b" data-ed="meio"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>Cortar ao meio</button><button class="b" data-ed="sem"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>Sem corte</button><button class="b" data-ed="todas"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Aplicar este corte a todas as peças</button></div>
+    <div class="co-med" id="ed-med"><span class="vz">Sem corte: a peça fica inteira.</span></div>
+    <div class="rodape"><span class="sel-txt" id="ed-st"></span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="b" data-ed="gerar_todas" id="ed-gt">Gerar de todas as peças com corte</button><button class="b p grande" data-ed="gerar" id="ed-g"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>Gerar partes desta peça</button></span></div>
+  </div>
+</div>
 </div>
 
 <script>
@@ -22369,6 +22415,204 @@ input.campo-in.er,input[data-ao-mudar].er{background:#fdf6f6;border-color:#f3c7c
   document.addEventListener('change', function (ev) { if (ev.target.id === 'es-pasta') espDaPasta(); });
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && ev.target.id === 'es-pasta') { ev.preventDefault(); processar(); } });
   document.addEventListener('DOMContentLoaded', function () { F.verificarApp(api, '#fb-falta'); ciclo(); });
+})();
+
+/* ================= V336 — aba "Editar peça" (corte MANUAL de peça avulsa; mesma lógica do corte/edicao_peca.py do app da rede) =================
+   O DXF é lido como no corte automático (peça vertical girada), o usuário diz onde cortar e as partes são gravadas AO LADO do DXF
+   original, com o nome de sempre (nome[A] - …dxf). Não mexe no processamento automático por pasta. */
+(function () {
+  'use strict';
+  var F = window.FB, $ = F.$, esc = F.esc;
+  if (!F.local()) return;
+  var api = F.apiDe('cor');
+  var CORES = ['rgba(11,61,145,.82)', 'rgba(30,158,74,.82)', 'rgba(234,88,12,.82)', 'rgba(124,58,237,.82)', 'rgba(198,40,40,.82)'];
+  var PECAS = [], atual = -1, lendo = false;
+  F.$$('#co-abas .ab').forEach(function (b) {
+    b.addEventListener('click', function () {
+      F.$$('#co-abas .ab').forEach(function (x) { x.classList.toggle('on', x === b); });
+      F.$$('.painel').forEach(function (p) { p.classList.toggle('on', p.id === 'p-' + b.dataset.aba); });
+      if (b.dataset.aba === 'edit') desenhar();
+    });
+  });
+  function numeros(t) {
+    t = String(t || '').trim(); if (!t) return [];
+    t = t.replace(/;/g, ' ');
+    var partes = t.indexOf(' ') >= 0 ? t.split(/\s+/) : t.split(',');
+    return partes.map(function (p) { return parseFloat(String(p).trim().replace(',', '.')); }).filter(function (v) { return !isNaN(v); });
+  }
+  function calcular(p) {
+    var comp = p.comp, c = [];
+    if (p.modo === 'pos') c = numeros(p.texto);
+    else if (p.modo === 'tam') { var acc = 0; numeros(p.texto).forEach(function (t) { acc += t; c.push(acc); }); }
+    else { var n = Math.max(2, parseInt(p.n, 10) || 2); for (var k = 1; k < n; k++) c.push(comp * k / n); }
+    var vis = {};
+    c.forEach(function (v) { if (v > 1e-6 && v < comp - 1e-6) vis[Math.round(v * 1000) / 1000] = 1; });
+    return Object.keys(vis).map(Number).sort(function (a, b) { return a - b; });
+  }
+  function furoNoCorte(p, c) { return p.furos.some(function (f) { return Math.abs(f[0] - c) < Math.max(p.folga_furo || 30, f[1] + 5); }); }
+  function partes(p) { var pos = [0].concat(p.cortes, [p.comp]), o = []; for (var i = 0; i < pos.length - 1; i++) o.push([pos[i], pos[i + 1]]); return o; }
+  var mm = function (v) { return (Math.round(v * 10) / 10).toLocaleString('pt-BR', { maximumFractionDigits: 1, useGrouping: false }); };
+  function lista() {
+    var el = $('#ed-lista');
+    el.innerHTML = PECAS.length ? PECAS.map(function (p, i) { return '<div class="it' + (i === atual ? ' sel' : '') + '" data-i="' + i + '" title="' + esc(p.caminho) + '"><span>' + esc(p.nome) + '</span>' + (p.cortes.length ? '<em>✂ ' + (p.cortes.length + 1) + ' partes</em>' : '') + '</div>'; }).join('')
+      : '<div class="vz">Arraste aqui os DXF que quer editar<br>ou use os botões abaixo.</div>';
+    var s = el.querySelector('.it.sel'); if (s) s.scrollIntoView({ block: 'nearest' });
+  }
+  function habilitar() {
+    var on = atual >= 0;
+    ['#ed-modo', '#ed-valor', '#ed-n', '#ed-g', '#ed-gt'].forEach(function (q) { $(q).disabled = !on; });
+    F.$$('[data-ed="meio"],[data-ed="sem"],[data-ed="todas"],[data-ed="remover"]').forEach(function (b) { b.disabled = !on; });
+  }
+  function modoUI() {
+    var m = $('#ed-modo').value;
+    $('#ed-valor').style.display = m === 'n' ? 'none' : '';
+    $('#ed-n').style.display = m === 'n' ? '' : 'none';
+    $('#ed-valor').placeholder = m === 'pos' ? 'ex.: 2500; 4000' : 'tamanho de A, ex.: 7500 (B = o que sobrar) — ou 3000; 2500 para A e B';
+  }
+  function escolher(i) {
+    atual = i >= 0 && i < PECAS.length ? i : -1;
+    var p = PECAS[atual];
+    lendo = true;
+    if (p) { $('#ed-modo').value = p.modo; $('#ed-valor').value = p.texto; $('#ed-n').value = p.n; }
+    lendo = false; modoUI(); habilitar(); lista();
+    $('#ed-info').textContent = p ? '📄 ' + p.nome + '   |   ' + mm(p.comp) + ' × ' + mm(p.altura) + ' mm   |   ' + p.furos.length + ' furo(s)' + (p.girou ? '   |   ↻ girada 90° (estava na vertical)' : '') : 'Arraste um DXF para começar.';
+    mostrar();
+  }
+  function recalcular() {
+    var p = PECAS[atual]; if (!p || lendo) return;
+    p.modo = $('#ed-modo').value; p.texto = $('#ed-valor').value; p.n = +$('#ed-n').value || 2;
+    p.cortes = calcular(p); mostrar(); lista();
+  }
+  function definirPosicoes(cortes) {
+    var p = PECAS[atual]; if (!p) return;
+    lendo = true; $('#ed-modo').value = 'pos';
+    $('#ed-valor').value = cortes.slice().sort(function (a, b) { return a - b; }).map(function (c) { return String(Math.round(c * 1000) / 1000); }).join('; ');
+    lendo = false; modoUI(); recalcular();
+  }
+  function passoRegua(comp) { var l = [50, 100, 200, 250, 500, 1000, 2000]; for (var i = 0; i < l.length; i++) if (comp / l[i] <= 14) return l[i]; return 2000; }
+  function desenhar() {
+    var p = PECAS[atual], tela = $('#ed-tela');
+    if (!p) { tela.innerHTML = 'Nenhuma peça escolhida'; return; }
+    var C = p.comp, A = p.altura, fs = Math.max(A * 0.16, C * 0.017, 8), h = '';
+    var Y = function (y) { return A - y; };
+    h += '<rect x="0" y="0" width="' + C + '" height="' + A + '" fill="#fff"/>';
+    partes(p).forEach(function (pt, i) {
+      h += '<rect x="' + pt[0] + '" y="0" width="' + (pt[1] - pt[0]) + '" height="' + A + '" fill="' + CORES[i % CORES.length].replace(/,\s*[\d.]+\)$/, ',.22)') + '"/>';
+      h += '<text x="' + ((pt[0] + pt[1]) / 2) + '" y="' + (A + fs * 1.5) + '" font-size="' + fs + '" font-weight="700" text-anchor="middle" fill="#111827">[' + String.fromCharCode(65 + i) + '] ' + mm(pt[1] - pt[0]) + ' mm</text>';
+    });
+    p.linhas.forEach(function (l) { h += '<line x1="' + l[0] + '" y1="' + Y(l[1]) + '" x2="' + l[2] + '" y2="' + Y(l[3]) + '" stroke="#111827" stroke-width="1.4" vector-effect="non-scaling-stroke"/>'; });
+    p.circulos.forEach(function (c) { h += '<circle cx="' + c[0] + '" cy="' + Y(c[1]) + '" r="' + c[2] + '" fill="none" stroke="#4b5563" stroke-width="1.4" vector-effect="non-scaling-stroke"/>'; });
+    var passo = passoRegua(C);
+    for (var v = 0; v <= C + 1e-6; v += passo) {
+      h += '<line x1="' + v + '" y1="' + (-fs * 0.4) + '" x2="' + v + '" y2="0" stroke="#4b5563" stroke-width="1" vector-effect="non-scaling-stroke"/>';
+      h += '<text x="' + v + '" y="' + (-fs * 0.7) + '" font-size="' + (fs * 0.75) + '" text-anchor="middle" fill="#4b5563">' + Math.round(v) + '</text>';
+    }
+    p.cortes.forEach(function (c) {
+      var ruim = furoNoCorte(p, c), cor = ruim ? '#c62828' : '#0b3d91';
+      h += '<line x1="' + c + '" y1="' + (-fs * 0.6) + '" x2="' + c + '" y2="' + (A + fs * 0.6) + '" stroke="' + cor + '" stroke-width="2.5" stroke-dasharray="8 5" vector-effect="non-scaling-stroke"/>';
+      h += '<text x="' + (c + C * 0.004) + '" y="' + (-fs * 1.9) + '" font-size="' + fs + '" font-weight="700" fill="' + cor + '">✂ ' + Math.round(c) + (ruim ? '  ⚠ furo' : '') + '</text>';
+    });
+    var m = C * 0.02;
+    tela.innerHTML = '<svg viewBox="' + (-m) + ' ' + (-fs * 3.2) + ' ' + (C + 2 * m) + ' ' + (A + fs * 6.4) + '" preserveAspectRatio="xMidYMid meet">' + h + '</svg>';
+  }
+  function mostrar() {
+    var p = PECAS[atual]; desenhar();
+    var med = $('#ed-med');
+    if (!p) { med.innerHTML = '<span class="vz">Escolha uma peça na lista.</span>'; return; }
+    var P = partes(p);
+    if (P.length === 1) { med.innerHTML = '<span class="vz">Sem corte: a peça fica inteira.</span>'; return; }
+    var ruins = p.cortes.filter(function (c) { return furoNoCorte(p, c); });
+    med.innerHTML = P.map(function (pt, i) {
+      var c = CORES[i % CORES.length], c2 = c.replace(/,\s*[\d.]+\)$/, ',.16)'), c3 = c.replace(/,\s*[\d.]+\)$/, ',.7)');
+      return (i ? '<span class="sep">→</span>' : '') + '<div class="pt" style="background:' + c2 + ';border:1px solid ' + c3 + '"><b style="color:' + c.replace(/,\s*[\d.]+\)$/, ',1)') + '">[' + String.fromCharCode(65 + i) + ']</b><span>' + mm(pt[1] - pt[0]) + ' mm</span></div>';
+    }).join('') + (ruins.length ? '<span class="ed-av">⚠ corte em ' + ruins.map(function (c) { return Math.round(c); }).join(', ') + ' passa por furo</span>' : '');
+  }
+  function abrir(caminhos) {
+    caminhos = (caminhos || []).filter(Boolean); if (!caminhos.length) return;
+    $('#ed-st').textContent = 'Lendo DXF…';
+    api('ed_abrir', { caminhos: caminhos, girar: $('#ed-girar').checked }).then(function (r) {
+      $('#ed-st').textContent = '';
+      if (!r || r.ok === false) return F.erro(r, 'Editar peça');
+      var novas = 0;
+      r.pecas.forEach(function (p) {
+        if (PECAS.some(function (x) { return x.caminho === p.caminho; })) return;
+        p.girar = $('#ed-girar').checked; p.modo = 'tam'; p.texto = ''; p.n = 2; p.cortes = []; PECAS.push(p); novas++;
+      });
+      if (r.erros.length) F.info('Alguns arquivos não abriram', r.erros.slice(0, 10).join('\n'), 'aviso');
+      escolher(atual < 0 && PECAS.length ? 0 : (novas ? PECAS.length - novas : atual));
+    }).catch(function () { $('#ed-st').textContent = ''; F.erro(null, 'Editar peça'); });
+  }
+  function gerar(alvo) {
+    alvo = alvo.filter(function (p) { return p && p.cortes.length; });
+    if (!alvo.length) return F.info('Nada a gerar', 'Defina pelo menos um corte (clique na peça ou digite as medidas).');
+    var comFuro = alvo.filter(function (p) { return p.cortes.some(function (c) { return furoNoCorte(p, c); }); }).map(function (p) { return p.nome; });
+    (comFuro.length ? F.confirmar('Corte passa por furo', 'Estas peças têm corte passando por furo:\n\n' + comFuro.slice(0, 10).join('\n') + '\n\nGerar mesmo assim?', 'Gerar', 'Não') : Promise.resolve(true)).then(function (ok) {
+      if (!ok) return;
+      $('#ed-st').textContent = 'Gerando as partes…';
+      api('ed_gerar', { pecas: alvo.map(function (p) { return { caminho: p.caminho, girar: p.girar, cortes: p.cortes }; }) }).then(function (r) {
+        if (!r || r.ok === false) { $('#ed-st').textContent = ''; return F.erro(r, 'Editar peça'); }
+        var msg = '✅ ' + r.feitos.length + ' arquivo(s) gerado(s) ao lado do DXF original.' + (r.erros.length ? '\n⚠ ' + r.erros.join('\n⚠ ') : '');
+        $('#ed-st').textContent = msg.split('\n')[0];
+        F.info(r.erros.length ? 'Gerado com avisos' : 'Partes geradas', msg + (r.feitos.length ? '\n\n' + r.feitos.slice(0, 12).join('\n') : ''), r.erros.length ? 'aviso' : 'ok');
+      });
+    });
+  }
+  function mmDoClique(ev) {
+    var sv = $('#ed-tela svg'), p = PECAS[atual]; if (!sv || !p) return null;
+    var pt = sv.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+    var x = pt.matrixTransform(sv.getScreenCTM().inverse()).x;
+    return x > 0 && x < p.comp ? x : null;
+  }
+  var tela = $('#ed-tela');
+  tela.addEventListener('click', function (ev) {
+    var x = mmDoClique(ev), p = PECAS[atual]; if (x == null) return;
+    x = Math.round(x); var base = p.cortes.slice();
+    if (base.every(function (c) { return Math.abs(x - c) > 0.5; })) base.push(x);
+    definirPosicoes(base);
+  });
+  tela.addEventListener('contextmenu', function (ev) {
+    var x = mmDoClique(ev), p = PECAS[atual]; if (x == null) return; ev.preventDefault();
+    if (!p.cortes.length) return;
+    var prox = p.cortes.reduce(function (a, b) { return Math.abs(b - x) < Math.abs(a - x) ? b : a; });
+    if (Math.abs(prox - x) <= p.comp * 0.03) definirPosicoes(p.cortes.filter(function (c) { return c !== prox; }));
+  });
+  tela.addEventListener('mousemove', function (ev) { var x = mmDoClique(ev); tela.title = x == null ? '' : Math.round(x) + ' mm — clique para cortar aqui'; });
+  $('#ed-modo').addEventListener('change', function () { modoUI(); recalcular(); });
+  $('#ed-valor').addEventListener('input', recalcular);
+  $('#ed-n').addEventListener('input', recalcular);
+  $('#ed-cam').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); abrir([$('#ed-cam').value.trim()]); } });
+  var zona = $('#ed-lista');
+  zona.addEventListener('click', function (ev) { var it = ev.target.closest('.it'); if (it) escolher(+it.dataset.i); });
+  ['dragenter', 'dragover'].forEach(function (t) { zona.addEventListener(t, function (ev) { ev.preventDefault(); zona.classList.add('over'); }); });
+  zona.addEventListener('dragleave', function () { zona.classList.remove('over'); });
+  zona.addEventListener('drop', function (ev) {
+    ev.preventDefault(); zona.classList.remove('over');
+    var fs = Array.prototype.slice.call(ev.dataTransfer.files || []);
+    var com = fs.filter(function (f) { return f.ppcpmCaminho || f.path; }).map(function (f) { return f.ppcpmCaminho || f.path; });
+    if (com.length) return abrir(com);
+    if (fs.length) F.info('Editar peça', 'Para gravar as partes ao lado do DXF o sistema precisa saber a pasta do arquivo.\nUse "Adicionar DXF…", "Adicionar pasta" ou cole o caminho no campo acima.', 'aviso');
+  });
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-ed]'); if (!b || b.disabled) return;
+    var a = b.dataset.ed, p = PECAS[atual];
+    if (a === 'abrir') abrir([$('#ed-cam').value.trim()]);
+    else if (a === 'arq') F.escolherArquivos('.dxf', true).then(function (fs) {
+      var c = fs.map(function (f) { return f.ppcpmCaminho; }).filter(Boolean);
+      if (c.length) abrir(c); else if (fs.length) F.info('Editar peça', 'Não consegui saber a pasta do arquivo. Cole o caminho do DXF ou da pasta no campo acima.', 'aviso');
+    });
+    else if (a === 'pasta') F.escolherPasta().then(function (c) { if (c) abrir([c]); });
+    else if (a === 'remover' && p) { PECAS.splice(atual, 1); escolher(PECAS.length ? Math.min(atual, PECAS.length - 1) : -1); }
+    else if (a === 'meio' && p) definirPosicoes([Math.round(p.comp / 2 * 10) / 10]);
+    else if (a === 'sem' && p) definirPosicoes([]);
+    else if (a === 'todas' && p) {
+      PECAS.forEach(function (x) { if (x === p) return; x.modo = p.modo; x.texto = p.texto; x.n = p.n; x.cortes = calcular(x); });
+      lista(); $('#ed-st').textContent = 'Corte aplicado às demais peças (posições fora do tamanho de cada uma são ignoradas).';
+    }
+    else if (a === 'gerar' && p) gerar([p]);
+    else if (a === 'gerar_todas') gerar(PECAS);
+  });
+  window.addEventListener('resize', function () { if (atual >= 0) desenhar(); });
+  escolher(-1);
 })();
 
 <\/script>
@@ -25545,7 +25789,7 @@ function pop(on){const p=$('#gp'),b=$('#gb'),v=on===undefined?p.classList.contai
 
 const $=(s,e=document)=>e.querySelector(s),KEY='projeart_pcp_ops_v1',PROC=['Corte','Dobra','Solda','Pintura','Montagem'],CAP={Corte:6000,Dobra:5000,Solda:4500,Pintura:4000,Montagem:3500},STS=['Em aberto','Em produção','Concluída'];
 const COL={'Em produção':'#2b8cff','Concluída':'#22c55e','Atrasada':'#ef4444','Em aberto':'#8fa6cf','Em risco':'#f5b301'};
-const VERSAO='Versão 335';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
+const VERSAO='Versão 336';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addD=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)},today=()=>iso(new Date());
 const fd=s=>s.split('-').reverse().slice(0,2).join('/'),sum=(a,k)=>a.reduce((s,o)=>s+(+o[k]||0),0),nf=n=>Math.round(n).toLocaleString(LOC[LANG],{useGrouping:'always'});
