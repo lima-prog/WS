@@ -7,6 +7,7 @@
 
 ## 2026-12-02
 
+- `ffc1a48` V337: Tela inicial — quadro Obras Validadas; validar obra do 9999 com confirmação
 - `6831f6c` V336: Corte Inteligente — nova aba **Editar peça** (`corte/edicao_peca.py` do app da rede de 02/12): corte manual de peça avulsa por tamanho, posições, N partes iguais ou clique na peça; partes gravadas ao lado do DXF (pacote 82)
 - `5956657` V335: Tela inicial — quadrado marcado mostra Validada no Peso LIC / lote
 - `ea7f7d5` V334: Emitir etiqueta — DATA centralizada; OBSERVAÇÃO editável em cada linha
