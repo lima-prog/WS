@@ -5,6 +5,10 @@
 > "pacote N" = versão do Python instalado nos PCs. Versões antes da V110 ficaram no projeto antigo (não estão aqui).
 
 
+## 2026-12-03
+
+- `638d76d` V338: Tela inicial — clicar em Obras Validadas filtra só as validadas do 9999
+
 ## 2026-12-02
 
 - `ffc1a48` V337: Tela inicial — quadro Obras Validadas; validar obra do 9999 com confirmação
