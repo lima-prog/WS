@@ -3292,7 +3292,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#5f6b7a;box-sh
 .pr-modal p{margin:0 0 10px;font-size:13.5px;line-height:1.55;white-space:pre-wrap;font-weight:500}
 .pr-modal details{margin:0 0 10px}.pr-modal summary{cursor:pointer;font-weight:700;font-size:12.5px;color:#374151}
 .pr-modal pre{white-space:pre-wrap;background:#f3f5f7;border:1px solid #d6dee7;border-radius:4px;padding:8px 10px;max-height:300px;overflow:auto;font:12px Consolas,monospace}
-.pr-modal .bts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}
+.pr-modal .bts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}/* V342: aviso no padrão do sistema */.pr-fundo .pr-modal{background:linear-gradient(#eef1f4,#dde2e8);border:1px solid #6b7280;border-top:4px solid #0b3d91;border-radius:6px;padding:0!important;box-shadow:0 14px 34px rgba(0,0,0,.3);color:#000}.pr-fundo .pr-modal.erro{border-top-color:#b42318}.pr-fundo .pr-modal h3{margin:0;padding:11px 16px;gap:10px;background:linear-gradient(#f3f5f7,#d9dee5);border-bottom:1px solid #aab2bd;font-size:16.5px;color:#000}.pr-fundo .pr-modal h3 .pr-ic{flex:none;width:26px;height:26px;border-radius:50%;background:#0b3d91;display:inline-flex;align-items:center;justify-content:center}.pr-fundo .pr-modal.erro h3 .pr-ic{background:#b42318}.pr-fundo .pr-modal h3 .pr-ic svg{width:15px;height:15px}.pr-fundo .pr-modal h3 .pr-ic svg *{stroke:#fff}.pr-fundo .pr-modal h3 .pr-ic svg circle[fill]:not([fill=none]){fill:transparent}.pr-fundo .pr-modal .pr-corpo{padding:14px 16px}.pr-fundo .pr-modal .bts{margin:0!important;padding:11px 14px;background:linear-gradient(#e3e7ec,#d5dae1);border-top:1px solid #aab2bd}
 .pr-modal input[type=text],.pr-modal select{width:100%}
 @media(max-width:1000px){.grid2,.grid3,.split{grid-template-columns:1fr}}
 .lista li.mk{background:#fff;border:1px solid #d6dee7}
@@ -3849,7 +3849,7 @@ window.PR_ABA = 'agrupador';
       const ok = t => /^(usar|ok|salvar|gerar|sim|confirmar)/i.test(t);
       /* V288: botões no padrão do sistema (cinza degradê, texto preto, tecla ao lado: Enter / Esc) */
       const kb = (b, i) => i === padrao ? '<span class="kb">Enter</span>' : (/^(cancelar|n[ãa]o|fechar|voltar)/i.test(b) ? '<span class="kb">Esc</span>' : '');
-      f.innerHTML = `<div class="pr-modal${tipo === 'erro' ? ' erro' : ''}"><h3>${ic}${esc(titulo || 'SISTEMA PPCPM')}</h3>${corpo}<div class="bts">${botoes.map((b, i) => `<button class="b pad" data-i="${i}">${esc(b)}${kb(b, i)}</button>`).join('')}</div></div>`;
+      f.innerHTML = `<div class="pr-modal${tipo === 'erro' ? ' erro' : ''}"><h3><span class="pr-ic">${ic}</span>${esc(titulo || 'SISTEMA PPCPM')}</h3><div class="pr-corpo">${corpo}</div><div class="bts">${botoes.map((b, i) => `<button class="b pad" data-i="${i}">${esc(b)}${kb(b, i)}</button>`).join('')}</div></div>`;
       document.body.appendChild(f);
       const fim = v => { f.remove(); document.removeEventListener('keydown', tecla, true); res(v); };
       const tecla = e => { if (e.key === 'Escape') { e.preventDefault(); fim(-1); }
@@ -4703,7 +4703,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#5f6b7a;box-sh
 .pr-modal p{margin:0 0 10px;font-size:13.5px;line-height:1.55;white-space:pre-wrap;font-weight:500}
 .pr-modal details{margin:0 0 10px}.pr-modal summary{cursor:pointer;font-weight:700;font-size:12.5px;color:#374151}
 .pr-modal pre{white-space:pre-wrap;background:#f3f5f7;border:1px solid #d6dee7;border-radius:4px;padding:8px 10px;max-height:300px;overflow:auto;font:12px Consolas,monospace}
-.pr-modal .bts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}
+.pr-modal .bts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}/* V342: aviso no padrão do sistema */.pr-fundo .pr-modal{background:linear-gradient(#eef1f4,#dde2e8);border:1px solid #6b7280;border-top:4px solid #0b3d91;border-radius:6px;padding:0!important;box-shadow:0 14px 34px rgba(0,0,0,.3);color:#000}.pr-fundo .pr-modal.erro{border-top-color:#b42318}.pr-fundo .pr-modal h3{margin:0;padding:11px 16px;gap:10px;background:linear-gradient(#f3f5f7,#d9dee5);border-bottom:1px solid #aab2bd;font-size:16.5px;color:#000}.pr-fundo .pr-modal h3 .pr-ic{flex:none;width:26px;height:26px;border-radius:50%;background:#0b3d91;display:inline-flex;align-items:center;justify-content:center}.pr-fundo .pr-modal.erro h3 .pr-ic{background:#b42318}.pr-fundo .pr-modal h3 .pr-ic svg{width:15px;height:15px}.pr-fundo .pr-modal h3 .pr-ic svg *{stroke:#fff}.pr-fundo .pr-modal h3 .pr-ic svg circle[fill]:not([fill=none]){fill:transparent}.pr-fundo .pr-modal .pr-corpo{padding:14px 16px}.pr-fundo .pr-modal .bts{margin:0!important;padding:11px 14px;background:linear-gradient(#e3e7ec,#d5dae1);border-top:1px solid #aab2bd}
 .pr-modal input[type=text],.pr-modal select{width:100%}
 @media(max-width:1000px){.grid2,.grid3,.split{grid-template-columns:1fr}}
 .lista li.mk{background:#fff;border:1px solid #d6dee7}
@@ -4823,10 +4823,37 @@ input.campo-in.er,input[data-ao-mudar].er{background:#fdf6f6;border-color:#f3c7c
     <div><input type="text" class="busca" data-w="imp_busca_cnc" data-vivo placeholder="buscar CNC, posição ou OF…">
       <div class="arv" data-w="imp_lista_cncs" data-clique data-vazio="Clique em &quot;Conferir antes&quot; para listar os CNCs."></div></div>
     <div><div class="lbl-det" data-w="imp_lbl_detalhe_cnc"></div>
-      <div class="arv" data-w="imp_tree_detalhe_cnc" data-vazio="← clique num CNC (ou numa posição) da lista"></div></div>
+      <div class="arv" data-w="imp_tree_detalhe_cnc" data-vazio="← clique num CNC (ou numa posição) da lista"></div>
+      <!-- V342: quadro "Gerar PDF em sequência" — faz o mesmo que o botão "Gerar PDF na Sequência de Impressão" -->
+      <div class="pr-seq"><div class="pr-seq-h"><span class="pr-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 17h4"/></svg></span>Gerar PDF em sequência</div>
+        <div class="pr-seq-c">Junta as páginas de todos os CNCs num PDF só, na ordem da lista.<div class="pr-seq-n" id="prSeqN">clique em "Conferir antes" para ver os números</div></div>
+        <div class="pr-seq-r"><button type="button" class="b pad" id="prSeqBt"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 17h4"/></svg>Gerar PDF</button></div></div></div>
   </div>
 </div>
 
+<style>.pr-seq{margin-top:14px;width:min(460px,100%);border:1px solid #8f9aa7;border-top:4px solid #0b3d91;border-radius:5px;overflow:hidden;background:linear-gradient(#eef1f4,#dde2e8);color:#000}
+.pr-seq-h{display:flex;align-items:center;gap:10px;padding:9px 14px;background:linear-gradient(#f3f5f7,#d9dee5);border-bottom:1px solid #aab2bd;font-weight:700;font-size:15px}
+.pr-seq .pr-ic{flex:none;width:26px;height:26px;border-radius:50%;background:#0b3d91;color:#fff;display:inline-flex;align-items:center;justify-content:center}.pr-seq .pr-ic svg{width:14px;height:14px}
+.pr-seq-c{padding:11px 14px;font-size:13px;font-weight:500}.pr-seq-n{margin-top:5px;color:#4b5563;font-size:12px}
+.pr-seq-r{display:flex;justify-content:flex-end;padding:9px 12px;background:linear-gradient(#e3e7ec,#d5dae1);border-top:1px solid #aab2bd}
+.pr-seq-r .b{display:inline-flex;align-items:center;gap:8px}</style>
+<script>
+/* V342: o botão do quadro "Gerar PDF em sequência" clica no "Gerar PDF na Sequência de Impressão" (mesma ação, mesmas travas);
+   a linha de números vem da conferência (CNCs · posições · ordens) */
+(function () {
+  function bt() { return document.querySelector('[data-w="imp_btn_gerar"]'); }
+  document.addEventListener('click', function (e) { if (!e.target.closest('#prSeqBt')) return; var b = bt(); if (b && !b.disabled) b.click(); });
+  function nums() {
+    var l = document.querySelector('[data-w="imp_lbl_conf"]'), n = document.getElementById('prSeqN'), sb = document.getElementById('prSeqBt'), b = bt();
+    if (sb && b && sb.disabled !== !!b.disabled) sb.disabled = !!b.disabled;
+    if (!l || !n) return; var t = l.textContent || '', c = t.match(/(\d+)\s*CNC/), p = t.match(/(\d+)\s*posi/), o = t.match(/(\d+)\s*ordem/);
+    var v = c ? [c[1] + ' CNCs', p ? p[1] + ' posições' : '', o ? o[1] + ' ordens' : ''].filter(Boolean).join(' · ') : 'clique em "Conferir antes" para ver os números';
+    if (n.textContent !== v) n.textContent = v;
+  }
+  new MutationObserver(nums).observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['disabled'] });
+  document.addEventListener('DOMContentLoaded', nums);
+})();
+<\/script>
 <script>
 window.PR_ABA = 'imp';
 /* PRODUÇÃO — a tela do programa (lógica do Validador de Fluxos) roda no Python deste PC.
@@ -5192,7 +5219,7 @@ window.PR_ABA = 'imp';
       const ok = t => /^(usar|ok|salvar|gerar|sim|confirmar)/i.test(t);
       /* V288: botões no padrão do sistema (cinza degradê, texto preto, tecla ao lado: Enter / Esc) */
       const kb = (b, i) => i === padrao ? '<span class="kb">Enter</span>' : (/^(cancelar|n[ãa]o|fechar|voltar)/i.test(b) ? '<span class="kb">Esc</span>' : '');
-      f.innerHTML = `<div class="pr-modal${tipo === 'erro' ? ' erro' : ''}"><h3>${ic}${esc(titulo || 'SISTEMA PPCPM')}</h3>${corpo}<div class="bts">${botoes.map((b, i) => `<button class="b pad" data-i="${i}">${esc(b)}${kb(b, i)}</button>`).join('')}</div></div>`;
+      f.innerHTML = `<div class="pr-modal${tipo === 'erro' ? ' erro' : ''}"><h3><span class="pr-ic">${ic}</span>${esc(titulo || 'SISTEMA PPCPM')}</h3><div class="pr-corpo">${corpo}</div><div class="bts">${botoes.map((b, i) => `<button class="b pad" data-i="${i}">${esc(b)}${kb(b, i)}</button>`).join('')}</div></div>`;
       document.body.appendChild(f);
       const fim = v => { f.remove(); document.removeEventListener('keydown', tecla, true); res(v); };
       const tecla = e => { if (e.key === 'Escape') { e.preventDefault(); fim(-1); }
@@ -5397,7 +5424,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#5f6b7a;box-sh
 .pr-modal p{margin:0 0 10px;font-size:13.5px;line-height:1.55;white-space:pre-wrap;font-weight:500}
 .pr-modal details{margin:0 0 10px}.pr-modal summary{cursor:pointer;font-weight:700;font-size:12.5px;color:#374151}
 .pr-modal pre{white-space:pre-wrap;background:#f3f5f7;border:1px solid #d6dee7;border-radius:4px;padding:8px 10px;max-height:300px;overflow:auto;font:12px Consolas,monospace}
-.pr-modal .bts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}
+.pr-modal .bts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}/* V342: aviso no padrão do sistema */.pr-fundo .pr-modal{background:linear-gradient(#eef1f4,#dde2e8);border:1px solid #6b7280;border-top:4px solid #0b3d91;border-radius:6px;padding:0!important;box-shadow:0 14px 34px rgba(0,0,0,.3);color:#000}.pr-fundo .pr-modal.erro{border-top-color:#b42318}.pr-fundo .pr-modal h3{margin:0;padding:11px 16px;gap:10px;background:linear-gradient(#f3f5f7,#d9dee5);border-bottom:1px solid #aab2bd;font-size:16.5px;color:#000}.pr-fundo .pr-modal h3 .pr-ic{flex:none;width:26px;height:26px;border-radius:50%;background:#0b3d91;display:inline-flex;align-items:center;justify-content:center}.pr-fundo .pr-modal.erro h3 .pr-ic{background:#b42318}.pr-fundo .pr-modal h3 .pr-ic svg{width:15px;height:15px}.pr-fundo .pr-modal h3 .pr-ic svg *{stroke:#fff}.pr-fundo .pr-modal h3 .pr-ic svg circle[fill]:not([fill=none]){fill:transparent}.pr-fundo .pr-modal .pr-corpo{padding:14px 16px}.pr-fundo .pr-modal .bts{margin:0!important;padding:11px 14px;background:linear-gradient(#e3e7ec,#d5dae1);border-top:1px solid #aab2bd}
 .pr-modal input[type=text],.pr-modal select{width:100%}
 @media(max-width:1000px){.grid2,.grid3,.split{grid-template-columns:1fr}}
 .lista li.mk{background:#fff;border:1px solid #d6dee7}
@@ -5888,7 +5915,7 @@ window.PR_ABA = 'impm';
       const ok = t => /^(usar|ok|salvar|gerar|sim|confirmar)/i.test(t);
       /* V288: botões no padrão do sistema (cinza degradê, texto preto, tecla ao lado: Enter / Esc) */
       const kb = (b, i) => i === padrao ? '<span class="kb">Enter</span>' : (/^(cancelar|n[ãa]o|fechar|voltar)/i.test(b) ? '<span class="kb">Esc</span>' : '');
-      f.innerHTML = `<div class="pr-modal${tipo === 'erro' ? ' erro' : ''}"><h3>${ic}${esc(titulo || 'SISTEMA PPCPM')}</h3>${corpo}<div class="bts">${botoes.map((b, i) => `<button class="b pad" data-i="${i}">${esc(b)}${kb(b, i)}</button>`).join('')}</div></div>`;
+      f.innerHTML = `<div class="pr-modal${tipo === 'erro' ? ' erro' : ''}"><h3><span class="pr-ic">${ic}</span>${esc(titulo || 'SISTEMA PPCPM')}</h3><div class="pr-corpo">${corpo}</div><div class="bts">${botoes.map((b, i) => `<button class="b pad" data-i="${i}">${esc(b)}${kb(b, i)}</button>`).join('')}</div></div>`;
       document.body.appendChild(f);
       const fim = v => { f.remove(); document.removeEventListener('keydown', tecla, true); res(v); };
       const tecla = e => { if (e.key === 'Escape') { e.preventDefault(); fim(-1); }
@@ -6093,7 +6120,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#5f6b7a;box-sh
 .pr-modal p{margin:0 0 10px;font-size:13.5px;line-height:1.55;white-space:pre-wrap;font-weight:500}
 .pr-modal details{margin:0 0 10px}.pr-modal summary{cursor:pointer;font-weight:700;font-size:12.5px;color:#374151}
 .pr-modal pre{white-space:pre-wrap;background:#f3f5f7;border:1px solid #d6dee7;border-radius:4px;padding:8px 10px;max-height:300px;overflow:auto;font:12px Consolas,monospace}
-.pr-modal .bts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}
+.pr-modal .bts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}/* V342: aviso no padrão do sistema */.pr-fundo .pr-modal{background:linear-gradient(#eef1f4,#dde2e8);border:1px solid #6b7280;border-top:4px solid #0b3d91;border-radius:6px;padding:0!important;box-shadow:0 14px 34px rgba(0,0,0,.3);color:#000}.pr-fundo .pr-modal.erro{border-top-color:#b42318}.pr-fundo .pr-modal h3{margin:0;padding:11px 16px;gap:10px;background:linear-gradient(#f3f5f7,#d9dee5);border-bottom:1px solid #aab2bd;font-size:16.5px;color:#000}.pr-fundo .pr-modal h3 .pr-ic{flex:none;width:26px;height:26px;border-radius:50%;background:#0b3d91;display:inline-flex;align-items:center;justify-content:center}.pr-fundo .pr-modal.erro h3 .pr-ic{background:#b42318}.pr-fundo .pr-modal h3 .pr-ic svg{width:15px;height:15px}.pr-fundo .pr-modal h3 .pr-ic svg *{stroke:#fff}.pr-fundo .pr-modal h3 .pr-ic svg circle[fill]:not([fill=none]){fill:transparent}.pr-fundo .pr-modal .pr-corpo{padding:14px 16px}.pr-fundo .pr-modal .bts{margin:0!important;padding:11px 14px;background:linear-gradient(#e3e7ec,#d5dae1);border-top:1px solid #aab2bd}
 .pr-modal input[type=text],.pr-modal select{width:100%}
 @media(max-width:1000px){.grid2,.grid3,.split{grid-template-columns:1fr}}
 .lista li.mk{background:#fff;border:1px solid #d6dee7}
@@ -6549,7 +6576,7 @@ window.PR_ABA = 'lic';
       const ok = t => /^(usar|ok|salvar|gerar|sim|confirmar)/i.test(t);
       /* V288: botões no padrão do sistema (cinza degradê, texto preto, tecla ao lado: Enter / Esc) */
       const kb = (b, i) => i === padrao ? '<span class="kb">Enter</span>' : (/^(cancelar|n[ãa]o|fechar|voltar)/i.test(b) ? '<span class="kb">Esc</span>' : '');
-      f.innerHTML = `<div class="pr-modal${tipo === 'erro' ? ' erro' : ''}"><h3>${ic}${esc(titulo || 'SISTEMA PPCPM')}</h3>${corpo}<div class="bts">${botoes.map((b, i) => `<button class="b pad" data-i="${i}">${esc(b)}${kb(b, i)}</button>`).join('')}</div></div>`;
+      f.innerHTML = `<div class="pr-modal${tipo === 'erro' ? ' erro' : ''}"><h3><span class="pr-ic">${ic}</span>${esc(titulo || 'SISTEMA PPCPM')}</h3><div class="pr-corpo">${corpo}</div><div class="bts">${botoes.map((b, i) => `<button class="b pad" data-i="${i}">${esc(b)}${kb(b, i)}</button>`).join('')}</div></div>`;
       document.body.appendChild(f);
       const fim = v => { f.remove(); document.removeEventListener('keydown', tecla, true); res(v); };
       const tecla = e => { if (e.key === 'Escape') { e.preventDefault(); fim(-1); }
@@ -6754,7 +6781,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#5f6b7a;box-sh
 .pr-modal p{margin:0 0 10px;font-size:13.5px;line-height:1.55;white-space:pre-wrap;font-weight:500}
 .pr-modal details{margin:0 0 10px}.pr-modal summary{cursor:pointer;font-weight:700;font-size:12.5px;color:#374151}
 .pr-modal pre{white-space:pre-wrap;background:#f3f5f7;border:1px solid #d6dee7;border-radius:4px;padding:8px 10px;max-height:300px;overflow:auto;font:12px Consolas,monospace}
-.pr-modal .bts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}
+.pr-modal .bts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}/* V342: aviso no padrão do sistema */.pr-fundo .pr-modal{background:linear-gradient(#eef1f4,#dde2e8);border:1px solid #6b7280;border-top:4px solid #0b3d91;border-radius:6px;padding:0!important;box-shadow:0 14px 34px rgba(0,0,0,.3);color:#000}.pr-fundo .pr-modal.erro{border-top-color:#b42318}.pr-fundo .pr-modal h3{margin:0;padding:11px 16px;gap:10px;background:linear-gradient(#f3f5f7,#d9dee5);border-bottom:1px solid #aab2bd;font-size:16.5px;color:#000}.pr-fundo .pr-modal h3 .pr-ic{flex:none;width:26px;height:26px;border-radius:50%;background:#0b3d91;display:inline-flex;align-items:center;justify-content:center}.pr-fundo .pr-modal.erro h3 .pr-ic{background:#b42318}.pr-fundo .pr-modal h3 .pr-ic svg{width:15px;height:15px}.pr-fundo .pr-modal h3 .pr-ic svg *{stroke:#fff}.pr-fundo .pr-modal h3 .pr-ic svg circle[fill]:not([fill=none]){fill:transparent}.pr-fundo .pr-modal .pr-corpo{padding:14px 16px}.pr-fundo .pr-modal .bts{margin:0!important;padding:11px 14px;background:linear-gradient(#e3e7ec,#d5dae1);border-top:1px solid #aab2bd}
 .pr-modal input[type=text],.pr-modal select{width:100%}
 @media(max-width:1000px){.grid2,.grid3,.split{grid-template-columns:1fr}}
 .lista li.mk{background:#fff;border:1px solid #d6dee7}
@@ -7213,7 +7240,7 @@ window.PR_ABA = 'f4';
       const ok = t => /^(usar|ok|salvar|gerar|sim|confirmar)/i.test(t);
       /* V288: botões no padrão do sistema (cinza degradê, texto preto, tecla ao lado: Enter / Esc) */
       const kb = (b, i) => i === padrao ? '<span class="kb">Enter</span>' : (/^(cancelar|n[ãa]o|fechar|voltar)/i.test(b) ? '<span class="kb">Esc</span>' : '');
-      f.innerHTML = `<div class="pr-modal${tipo === 'erro' ? ' erro' : ''}"><h3>${ic}${esc(titulo || 'SISTEMA PPCPM')}</h3>${corpo}<div class="bts">${botoes.map((b, i) => `<button class="b pad" data-i="${i}">${esc(b)}${kb(b, i)}</button>`).join('')}</div></div>`;
+      f.innerHTML = `<div class="pr-modal${tipo === 'erro' ? ' erro' : ''}"><h3><span class="pr-ic">${ic}</span>${esc(titulo || 'SISTEMA PPCPM')}</h3><div class="pr-corpo">${corpo}</div><div class="bts">${botoes.map((b, i) => `<button class="b pad" data-i="${i}">${esc(b)}${kb(b, i)}</button>`).join('')}</div></div>`;
       document.body.appendChild(f);
       const fim = v => { f.remove(); document.removeEventListener('keydown', tecla, true); res(v); };
       const tecla = e => { if (e.key === 'Escape') { e.preventDefault(); fim(-1); }
@@ -7418,7 +7445,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#5f6b7a;box-sh
 .pr-modal p{margin:0 0 10px;font-size:13.5px;line-height:1.55;white-space:pre-wrap;font-weight:500}
 .pr-modal details{margin:0 0 10px}.pr-modal summary{cursor:pointer;font-weight:700;font-size:12.5px;color:#374151}
 .pr-modal pre{white-space:pre-wrap;background:#f3f5f7;border:1px solid #d6dee7;border-radius:4px;padding:8px 10px;max-height:300px;overflow:auto;font:12px Consolas,monospace}
-.pr-modal .bts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}
+.pr-modal .bts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}/* V342: aviso no padrão do sistema */.pr-fundo .pr-modal{background:linear-gradient(#eef1f4,#dde2e8);border:1px solid #6b7280;border-top:4px solid #0b3d91;border-radius:6px;padding:0!important;box-shadow:0 14px 34px rgba(0,0,0,.3);color:#000}.pr-fundo .pr-modal.erro{border-top-color:#b42318}.pr-fundo .pr-modal h3{margin:0;padding:11px 16px;gap:10px;background:linear-gradient(#f3f5f7,#d9dee5);border-bottom:1px solid #aab2bd;font-size:16.5px;color:#000}.pr-fundo .pr-modal h3 .pr-ic{flex:none;width:26px;height:26px;border-radius:50%;background:#0b3d91;display:inline-flex;align-items:center;justify-content:center}.pr-fundo .pr-modal.erro h3 .pr-ic{background:#b42318}.pr-fundo .pr-modal h3 .pr-ic svg{width:15px;height:15px}.pr-fundo .pr-modal h3 .pr-ic svg *{stroke:#fff}.pr-fundo .pr-modal h3 .pr-ic svg circle[fill]:not([fill=none]){fill:transparent}.pr-fundo .pr-modal .pr-corpo{padding:14px 16px}.pr-fundo .pr-modal .bts{margin:0!important;padding:11px 14px;background:linear-gradient(#e3e7ec,#d5dae1);border-top:1px solid #aab2bd}
 .pr-modal input[type=text],.pr-modal select{width:100%}
 @media(max-width:1000px){.grid2,.grid3,.split{grid-template-columns:1fr}}
 .lista li.mk{background:#fff;border:1px solid #d6dee7}
@@ -7874,7 +7901,7 @@ window.PR_ABA = 'csc';
       const ok = t => /^(usar|ok|salvar|gerar|sim|confirmar)/i.test(t);
       /* V288: botões no padrão do sistema (cinza degradê, texto preto, tecla ao lado: Enter / Esc) */
       const kb = (b, i) => i === padrao ? '<span class="kb">Enter</span>' : (/^(cancelar|n[ãa]o|fechar|voltar)/i.test(b) ? '<span class="kb">Esc</span>' : '');
-      f.innerHTML = `<div class="pr-modal${tipo === 'erro' ? ' erro' : ''}"><h3>${ic}${esc(titulo || 'SISTEMA PPCPM')}</h3>${corpo}<div class="bts">${botoes.map((b, i) => `<button class="b pad" data-i="${i}">${esc(b)}${kb(b, i)}</button>`).join('')}</div></div>`;
+      f.innerHTML = `<div class="pr-modal${tipo === 'erro' ? ' erro' : ''}"><h3><span class="pr-ic">${ic}</span>${esc(titulo || 'SISTEMA PPCPM')}</h3><div class="pr-corpo">${corpo}</div><div class="bts">${botoes.map((b, i) => `<button class="b pad" data-i="${i}">${esc(b)}${kb(b, i)}</button>`).join('')}</div></div>`;
       document.body.appendChild(f);
       const fim = v => { f.remove(); document.removeEventListener('keydown', tecla, true); res(v); };
       const tecla = e => { if (e.key === 'Escape') { e.preventDefault(); fim(-1); }
@@ -20678,7 +20705,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#5f6b7a;box-sh
 .pr-modal p{margin:0 0 10px;font-size:13.5px;line-height:1.55;white-space:pre-wrap;font-weight:500}
 .pr-modal details{margin:0 0 10px}.pr-modal summary{cursor:pointer;font-weight:700;font-size:12.5px;color:#374151}
 .pr-modal pre{white-space:pre-wrap;background:#f3f5f7;border:1px solid #d6dee7;border-radius:4px;padding:8px 10px;max-height:300px;overflow:auto;font:12px Consolas,monospace}
-.pr-modal .bts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}
+.pr-modal .bts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}/* V342: aviso no padrão do sistema */.pr-fundo .pr-modal{background:linear-gradient(#eef1f4,#dde2e8);border:1px solid #6b7280;border-top:4px solid #0b3d91;border-radius:6px;padding:0!important;box-shadow:0 14px 34px rgba(0,0,0,.3);color:#000}.pr-fundo .pr-modal.erro{border-top-color:#b42318}.pr-fundo .pr-modal h3{margin:0;padding:11px 16px;gap:10px;background:linear-gradient(#f3f5f7,#d9dee5);border-bottom:1px solid #aab2bd;font-size:16.5px;color:#000}.pr-fundo .pr-modal h3 .pr-ic{flex:none;width:26px;height:26px;border-radius:50%;background:#0b3d91;display:inline-flex;align-items:center;justify-content:center}.pr-fundo .pr-modal.erro h3 .pr-ic{background:#b42318}.pr-fundo .pr-modal h3 .pr-ic svg{width:15px;height:15px}.pr-fundo .pr-modal h3 .pr-ic svg *{stroke:#fff}.pr-fundo .pr-modal h3 .pr-ic svg circle[fill]:not([fill=none]){fill:transparent}.pr-fundo .pr-modal .pr-corpo{padding:14px 16px}.pr-fundo .pr-modal .bts{margin:0!important;padding:11px 14px;background:linear-gradient(#e3e7ec,#d5dae1);border-top:1px solid #aab2bd}
 .pr-modal input[type=text],.pr-modal select{width:100%}
 @media(max-width:1000px){.grid2,.grid3,.split{grid-template-columns:1fr}}
 .lista li.mk{background:#fff;border:1px solid #d6dee7}
@@ -21360,7 +21387,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#5f6b7a;box-sh
 .pr-modal p{margin:0 0 10px;font-size:13.5px;line-height:1.55;white-space:pre-wrap;font-weight:500}
 .pr-modal details{margin:0 0 10px}.pr-modal summary{cursor:pointer;font-weight:700;font-size:12.5px;color:#374151}
 .pr-modal pre{white-space:pre-wrap;background:#f3f5f7;border:1px solid #d6dee7;border-radius:4px;padding:8px 10px;max-height:300px;overflow:auto;font:12px Consolas,monospace}
-.pr-modal .bts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}
+.pr-modal .bts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}/* V342: aviso no padrão do sistema */.pr-fundo .pr-modal{background:linear-gradient(#eef1f4,#dde2e8);border:1px solid #6b7280;border-top:4px solid #0b3d91;border-radius:6px;padding:0!important;box-shadow:0 14px 34px rgba(0,0,0,.3);color:#000}.pr-fundo .pr-modal.erro{border-top-color:#b42318}.pr-fundo .pr-modal h3{margin:0;padding:11px 16px;gap:10px;background:linear-gradient(#f3f5f7,#d9dee5);border-bottom:1px solid #aab2bd;font-size:16.5px;color:#000}.pr-fundo .pr-modal h3 .pr-ic{flex:none;width:26px;height:26px;border-radius:50%;background:#0b3d91;display:inline-flex;align-items:center;justify-content:center}.pr-fundo .pr-modal.erro h3 .pr-ic{background:#b42318}.pr-fundo .pr-modal h3 .pr-ic svg{width:15px;height:15px}.pr-fundo .pr-modal h3 .pr-ic svg *{stroke:#fff}.pr-fundo .pr-modal h3 .pr-ic svg circle[fill]:not([fill=none]){fill:transparent}.pr-fundo .pr-modal .pr-corpo{padding:14px 16px}.pr-fundo .pr-modal .bts{margin:0!important;padding:11px 14px;background:linear-gradient(#e3e7ec,#d5dae1);border-top:1px solid #aab2bd}
 .pr-modal input[type=text],.pr-modal select{width:100%}
 @media(max-width:1000px){.grid2,.grid3,.split{grid-template-columns:1fr}}
 .lista li.mk{background:#fff;border:1px solid #d6dee7}
@@ -21843,7 +21870,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#5f6b7a;box-sh
 .pr-modal p{margin:0 0 10px;font-size:13.5px;line-height:1.55;white-space:pre-wrap;font-weight:500}
 .pr-modal details{margin:0 0 10px}.pr-modal summary{cursor:pointer;font-weight:700;font-size:12.5px;color:#374151}
 .pr-modal pre{white-space:pre-wrap;background:#f3f5f7;border:1px solid #d6dee7;border-radius:4px;padding:8px 10px;max-height:300px;overflow:auto;font:12px Consolas,monospace}
-.pr-modal .bts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}
+.pr-modal .bts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}/* V342: aviso no padrão do sistema */.pr-fundo .pr-modal{background:linear-gradient(#eef1f4,#dde2e8);border:1px solid #6b7280;border-top:4px solid #0b3d91;border-radius:6px;padding:0!important;box-shadow:0 14px 34px rgba(0,0,0,.3);color:#000}.pr-fundo .pr-modal.erro{border-top-color:#b42318}.pr-fundo .pr-modal h3{margin:0;padding:11px 16px;gap:10px;background:linear-gradient(#f3f5f7,#d9dee5);border-bottom:1px solid #aab2bd;font-size:16.5px;color:#000}.pr-fundo .pr-modal h3 .pr-ic{flex:none;width:26px;height:26px;border-radius:50%;background:#0b3d91;display:inline-flex;align-items:center;justify-content:center}.pr-fundo .pr-modal.erro h3 .pr-ic{background:#b42318}.pr-fundo .pr-modal h3 .pr-ic svg{width:15px;height:15px}.pr-fundo .pr-modal h3 .pr-ic svg *{stroke:#fff}.pr-fundo .pr-modal h3 .pr-ic svg circle[fill]:not([fill=none]){fill:transparent}.pr-fundo .pr-modal .pr-corpo{padding:14px 16px}.pr-fundo .pr-modal .bts{margin:0!important;padding:11px 14px;background:linear-gradient(#e3e7ec,#d5dae1);border-top:1px solid #aab2bd}
 .pr-modal input[type=text],.pr-modal select{width:100%}
 @media(max-width:1000px){.grid2,.grid3,.split{grid-template-columns:1fr}}
 .lista li.mk{background:#fff;border:1px solid #d6dee7}
@@ -22722,7 +22749,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#5f6b7a;box-sh
 .pr-modal p{margin:0 0 10px;font-size:13.5px;line-height:1.55;white-space:pre-wrap;font-weight:500}
 .pr-modal details{margin:0 0 10px}.pr-modal summary{cursor:pointer;font-weight:700;font-size:12.5px;color:#374151}
 .pr-modal pre{white-space:pre-wrap;background:#f3f5f7;border:1px solid #d6dee7;border-radius:4px;padding:8px 10px;max-height:300px;overflow:auto;font:12px Consolas,monospace}
-.pr-modal .bts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}
+.pr-modal .bts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}/* V342: aviso no padrão do sistema */.pr-fundo .pr-modal{background:linear-gradient(#eef1f4,#dde2e8);border:1px solid #6b7280;border-top:4px solid #0b3d91;border-radius:6px;padding:0!important;box-shadow:0 14px 34px rgba(0,0,0,.3);color:#000}.pr-fundo .pr-modal.erro{border-top-color:#b42318}.pr-fundo .pr-modal h3{margin:0;padding:11px 16px;gap:10px;background:linear-gradient(#f3f5f7,#d9dee5);border-bottom:1px solid #aab2bd;font-size:16.5px;color:#000}.pr-fundo .pr-modal h3 .pr-ic{flex:none;width:26px;height:26px;border-radius:50%;background:#0b3d91;display:inline-flex;align-items:center;justify-content:center}.pr-fundo .pr-modal.erro h3 .pr-ic{background:#b42318}.pr-fundo .pr-modal h3 .pr-ic svg{width:15px;height:15px}.pr-fundo .pr-modal h3 .pr-ic svg *{stroke:#fff}.pr-fundo .pr-modal h3 .pr-ic svg circle[fill]:not([fill=none]){fill:transparent}.pr-fundo .pr-modal .pr-corpo{padding:14px 16px}.pr-fundo .pr-modal .bts{margin:0!important;padding:11px 14px;background:linear-gradient(#e3e7ec,#d5dae1);border-top:1px solid #aab2bd}
 .pr-modal input[type=text],.pr-modal select{width:100%}
 @media(max-width:1000px){.grid2,.grid3,.split{grid-template-columns:1fr}}
 .lista li.mk{background:#fff;border:1px solid #d6dee7}
@@ -23191,7 +23218,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#5f6b7a;box-sh
 .pr-modal p{margin:0 0 10px;font-size:13.5px;line-height:1.55;white-space:pre-wrap;font-weight:500}
 .pr-modal details{margin:0 0 10px}.pr-modal summary{cursor:pointer;font-weight:700;font-size:12.5px;color:#374151}
 .pr-modal pre{white-space:pre-wrap;background:#f3f5f7;border:1px solid #d6dee7;border-radius:4px;padding:8px 10px;max-height:300px;overflow:auto;font:12px Consolas,monospace}
-.pr-modal .bts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}
+.pr-modal .bts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}/* V342: aviso no padrão do sistema */.pr-fundo .pr-modal{background:linear-gradient(#eef1f4,#dde2e8);border:1px solid #6b7280;border-top:4px solid #0b3d91;border-radius:6px;padding:0!important;box-shadow:0 14px 34px rgba(0,0,0,.3);color:#000}.pr-fundo .pr-modal.erro{border-top-color:#b42318}.pr-fundo .pr-modal h3{margin:0;padding:11px 16px;gap:10px;background:linear-gradient(#f3f5f7,#d9dee5);border-bottom:1px solid #aab2bd;font-size:16.5px;color:#000}.pr-fundo .pr-modal h3 .pr-ic{flex:none;width:26px;height:26px;border-radius:50%;background:#0b3d91;display:inline-flex;align-items:center;justify-content:center}.pr-fundo .pr-modal.erro h3 .pr-ic{background:#b42318}.pr-fundo .pr-modal h3 .pr-ic svg{width:15px;height:15px}.pr-fundo .pr-modal h3 .pr-ic svg *{stroke:#fff}.pr-fundo .pr-modal h3 .pr-ic svg circle[fill]:not([fill=none]){fill:transparent}.pr-fundo .pr-modal .pr-corpo{padding:14px 16px}.pr-fundo .pr-modal .bts{margin:0!important;padding:11px 14px;background:linear-gradient(#e3e7ec,#d5dae1);border-top:1px solid #aab2bd}
 .pr-modal input[type=text],.pr-modal select{width:100%}
 @media(max-width:1000px){.grid2,.grid3,.split{grid-template-columns:1fr}}
 .lista li.mk{background:#fff;border:1px solid #d6dee7}
@@ -23976,7 +24003,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#5f6b7a;box-sh
 .pr-modal p{margin:0 0 10px;font-size:13.5px;line-height:1.55;white-space:pre-wrap;font-weight:500}
 .pr-modal details{margin:0 0 10px}.pr-modal summary{cursor:pointer;font-weight:700;font-size:12.5px;color:#374151}
 .pr-modal pre{white-space:pre-wrap;background:#f3f5f7;border:1px solid #d6dee7;border-radius:4px;padding:8px 10px;max-height:300px;overflow:auto;font:12px Consolas,monospace}
-.pr-modal .bts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}
+.pr-modal .bts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}/* V342: aviso no padrão do sistema */.pr-fundo .pr-modal{background:linear-gradient(#eef1f4,#dde2e8);border:1px solid #6b7280;border-top:4px solid #0b3d91;border-radius:6px;padding:0!important;box-shadow:0 14px 34px rgba(0,0,0,.3);color:#000}.pr-fundo .pr-modal.erro{border-top-color:#b42318}.pr-fundo .pr-modal h3{margin:0;padding:11px 16px;gap:10px;background:linear-gradient(#f3f5f7,#d9dee5);border-bottom:1px solid #aab2bd;font-size:16.5px;color:#000}.pr-fundo .pr-modal h3 .pr-ic{flex:none;width:26px;height:26px;border-radius:50%;background:#0b3d91;display:inline-flex;align-items:center;justify-content:center}.pr-fundo .pr-modal.erro h3 .pr-ic{background:#b42318}.pr-fundo .pr-modal h3 .pr-ic svg{width:15px;height:15px}.pr-fundo .pr-modal h3 .pr-ic svg *{stroke:#fff}.pr-fundo .pr-modal h3 .pr-ic svg circle[fill]:not([fill=none]){fill:transparent}.pr-fundo .pr-modal .pr-corpo{padding:14px 16px}.pr-fundo .pr-modal .bts{margin:0!important;padding:11px 14px;background:linear-gradient(#e3e7ec,#d5dae1);border-top:1px solid #aab2bd}
 .pr-modal input[type=text],.pr-modal select{width:100%}
 @media(max-width:1000px){.grid2,.grid3,.split{grid-template-columns:1fr}}
 .lista li.mk{background:#fff;border:1px solid #d6dee7}
@@ -24602,7 +24629,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#5f6b7a;box-sh
 .pr-modal p{margin:0 0 10px;font-size:13.5px;line-height:1.55;white-space:pre-wrap;font-weight:500}
 .pr-modal details{margin:0 0 10px}.pr-modal summary{cursor:pointer;font-weight:700;font-size:12.5px;color:#374151}
 .pr-modal pre{white-space:pre-wrap;background:#f3f5f7;border:1px solid #d6dee7;border-radius:4px;padding:8px 10px;max-height:300px;overflow:auto;font:12px Consolas,monospace}
-.pr-modal .bts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}
+.pr-modal .bts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}/* V342: aviso no padrão do sistema */.pr-fundo .pr-modal{background:linear-gradient(#eef1f4,#dde2e8);border:1px solid #6b7280;border-top:4px solid #0b3d91;border-radius:6px;padding:0!important;box-shadow:0 14px 34px rgba(0,0,0,.3);color:#000}.pr-fundo .pr-modal.erro{border-top-color:#b42318}.pr-fundo .pr-modal h3{margin:0;padding:11px 16px;gap:10px;background:linear-gradient(#f3f5f7,#d9dee5);border-bottom:1px solid #aab2bd;font-size:16.5px;color:#000}.pr-fundo .pr-modal h3 .pr-ic{flex:none;width:26px;height:26px;border-radius:50%;background:#0b3d91;display:inline-flex;align-items:center;justify-content:center}.pr-fundo .pr-modal.erro h3 .pr-ic{background:#b42318}.pr-fundo .pr-modal h3 .pr-ic svg{width:15px;height:15px}.pr-fundo .pr-modal h3 .pr-ic svg *{stroke:#fff}.pr-fundo .pr-modal h3 .pr-ic svg circle[fill]:not([fill=none]){fill:transparent}.pr-fundo .pr-modal .pr-corpo{padding:14px 16px}.pr-fundo .pr-modal .bts{margin:0!important;padding:11px 14px;background:linear-gradient(#e3e7ec,#d5dae1);border-top:1px solid #aab2bd}
 .pr-modal input[type=text],.pr-modal select{width:100%}
 @media(max-width:1000px){.grid2,.grid3,.split{grid-template-columns:1fr}}
 .lista li.mk{background:#fff;border:1px solid #d6dee7}
@@ -25789,7 +25816,7 @@ function pop(on){const p=$('#gp'),b=$('#gb'),v=on===undefined?p.classList.contai
 
 const $=(s,e=document)=>e.querySelector(s),KEY='projeart_pcp_ops_v1',PROC=['Corte','Dobra','Solda','Pintura','Montagem'],CAP={Corte:6000,Dobra:5000,Solda:4500,Pintura:4000,Montagem:3500},STS=['Em aberto','Em produção','Concluída'];
 const COL={'Em produção':'#2b8cff','Concluída':'#22c55e','Atrasada':'#ef4444','Em aberto':'#8fa6cf','Em risco':'#f5b301'};
-const VERSAO='Versão 341';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
+const VERSAO='Versão 342';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addD=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)},today=()=>iso(new Date());
 const fd=s=>s.split('-').reverse().slice(0,2).join('/'),sum=(a,k)=>a.reduce((s,o)=>s+(+o[k]||0),0),nf=n=>Math.round(n).toLocaleString(LOC[LANG],{useGrouping:'always'});

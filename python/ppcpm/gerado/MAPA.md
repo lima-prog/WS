@@ -1,4 +1,4 @@
-# Mapa do sistema — Versão 341
+# Mapa do sistema — Versão 342
 
 Gerado por `gerar_python.py` a partir do `index.html`. Não edite à mão: rode o gerador de novo.
 
@@ -7,26 +7,26 @@ Gerado por `gerar_python.py` a partir do `index.html`. Não edite à mão: rode 
 | `css/sistema.css` | 166 KB |
 | `js/supabase.js` | 213 KB |
 | `modulos/pg1.html` | 154 KB |
-| `modulos/pg2.html` | 66 KB |
+| `modulos/pg2.html` | 67 KB |
 | `modulos/pg3.html` | 37 KB |
-| `modulos/pg4.html` | 52 KB |
-| `modulos/pg5.html` | 53 KB |
-| `modulos/pg6.html` | 50 KB |
-| `modulos/pg7.html` | 49 KB |
-| `modulos/pg23.html` | 48 KB |
+| `modulos/pg4.html` | 56 KB |
+| `modulos/pg5.html` | 54 KB |
+| `modulos/pg6.html` | 51 KB |
+| `modulos/pg7.html` | 50 KB |
+| `modulos/pg23.html` | 49 KB |
 | `modulos/pg10.html` | 302 KB |
 | `modulos/pg15.html` | 318 KB |
 | `modulos/pg11.html` | 115 KB |
 | `modulos/pg12.html` | 1.143 KB |
 | `modulos/pg13.html` | 175 KB |
 | `modulos/pg14.html` | 165 KB |
-| `modulos/pg16.html` | 54 KB |
-| `modulos/pg17.html` | 37 KB |
-| `modulos/pg18.html` | 76 KB |
-| `modulos/pg19.html` | 38 KB |
-| `modulos/pg20.html` | 67 KB |
-| `modulos/pg21.html` | 51 KB |
-| `modulos/pg22.html` | 84 KB |
+| `modulos/pg16.html` | 55 KB |
+| `modulos/pg17.html` | 38 KB |
+| `modulos/pg18.html` | 77 KB |
+| `modulos/pg19.html` | 39 KB |
+| `modulos/pg20.html` | 68 KB |
+| `modulos/pg21.html` | 52 KB |
+| `modulos/pg22.html` | 85 KB |
 | `js/sistema.js` | 262 KB |
 | `molde.html` | 81 KB |
 | `config.json` | 4 KB |

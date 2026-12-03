@@ -101,7 +101,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#5f6b7a;box-sh
 .pr-modal p{margin:0 0 10px;font-size:13.5px;line-height:1.55;white-space:pre-wrap;font-weight:500}
 .pr-modal details{margin:0 0 10px}.pr-modal summary{cursor:pointer;font-weight:700;font-size:12.5px;color:#374151}
 .pr-modal pre{white-space:pre-wrap;background:#f3f5f7;border:1px solid #d6dee7;border-radius:4px;padding:8px 10px;max-height:300px;overflow:auto;font:12px Consolas,monospace}
-.pr-modal .bts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}
+.pr-modal .bts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}/* V342: aviso no padrão do sistema */.pr-fundo .pr-modal{background:linear-gradient(#eef1f4,#dde2e8);border:1px solid #6b7280;border-top:4px solid #0b3d91;border-radius:6px;padding:0!important;box-shadow:0 14px 34px rgba(0,0,0,.3);color:#000}.pr-fundo .pr-modal.erro{border-top-color:#b42318}.pr-fundo .pr-modal h3{margin:0;padding:11px 16px;gap:10px;background:linear-gradient(#f3f5f7,#d9dee5);border-bottom:1px solid #aab2bd;font-size:16.5px;color:#000}.pr-fundo .pr-modal h3 .pr-ic{flex:none;width:26px;height:26px;border-radius:50%;background:#0b3d91;display:inline-flex;align-items:center;justify-content:center}.pr-fundo .pr-modal.erro h3 .pr-ic{background:#b42318}.pr-fundo .pr-modal h3 .pr-ic svg{width:15px;height:15px}.pr-fundo .pr-modal h3 .pr-ic svg *{stroke:#fff}.pr-fundo .pr-modal h3 .pr-ic svg circle[fill]:not([fill=none]){fill:transparent}.pr-fundo .pr-modal .pr-corpo{padding:14px 16px}.pr-fundo .pr-modal .bts{margin:0!important;padding:11px 14px;background:linear-gradient(#e3e7ec,#d5dae1);border-top:1px solid #aab2bd}
 .pr-modal input[type=text],.pr-modal select{width:100%}
 @media(max-width:1000px){.grid2,.grid3,.split{grid-template-columns:1fr}}
 .lista li.mk{background:#fff;border:1px solid #d6dee7}
@@ -592,7 +592,7 @@ window.PR_ABA = 'impm';
       const ok = t => /^(usar|ok|salvar|gerar|sim|confirmar)/i.test(t);
       /* V288: botões no padrão do sistema (cinza degradê, texto preto, tecla ao lado: Enter / Esc) */
       const kb = (b, i) => i === padrao ? '<span class="kb">Enter</span>' : (/^(cancelar|n[ãa]o|fechar|voltar)/i.test(b) ? '<span class="kb">Esc</span>' : '');
-      f.innerHTML = `<div class="pr-modal${tipo === 'erro' ? ' erro' : ''}"><h3>${ic}${esc(titulo || 'SISTEMA PPCPM')}</h3>${corpo}<div class="bts">${botoes.map((b, i) => `<button class="b pad" data-i="${i}">${esc(b)}${kb(b, i)}</button>`).join('')}</div></div>`;
+      f.innerHTML = `<div class="pr-modal${tipo === 'erro' ? ' erro' : ''}"><h3><span class="pr-ic">${ic}</span>${esc(titulo || 'SISTEMA PPCPM')}</h3><div class="pr-corpo">${corpo}</div><div class="bts">${botoes.map((b, i) => `<button class="b pad" data-i="${i}">${esc(b)}${kb(b, i)}</button>`).join('')}</div></div>`;
       document.body.appendChild(f);
       const fim = v => { f.remove(); document.removeEventListener('keydown', tecla, true); res(v); };
       const tecla = e => { if (e.key === 'Escape') { e.preventDefault(); fim(-1); }
