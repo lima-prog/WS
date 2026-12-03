@@ -32,6 +32,7 @@ LIBS = {
     "PyQt5":      ("PyQt5", "PyQt5>=5.15", "Janelas dos apps da Preparação fábrica (Visualizador, Espelhar, Corte Inteligente, Renomear, Conversor CAM, Auditoria)"),
     "pyqtgraph":  ("pyqtgraph", "pyqtgraph>=0.13", "Desenho rápido do DXF no Visualizador DXF (zoom e enquadrar)"),
     "playwright": ("playwright", "playwright>=1.45", "Abrir o intranet já com a planilha de roteiro anexada (usa o Edge ou o Chrome do PC)"),
+    "Pillow":     ("PIL", "Pillow>=10.0", "Colocar a logo da Projeart nas abas do relatório do Roteirizador (sem ela a logo sai só como a letra P)"),
     "requests":   ("requests", "requests>=2.32", "Enviar arquivos para a Intranet PCP"),
     "waitress":   ("waitress", "waitress>=3.0", "Servidor mais forte quando muitos usuários acessam pela rede"),
     "py7zr":      ("py7zr", "py7zr>=0.22", "Abrir arquivos compactados .7z como pasta"),
@@ -54,7 +55,7 @@ SECOES = [
     ("pg7", "Produção › Impressão - FLUXO 04", PRODUCAO, []),
     ("pg23", "Produção › Impressão - Centro de Serviço", PRODUCAO, []),
     ("pg1", "Processo de validação › Análise da DBF X Focco - ERP", PLANILHAS + ["lxml"] + PDF, []),
-    ("pg13", "Gerenciador de Roteiros › Gerar relatórios das ordens", ["pandas", "openpyxl", "XlsxWriter", "xlrd", "lxml", "ezdxf"], []),
+    ("pg13", "Gerenciador de Roteiros › Gerar relatórios das ordens", ["pandas", "openpyxl", "XlsxWriter", "xlrd", "lxml", "ezdxf"], ["Pillow"]),
     ("pg14", "Área de impressão › Engenharia (desenhos PDF)", ["pypdf", "pywin32"], ["py7zr", "rarfile"]),
     ("pg10", "Gerenciador de Roteiros › Alteração de Roteiros", ["pandas", "openpyxl", "XlsxWriter", "xlrd"], []),
     ("pg15", "Gerenciador de Roteiros › Gerenciamento de roteiro - ERP", ["openpyxl"], ["playwright"]),
@@ -66,7 +67,7 @@ SECOES = [
     ("pg19", "Preparação fábrica › Renomear DXF", ["PyQt5"], []),
     ("pg20", "Preparação fábrica › Conversor CAM → DXF", ["PyQt5", "ezdxf"], []),
     ("pg21", "Preparação fábrica › Criar Pasta / Auditoria", ["PyQt5", "openpyxl"], []),
-    ("pg22", "Preparação fábrica › Roteirizador DXF", ["ezdxf", "numpy", "openpyxl", "pandas", "xlrd"], []),
+    ("pg22", "Preparação fábrica › Roteirizador DXF", ["ezdxf", "numpy", "openpyxl", "pandas", "xlrd"], ["Pillow"]),
 ]
 
 

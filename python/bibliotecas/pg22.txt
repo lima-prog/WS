@@ -6,3 +6,4 @@ numpy>=1.26                                # Contas rápidas com as tabelas dos 
 openpyxl>=3.1                              # Ler e gravar Excel .xlsx (mantém abas e formatação)
 pandas>=2.2                                # Tabelas: ler, cruzar, somar e filtrar planilhas e DBF com rapidez
 xlrd>=2.0                                  # Ler Excel antigo .xls
+Pillow>=10.0                               # Colocar a logo da Projeart nas abas do relatório do Roteirizador (sem ela a logo sai só como a letra P)

@@ -19,7 +19,7 @@ que vão sendo passados para Python. Instale uma vez em cada PC com `INSTALAR_BI
 | Produção › Impressão - FLUXO 04 | `pg7.txt` | pandas, openpyxl, xlrd, pyxlsb, dbfread, numpy, pymupdf, pypdf |
 | Produção › Impressão - Centro de Serviço | `pg23.txt` | pandas, openpyxl, xlrd, pyxlsb, dbfread, numpy, pymupdf, pypdf |
 | Processo de validação › Análise da DBF X Focco - ERP | `pg1.txt` | pandas, openpyxl, XlsxWriter, xlrd, pyxlsb, dbfread, lxml, pypdf, pdfplumber |
-| Gerenciador de Roteiros › Gerar relatórios das ordens | `pg13.txt` | pandas, openpyxl, XlsxWriter, xlrd, lxml, ezdxf |
+| Gerenciador de Roteiros › Gerar relatórios das ordens | `pg13.txt` | pandas, openpyxl, XlsxWriter, xlrd, lxml, ezdxf (opcional: Pillow) |
 | Área de impressão › Engenharia (desenhos PDF) | `pg14.txt` | pypdf, pywin32 (opcional: py7zr, rarfile) |
 | Gerenciador de Roteiros › Alteração de Roteiros | `pg10.txt` | pandas, openpyxl, XlsxWriter, xlrd |
 | Gerenciador de Roteiros › Gerenciamento de roteiro - ERP | `pg15.txt` | openpyxl (opcional: playwright) |
@@ -31,7 +31,7 @@ que vão sendo passados para Python. Instale uma vez em cada PC com `INSTALAR_BI
 | Preparação fábrica › Renomear DXF | `pg19.txt` | PyQt5 |
 | Preparação fábrica › Conversor CAM → DXF | `pg20.txt` | PyQt5, ezdxf |
 | Preparação fábrica › Criar Pasta / Auditoria | `pg21.txt` | PyQt5, openpyxl |
-| Preparação fábrica › Roteirizador DXF | `pg22.txt` | ezdxf, numpy, openpyxl, pandas, xlrd |
+| Preparação fábrica › Roteirizador DXF | `pg22.txt` | ezdxf, numpy, openpyxl, pandas, xlrd (opcional: Pillow) |
 
 ## O que cada biblioteca faz
 
@@ -53,6 +53,7 @@ que vão sendo passados para Python. Instale uma vez em cada PC com `INSTALAR_BI
 | `lxml` | Ler o export do FOCCO que vem como .xls em HTML |
 | `pdfplumber` | Ler texto e tabelas de dentro do PDF (conferência do PDF gerado) |
 | `ezdxf` | Ler os arquivos DXF roteirizados (peças, medidas) direto no Python |
+| `Pillow` | Colocar a logo da Projeart nas abas do relatório do Roteirizador (sem ela a logo sai só como a letra P) |
 | `playwright` | Abrir o intranet já com a planilha de roteiro anexada (usa o Edge ou o Chrome do PC) |
 | `requests` | Enviar arquivos para a Intranet PCP |
 | `reportlab` | Gerar PDF (etiquetas centralizadas, relatórios) |

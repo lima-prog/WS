@@ -96,6 +96,13 @@ def _num_esp_xl(ref):
 
 
 # ----------------------------------------------------------------------------------------------
+def _fluxo_por_tamanho(maior_lado):
+    """Sugestão de fluxo pelo maior lado (regra de tamanho): até 400 Fluxo 4 (PQ), até 3000 Fluxo 2 (3M), acima Fluxo 1 (6M)."""
+    if not maior_lado or maior_lado <= 0:
+        return ""
+    return "Fluxo 4" if maior_lado <= 400 else ("Fluxo 2" if maior_lado <= 3000 else "Fluxo 1")
+
+
 def _num(v):
     try:
         if v is None or v == "":
@@ -264,6 +271,7 @@ def _ordens_dxf(wb, par):
     g = lambda n: get_column_letter(cab[n])  # noqa: E731
     cO, cI, cB, cS, cAD = g("LARGURA (mm)"), g("FLUXO"), g("NUM ORDEM"), g("POSIÇÃO"), g("SETOR")
     cA, cX = g("ALTURA (mm)"), g("DESCRIÇÃO DO ITEM")
+    cT = g("STATUS") if "STATUS" in cab else cI
 
     def listas(ws_n, col_ord):
         return {str(v) for (v,) in ws_n.iter_rows(min_col=col_ord, max_col=col_ord, values_only=True) if v not in (None, "")}
@@ -282,19 +290,26 @@ def _ordens_dxf(wb, par):
         est = _esticador_xl(f"{cS}{r}", f"{cX}{r}")
         orf = (f'IF(COUNTIF(Preparação!$E:$E,{cB}{r})+COUNTIF(\'Não Preparação\'!$D:$D,{cB}{r})'
                f'+COUNTIF(\'PS PREP\'!$D:$D,{cB}{r})+COUNTIF(\'ORDENS PARA DESCONSIDERAR\'!$C:$C,{cB}{r})=0,'
-               f'"⚠ FORA DE LISTA (setor "&{cAD}{r}&", fluxo "&{cI}{r}&"): não aparece em Preparação nem Não Preparação. ","")')
+               f'IF(OR({cI}{r}="-",{cI}{r}=""),"⚠ SEM ROTEIRO (setor "&{cAD}{r}&", status "&{cT}{r}&"): ordem sem fluxo/pasta, '
+               f'não aparece em nenhuma lista e NÃO será impressa. ","⚠ FORA DE LISTA (setor "&{cAD}{r}&", fluxo "&{cI}{r}&"): não aparece em Preparação nem Não Preparação. "),"")')
         es = (f'IF(AND({_c_ativa("R1")}="SIM",LEFT({cI}{r},18)="Perfiladeira U e C",{est},{mx}>0,{mx}<={_c_valor("R1")}),'
               f'"⚠ Esticador de "&{mx}&" mm (≤ "&{_c_valor("R1")}&") em "&{cI}{r}&": deveria ser Fluxo 2. ","")')
-        ws.cell(r, col, f'=IF(OR({cI}{r}="-",{cI}{r}=""),"",IF(COUNTIFS({_AVR}$C:$C,{cB}{r},{_AVR}$H:$H,"<>")>0,"",'
+        ws.cell(r, col, f'=IF(AND(OR({cI}{r}="-",{cI}{r}=""),{cAD}{r}<>"PREPARAÇÃO"),"",IF(COUNTIFS({_AVR}$C:$C,{cB}{r},{_AVR}$H:$H,"<>")>0,"",'
                         f'IF(TRIM(IF({_c_ativa("R5")}="SIM",{orf},"")&{es})="","","Aba Ordens x DXF, posição "&{cS}{r}&": "&'
                         f'IF({_c_ativa("R5")}="SIM",{orf},"")&{es})))')
         # estático
         fl = str(ws.cell(r, cab["FLUXO"]).value or "")
-        if fl in ("-", ""):
+        sem_fluxo = fl in ("-", "")
+        if sem_fluxo and str(ws.cell(r, cab["SETOR"]).value or "").strip().upper() != "PREPARAÇÃO":
             continue
         msg = []
         if par["R5"][0] and str(ws.cell(r, cab["NUM ORDEM"]).value) not in ids:
-            msg.append(f"FORA DE LISTA (setor {ws.cell(r, cab['SETOR']).value}, fluxo {fl}): não aparece em Preparação nem Não Preparação")
+            st = ws.cell(r, cab["STATUS"]).value if "STATUS" in cab else ""
+            if sem_fluxo:
+                msg.append(f"SEM ROTEIRO (setor {ws.cell(r, cab['SETOR']).value}, status {st}): ordem sem fluxo/pasta, "
+                           "não aparece em nenhuma lista e NÃO será impressa")
+            else:
+                msg.append(f"FORA DE LISTA (setor {ws.cell(r, cab['SETOR']).value}, fluxo {fl}): não aparece em Preparação nem Não Preparação")
         mxv = max(_num(ws.cell(r, cab["LARGURA (mm)"]).value), _num(ws.cell(r, cab["ALTURA (mm)"]).value))
         if (par["R1"][0] and fl.startswith("Perfiladeira U e C")
                 and _esticador_py(ws.cell(r, cab["POSIÇÃO"]).value, ws.cell(r, cab["DESCRIÇÃO DO ITEM"]).value)
@@ -304,7 +319,8 @@ def _ordens_dxf(wb, par):
             achados.append(("Ordens x DXF", "; ".join(msg), str(ws.cell(r, cab["OF-TRECHO"]).value),
                             str(ws.cell(r, cab["POSIÇÃO"]).value), str(ws.cell(r, cab["NUM ORDEM"]).value), fl,
                             str(ws.cell(r, cab["PLANEJADOR"]).value or ""),
-                            "Fluxo 2" if any("Esticador" in m for m in msg) else "", r))
+                            ("Fluxo 2" if any("Esticador" in m for m in msg) else
+                             (_fluxo_por_tamanho(mxv) if sem_fluxo else "")), r))
     ws.conditional_formatting.add(f"A2:{L}{ws.max_row}", FormulaRule(
         formula=[f'ISNUMBER(SEARCH("⚠",${L}2))'], fill=_VERMELHO, font=_FONTE_VERM))
     if ws.auto_filter.ref:
@@ -393,6 +409,17 @@ def _aba_avisos(wb, achados, ws_od, cab_od):
     ws.add_data_validation(dv)
     primeira = {}
     mapa0 = {str(ws_od.cell(r, cab_od["NUM ORDEM"]).value): r for r in range(2, ws_od.max_row + 1)}
+    base_info = {}
+    if "BASE DE DADOS" in wb.sheetnames:
+        wsb = wb["BASE DE DADOS"]
+        cb = {c.value: c.column for c in wsb[1] if c.value}
+        if "ORDEM" in cb:
+            for rb in range(2, wsb.max_row + 1):
+                o_ = str(wsb.cell(rb, cb["ORDEM"]).value)
+                base_info.setdefault(o_, {"dobra": str(wsb.cell(rb, cb["DOBRA"]).value or "").strip().upper() if "DOBRA" in cb else "",
+                                          "furo": str(wsb.cell(rb, cb["FURAÇÃO"]).value or "").strip().upper() if "FURAÇÃO" in cb else ""})
+    dv_sn = DataValidation(type="list", formula1='"SIM,NÃO"', allow_blank=False)
+    ws.add_data_validation(dv_sn)
     for k, a_ in enumerate(achados, _L0_AV):
         aba, msg, oft, pos, ordem, fl, plan = a_[:7]
         sug = a_[7] if len(a_) > 7 else ""
@@ -408,6 +435,11 @@ def _aba_avisos(wb, achados, ws_od, cab_od):
         if orow:
             vf = str(ws_od.cell(orow, cab_od["TEM FURO?"]).value or "").upper() if "TEM FURO?" in cab_od else ""
             vd = str(ws_od.cell(orow, cab_od["DOBRA"]).value or "").strip().upper() if "DOBRA" in cab_od else ""
+            bd = base_info.get(str(ordem), {})                       # sem DXF: a BASE DE DADOS (Focco) ainda diz se tem dobra/furação
+            if vd in ("", "-", "NÃO", "NAO") and bd.get("dobra", "").startswith("DOBRADEIRA"):
+                vd = bd["dobra"]
+            if not vf.startswith("S") and bd.get("furo", "") == "SIM":
+                vf = "SIM"
             dv_ = max(_num(ws_od.cell(orow, cab_od["LARGURA (mm)"]).value), _num(ws_od.cell(orow, cab_od["ALTURA (mm)"]).value))
             ws.cell(k, 11, "SIM" if vf.startswith("S") else "NÃO")
             ws.cell(k, 12, "NÃO" if vd in ("", "-", "NÃO", "NAO") else "SIM")
@@ -425,7 +457,8 @@ def _aba_avisos(wb, achados, ws_od, cab_od):
         for jj in range(10, 21):
             ws.cell(k, jj).border = _BORDA
             if jj > 10:
-                ws.cell(k, jj).fill = _CINZA
+                ws.cell(k, jj).fill = _AMARELO if jj in (11, 12) else _CINZA     # TEM FURO?/TEM DOBRA? editáveis (sem DXF não dá para medir)
+        dv_sn.add(f"K{k}:L{k}")
         primeira.setdefault(ordem, k)
     ult = _L0_AV + len(achados) - 1
     ws.conditional_formatting.add(f"A{_L0_AV}:G{ult}", FormulaRule(
@@ -525,7 +558,7 @@ def _ligar_prep_focco(wb, ligacoes):
         v = F[ref].value
         if isinstance(v, str):
             v = re.sub(rf"D7:D{fu}(?![0-9])", f"D7:D{novo}", v)
-            v = re.sub(rf"AUX_CONCATENAR!A{fu}(?![0-9])", f"AUX_CONCATENAR!A{novo}", v)
+            v = re.sub(rf"(AUX_CONCATENAR'?!A){fu}(?![0-9])", rf"\g<1>{novo}", v)
             F[ref] = v
 
 

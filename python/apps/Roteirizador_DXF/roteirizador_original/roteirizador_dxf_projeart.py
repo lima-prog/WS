@@ -6571,6 +6571,26 @@ _LOGO_PROJEART_PNG_B64 = (
 )
 
 
+def _xlsx_tem_logo(caminho, nome_aba):
+    """True se a aba já tem o desenho da logo (rIdLogoProjeart) e o arquivo da imagem está no zip."""
+    import zipfile
+    import xml.sax.saxutils as _sx
+    with zipfile.ZipFile(caminho) as z:
+        nomes = set(z.namelist())
+        wbxml = z.read("xl/workbook.xml").decode("utf-8")
+        m = re.search(r'<sheet\b[^>]*\bname="' + re.escape(_sx.escape(nome_aba, {'"': "&quot;"})) + r'"[^>]*>', wbxml)
+        if not m:
+            return False
+        rid = re.search(r'r:id="([^"]+)"', m.group(0)).group(1)
+        rels = z.read("xl/_rels/workbook.xml.rels").decode("utf-8")
+        alvo = re.search(r'<Relationship\b[^>]*\bId="' + re.escape(rid) + r'"[^>]*>', rels).group(0)
+        dest = re.search(r'Target="([^"]+)"', alvo).group(1)
+        cam = dest.lstrip("/") if dest.startswith("/") else "xl/" + dest
+        if cam not in nomes:
+            return False
+        return b"rIdLogoProjeart" in z.read(cam) and any(n.startswith("xl/media/logo_projeart") for n in nomes)
+
+
 def _inserir_imagem_xlsx(caminho, nome_aba, png_bytes, larg_px, alt_px, off_x_px=14, off_y_px=13):
     """Coloca uma imagem PNG no canto A1 de uma aba de um .xlsx já salvo, escrevendo o XML diretamente (não depende do Pillow).
     Devolve True se inseriu."""
@@ -6699,6 +6719,15 @@ def gerar_relatorio_ordens_fluxos(caminho_focco, registros, pasta_saida, log_fn=
     from openpyxl.utils import get_column_letter
     from openpyxl.formatting.rule import FormulaRule
 
+    try:                                                 # a logo nas abas precisa da Pillow: instala sozinha se faltar neste PC
+        import importlib.util as _iu
+        if _iu.find_spec("PIL") is None:
+            log_fn("🖼️  Instalando a biblioteca Pillow (logo das planilhas)... só na primeira vez neste PC.")
+            from verificar_dependencias import garantir_pillow
+            if not garantir_pillow():
+                log_fn("⚠️  Não consegui instalar a Pillow: a logo sai só como a letra P nas abas de gráficos.")
+    except Exception:
+        pass
     caminho_focco = _resolver_arquivo_focco(caminho_focco)
     log_fn(f"📋 Lendo o relatório do Focco: {caminho_focco}")
     ordens = ler_relatorio_focco(caminho_focco)
@@ -7591,13 +7620,24 @@ def gerar_relatorio_ordens_fluxos(caminho_focco, registros, pasta_saida, log_fn=
         _gestao_vista().pos_processar_xlsx(destino)
     except Exception as ex_fmt:
         log_fn(f"⚠️  Ajuste dos rótulos dos gráficos não aplicado ({ex_fmt}).")
-    try:                                                 # logo da Projeart no painel do topo da ROTEIRIZAÇÃO FOCCO
-        import base64 as _b64
-        _png_logo = _b64.b64decode("".join(_LOGO_PROJEART_PNG_B64))
-        for _aba_logo in ("ROTEIRIZAÇÃO FOCCO", "Não Preparação", "PS PREP"):
-            _inserir_imagem_xlsx(destino, _aba_logo, _png_logo, 532, 118)
-    except Exception as ex_logo:
-        log_fn(f"⚠️  Não consegui colocar a logo nas abas ({ex_logo}); o relatório está completo.")
+    _logos_ok = False                                    # logo da Projeart no painel do topo das abas (com novas tentativas)
+    _ult_erro = None
+    for _tent in range(4):
+        try:
+            import base64 as _b64
+            _png_logo = _b64.b64decode("".join(_LOGO_PROJEART_PNG_B64))
+            for _aba_logo in ("ROTEIRIZAÇÃO FOCCO", "Não Preparação", "PS PREP"):
+                if not _xlsx_tem_logo(destino, _aba_logo):          # não duplica se uma tentativa anterior já inseriu
+                    _inserir_imagem_xlsx(destino, _aba_logo, _png_logo, 532, 118)
+            _logos_ok = all(_xlsx_tem_logo(destino, a) for a in ("ROTEIRIZAÇÃO FOCCO", "Não Preparação", "PS PREP"))
+            if _logos_ok:
+                break
+        except Exception as ex_logo:
+            _ult_erro = ex_logo
+        __import__("time").sleep(1.5)                                  # antivírus / pasta de rede segurando o arquivo: espera e tenta de novo
+    if not _logos_ok:
+        log_fn(f"⚠️  ATENÇÃO: a logo NÃO foi colocada nas abas ({_ult_erro or 'aba não encontrada'}); o relatório está completo. "
+               "Feche o Excel/antivírus sobre o arquivo e gere de novo, ou me envie esta mensagem.")
     n_dxf = sum(1 for l in dados if l[20].startswith("✅"))
     n_perf = sum(1 for l in dados if l[20].startswith("🔷"))
     log_fn(f"📋 Relatório: {len(dados)} linha(s) - {n_dxf} com DXF, {n_perf} perfilados sem DXF, "
