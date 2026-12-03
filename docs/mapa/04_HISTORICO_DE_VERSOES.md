@@ -7,6 +7,7 @@
 
 ## 2026-12-03
 
+- `dda5430` V342: ERP — quadro Gerar PDF em sequência na Conferência por CNC; avisos da Produção no padrão
 - `01d52c3` V341: Roteirizador / Gerar relatórios — igual ao app da rede de 03/12: aviso SEM ROTEIRO + fluxo sugerido pelo tamanho, TEM FURO?/TEM DOBRA? editáveis, logo com novas tentativas, Pillow automática (pacote 83)
 - `ba9fe67` V340: Tela inicial — coluna Impressão mostra Validada (era Impressa)
 - `cae7b4d` V339: borda do quadro selecionado na cor do quadro (Obras Validadas azul)
