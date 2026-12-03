@@ -7,6 +7,7 @@
 
 ## 2026-12-03
 
+- `354cce6` V344: Roteirizador / Gerar relatórios — AVISOS ROTEIRIZAÇÃO é a 1ª aba do Excel e abre sozinha (pacote 85)
 - `51d844f` V343: Centro de Serviço — Limpar no PDF do Pacote e na lista Desenho / Espessura / OF (pacote 84)
 - `dda5430` V342: ERP — quadro Gerar PDF em sequência na Conferência por CNC; avisos da Produção no padrão
 - `01d52c3` V341: Roteirizador / Gerar relatórios — igual ao app da rede de 03/12: aviso SEM ROTEIRO + fluxo sugerido pelo tamanho, TEM FURO?/TEM DOBRA? editáveis, logo com novas tentativas, Pillow automática (pacote 83)
