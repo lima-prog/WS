@@ -6191,6 +6191,20 @@ class MainWindow(QWidget):
         self.csc_caminhos_relatorio = []
         self.csc_lbl_relatorio.setText('nenhum relatório carregado')
 
+    # V343: botões Limpar — quadro 1 (PDF do Pacote) e quadro 3 (árvore Desenho / Espessura / OF) do Centro de Serviço
+    def _csc_limpar_pacote(self):
+        self.csc_caminho_pacote = None
+        self.csc_lbl_pacote.setText('nenhum arquivo carregado (ou use o já lido na aba Grupo LIC)')
+        self.csc_ordens_cache = None
+        self.csc_caminho_pacote_lido = None
+
+    def _csc_limpar_arvore(self):
+        self.csc_tree.clear()
+        self.csc_ultimo_resultado = None
+        self.csc_ordens_cache = None
+        self.csc_caminho_pacote_lido = None
+        self.csc_lbl_status.setText('Aguardando arquivos...')
+
     def _csc_processar(self):
         caminho_pacote = self.csc_caminho_pacote or self.lic_caminho_pacote
         if not caminho_pacote:
