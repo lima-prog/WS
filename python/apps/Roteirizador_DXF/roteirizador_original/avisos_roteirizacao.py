@@ -383,7 +383,7 @@ def _aba_avisos(wb, achados, ws_od, cab_od):
     O ajuste digitado aqui vira o FLUXO / SEQUÊNCIA da linha na Ordens x DXF (e o aviso some)."""
     if NOME_AVISOS in wb.sheetnames:
         del wb[NOME_AVISOS]
-    ws = wb.create_sheet(NOME_AVISOS, index=1)
+    ws = wb.create_sheet(NOME_AVISOS, index=0)
     ws["A1"] = "AVISOS DE ROTEIRIZAÇÃO"
     ws["A1"].font = Font(bold=True, size=14, color="003366")
     if not achados:
@@ -594,5 +594,11 @@ def aplicar(wb, lote=None, log_fn=None):
     _aba_avisos(wb, achados, wb["Ordens x DXF"], {c.value: c.column for c in wb["Ordens x DXF"][1] if c.value})
     _focco(wb, ult_np, col_od, achados, wb["Ordens x DXF"].max_row)
     _resumo(wb, achados)
+    try:                                             # AVISOS é a 1ª aba e a que abre: só ela selecionada (duas selecionadas = abas agrupadas)
+        wb.active = 0
+        for _w in wb.worksheets:
+            _w.sheet_view.tabSelected = (_w.title == NOME_AVISOS)
+    except Exception:
+        pass
     log(f"🟥 Avisos de roteirização: {len(achados)} ordem(ns) com aviso" if achados else "✔ Avisos de roteirização: nenhum")
     return achados
