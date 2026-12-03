@@ -7,6 +7,7 @@
 
 ## 2026-12-03
 
+- `ba9fe67` V340: Tela inicial — coluna Impressão mostra Validada (era Impressa)
 - `cae7b4d` V339: borda do quadro selecionado na cor do quadro (Obras Validadas azul)
 - `638d76d` V338: Tela inicial — clicar em Obras Validadas filtra só as validadas do 9999
 
