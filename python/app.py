@@ -369,6 +369,11 @@ class Sistema(BaseHTTPRequestHandler):
                 if acao == "roteiro_pasta":
                     return self._json(RE.mostrar_pasta())
                 return self._json({"ultima": RE.ultima(), "playwright": RE.tem_playwright(), "url": RE.URL_ENVIO})
+            if acao in ("dbf_buscar", "dbf_estado"):   # V347: Análise DBF x Focco — achar a DBF (CSV) pela obra
+                from ppcpm import busca_dbf
+                if acao == "dbf_estado":
+                    return self._json(busca_dbf.estado())
+                return self._json(busca_dbf.buscar(q.get("obras", ""), q.get("completa") == "1"))
             if acao == "ocupados":   # V307: telas que ainda estão processando (pergunta antes de apagar/fechar)
                 from ppcpm import sessao
                 return self._json({"ok": True, "pg": sessao.ocupados()})
