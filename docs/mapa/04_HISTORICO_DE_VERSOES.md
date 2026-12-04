@@ -7,6 +7,7 @@
 
 ## 2026-12-04
 
+- `65b7fcf` V350: Buscar pela obra — quadro de busca com barra e N encontrados, só durante a busca
 - `f23b45a` V349: Buscar pela obra — L1 e L2 juntos (CSV de dentro dos .zip), pacote 87
 - `1d84b00` V348: Buscar pela obra sem X:\ ; botões Adicionar DBF, Buscar pela obra, Limpar (pacote 86)
 - `b894bd3` V347: Análise da DBF x Focco — Buscar pela obra (acha a DBF CSV nas pastas da rede, pacote 85)
