@@ -26,7 +26,7 @@ que vão sendo passados para Python. Instale uma vez em cada PC com `INSTALAR_BI
 | Gerenciador de Roteiros › Acesso ao Intranet | `pg11.txt` | requests |
 | Área de impressão › Impressão de Etiquetas | `pg12.txt` | pandas, openpyxl, xlrd, dbfread, reportlab, pywin32 |
 | Preparação fábrica › Visualizador DXF | `pg16.txt` | PyQt5, ezdxf, numpy, pyqtgraph |
-| Preparação fábrica › Espelhar DXF | `pg17.txt` | PyQt5, ezdxf |
+| Preparação fábrica › Espelhar DXF | `pg17.txt` | PyQt5, ezdxf, numpy (opcional: pymupdf) |
 | Preparação fábrica › Corte Inteligente | `pg18.txt` | PyQt5, ezdxf |
 | Preparação fábrica › Renomear DXF | `pg19.txt` | PyQt5 |
 | Preparação fábrica › Conversor CAM → DXF | `pg20.txt` | PyQt5, ezdxf |

@@ -1988,7 +1988,7 @@ def eh_civ_csv(*nomes):
 
 
 # ===== ESCADA DE LANÇA (subtrecho 55) =====
-# Espessuras do trecho 55 que seguem a regra própria. Para incluir outra espessura, é só acrescentar o valor aqui.
+# A regra do trecho 55 vale para espessura acima de 3,00mm (a faixa até 3,00 é da Perfiladeira e segue as regras normais)
 _ESCADA_LANCA_ESPESSURAS = (4.75,)
 
 
@@ -2005,10 +2005,12 @@ def eh_escada_lanca(of):
 def regra_escada_lanca(esp, largura_dxf, altura_dxf):
     """Regra de fluxo da escada de lança (subtrecho 55). A peça tem dobra e, mesmo sendo um retângulo irregular com vários furos, NÃO vai
     para o Fluxo 3 (plasma/laser): pela limitação das máquinas, o fluxo sai só do tamanho - maior lado até 400mm = Fluxo 4, até 3000mm = Fluxo 2
-    e acima disso = Fluxo 1. Vale só para as espessuras de _ESCADA_LANCA_ESPESSURAS. Retorna \"Fluxo 1\", \"Fluxo 2\", \"Fluxo 4\" ou None."""
+    e acima disso = Fluxo 1. Vale para espessura acima de 3,00 (e 4,75). Retorna \"Fluxo 1\", \"Fluxo 2\", \"Fluxo 4\" ou None."""
     if esp is None or largura_dxf is None or altura_dxf is None:
         return None
-    if not any(abs(esp - e) < 0.01 for e in _ESCADA_LANCA_ESPESSURAS):
+    # vale para toda espessura ACIMA de 3,00 (antes só 4,75: peças de 3,75 iam pelos recortes e saíam em Fluxo 2/Laser errado).
+    # Até 3,00mm é a faixa da Perfiladeira: perfil C/U (ex.: C300X35X23X3.00) segue as regras normais e continua Perfiladeira U e C.
+    if esp <= 3.005 and not any(abs(esp - e) < 0.01 for e in _ESCADA_LANCA_ESPESSURAS):
         return None
     maior = max(largura_dxf, altura_dxf)
     if maior <= 400:
@@ -2096,7 +2098,7 @@ def decidir_fluxo_peca(esp, identificador, definicao, pos_planilha, arq, caminho
     elif eh_escada_marinheiro(of) and regra_escada_marinheiro(identificador, largura_dxf, altura_dxf, quantidade_furos):
         fluxo_escada = regra_escada_marinheiro(identificador, largura_dxf, altura_dxf, quantidade_furos)
         resultado = f"{fluxo_escada} [{fmt(esp)}]"
-    # ===== REGRA ESPECIAL: ESCADA DE LANÇA (subtrecho 55) - espessura 4,75 =====
+    # ===== REGRA ESPECIAL: ESCADA DE LANÇA (subtrecho 55) - espessura acima de 3,00 =====
     # Peça com dobra: nunca vai para o Fluxo 3 (plasma/laser), mesmo sendo retângulo irregular com vários furos. Só o tamanho decide
     # entre Fluxo 4, 2 e 1. Vem depois do ajuste manual da memória e das regras GC/92mm, que continuam valendo antes.
     elif eh_escada_lanca(of) and regra_escada_lanca(esp, largura_dxf, altura_dxf):
@@ -2392,7 +2394,7 @@ def decidir_fluxo_peca(esp, identificador, definicao, pos_planilha, arq, caminho
     if (eh_civ_csv(pos_planilha, nome_sem_prefixo_obra) and esp is not None and 1.25 <= esp <= 3.00 + 0.005
             and (resultado is None or resultado.startswith(("Fluxo 1", "Fluxo 2", "Fluxo 4")))):
         resultado = f"Perfiladeira U e C [{fmt(esp)}]"
-    # ESCADA DE LANÇA (subtrecho 55, 4,75mm): a regra vale também DEPOIS das promoções acima para o Fluxo 3 (recorte grande, furo oblongo,
+    # ESCADA DE LANÇA (subtrecho 55, espessura acima de 3,00): a regra vale também DEPOIS das promoções acima para o Fluxo 3 (recorte grande, furo oblongo,
     # corte em ângulo) - a peça tem dobra e a máquina de Fluxo 3 (plasma/laser) não serve. Só GC e a regra de 92mm (que já foram
     # decididas lá em cima como Fluxo 3) e o ajuste manual da memória (que retorna antes de tudo) continuam mandando mais.
     if eh_escada_lanca(of) and not (eh_gc or eh_92_475):
@@ -6891,6 +6893,8 @@ def gerar_relatorio_ordens_fluxos(caminho_focco, registros, pasta_saida, log_fn=
         fluxo = _norm_cab(l[8])
         if fluxo in ordem_fluxos:
             return "fluxos"
+        if fluxo.startswith("PERFILADEIRA"):          # Perfiladeira L / U e C: NÃO é preparação, mesmo com setor PREPARAÇÃO / código _PREP
+            return "nao_prep"
         rota = l[30]
         if rota not in (None, "-"):                   # ROTA do HTML: preparação x rota automática
             return "prep_pendente" if rota in _ROTAS_PREP else "nao_prep"

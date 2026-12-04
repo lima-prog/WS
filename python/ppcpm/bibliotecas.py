@@ -62,7 +62,7 @@ SECOES = [
     ("pg11", "Gerenciador de Roteiros › Acesso ao Intranet", ["requests"], []),
     ("pg12", "Área de impressão › Impressão de Etiquetas", ["pandas", "openpyxl", "xlrd", "dbfread", "reportlab", "pywin32"], []),
     ("pg16", "Preparação fábrica › Visualizador DXF", ["PyQt5", "ezdxf", "numpy", "pyqtgraph"], []),
-    ("pg17", "Preparação fábrica › Espelhar DXF", ["PyQt5", "ezdxf"], []),
+    ("pg17", "Preparação fábrica › Espelhar DXF", ["PyQt5", "ezdxf", "numpy"], ["pymupdf"]),
     ("pg18", "Preparação fábrica › Corte Inteligente", ["PyQt5", "ezdxf"], []),
     ("pg19", "Preparação fábrica › Renomear DXF", ["PyQt5"], []),
     ("pg20", "Preparação fábrica › Conversor CAM → DXF", ["PyQt5", "ezdxf"], []),

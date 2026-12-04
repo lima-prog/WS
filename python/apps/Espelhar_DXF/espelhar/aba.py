@@ -111,6 +111,29 @@ class AbaEspelhar(QWidget):
         cl.addWidget(lbl_saida)
         lay.addWidget(grp_cam)
 
+        # desenhos (verificação automática)
+        grp_des = QGroupBox("Pasta dos Desenhos (verificação automática)")
+        dl = QVBoxLayout(grp_des)
+        lbl_des = QLabel("Cole o caminho da pasta com os PDF/DWG. O programa lê o PDF (se não achar, o DWG), confere se cada DXF "
+                         "já está espelhado e só espelha o que precisa. Deixe vazio para espelhar todos, como antes.")
+        lbl_des.setStyleSheet(f"color:{COR_TEXTO_SUB}; font-size:10px;")
+        lbl_des.setWordWrap(True)
+        self.txt_desenhos = QTextEdit()
+        self.txt_desenhos.setMaximumHeight(52)
+        btn_des = QPushButton("📁 Selecionar Pasta dos Desenhos")
+        btn_des.setObjectName("btn_limpar")
+        btn_des.clicked.connect(self._procurar_pasta_desenhos)
+        self.chk_face_xadrez = QCheckBox("O desenho mostra a face XADREZ (inverte a leitura)")
+        self.chk_face_xadrez.setToolTip("Normal: desenho e DXF vêm pela face lisa, então DXF igual ao desenho = precisa espelhar.\n"
+                                         "Marque se o desenho mostra a peça pelo lado do xadrez.")
+        self.chk_sem_desenho = QCheckBox("Espelhar também os sem desenho / não verificados")
+        dl.addWidget(lbl_des)
+        dl.addWidget(self.txt_desenhos)
+        dl.addWidget(btn_des)
+        dl.addWidget(self.chk_face_xadrez)
+        dl.addWidget(self.chk_sem_desenho)
+        lay.addWidget(grp_des)
+
         # botões
         btn_lay = QHBoxLayout()
         self.btn_espelhar = QPushButton("🪞  Espelhar")
@@ -217,6 +240,11 @@ class AbaEspelhar(QWidget):
         if pasta:
             self.txt_caminho.setPlainText(pasta)
 
+    def _procurar_pasta_desenhos(self):
+        pasta = QFileDialog.getExistingDirectory(self, "Selecionar pasta com os desenhos (PDF/DWG)")
+        if pasta:
+            self.txt_desenhos.setPlainText(pasta)
+
     # ── navegação (Anterior/Próximo) ────────────────────────────────────────
 
     def _navegar_anterior(self):
@@ -300,14 +328,43 @@ class AbaEspelhar(QWidget):
         self.adicionar_log(f"📁 Pasta: {caminho}")
         QTimer.singleShot(100, lambda: self._executar(caminho))
 
+    def ocupado(self):
+        """True enquanto está espelhando (a área de trabalho pergunta antes de fechar a janela nesse momento)."""
+        try:
+            return not self.btn_espelhar.isEnabled()
+        except RuntimeError:
+            return False
+
     def _executar(self, caminho):
-        ok = self.processador.processar_pasta(caminho)
-        if ok:
-            QMessageBox.information(self, "Concluído", "Todos os arquivos foram espelhados.")
-        else:
-            QMessageBox.warning(self, "Erros", "Alguns arquivos não puderam ser espelhados. Verifique o log.")
-        self.btn_espelhar.setEnabled(True)
-        self.progress_bar.setValue(100)
+        try:
+            desenhos = self.txt_desenhos.toPlainText().strip()
+            if desenhos and not os.path.isdir(desenhos):
+                QMessageBox.warning(self, "Caminho inválido", "A pasta dos desenhos não existe. Corrija o caminho ou deixe vazio.")
+                self.btn_espelhar.setEnabled(True)
+                return
+            ok = self.processador.processar_pasta(caminho, pasta_desenhos=desenhos or None,
+                                                  face_xadrez=self.chk_face_xadrez.isChecked(),
+                                                  espelhar_sem_desenho=self.chk_sem_desenho.isChecked())
+            if isinstance(ok, dict):
+                r = ok
+                msg = (f"✅ Certos (já estavam espelhados): {len(r['certos'])}\n➖ Simétricos: {len(r['simetricos'])}\n"
+                       f"🪞 Editados (espelhados agora): {len(r['editados'])}\n⚠ Sem desenho: {len(r['sem_desenho'])}\n"
+                       f"⚠ Não deu para comparar: {len(r['nao_comparou'])}\n❌ Erros: {len(r['erros'])}\n\n"
+                       f"Todos ficaram na subpasta {SUBPASTA_ESPELHADAS}. Detalhes no log.")
+                if r["editados"]:
+                    msg += "\n\nEditados:\n" + "\n".join(r["editados"][:15]) + ("\n…" if len(r["editados"]) > 15 else "")
+                if r["erros"] or r["sem_desenho"] or r["nao_comparou"]:
+                    QMessageBox.warning(self, "Verificação concluída — confira os avisos", msg)
+                else:
+                    QMessageBox.information(self, "Verificação concluída — tudo certo", msg)
+            elif ok:
+                QMessageBox.information(self, "Concluído", "Todos os arquivos foram espelhados.")
+            else:
+                QMessageBox.warning(self, "Erros", "Alguns arquivos não puderam ser espelhados. Verifique o log.")
+            self.btn_espelhar.setEnabled(True)
+            self.progress_bar.setValue(100)
+        except RuntimeError:
+            return          # a janela foi fechada no meio do processamento: não há mais tela pra atualizar
 
     def atualizar_progresso(self, atual, total):
         self.progress_bar.setValue(int(atual / total * 100))

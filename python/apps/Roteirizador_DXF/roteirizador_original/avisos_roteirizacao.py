@@ -398,7 +398,7 @@ def _aba_avisos(wb, achados, ws_od, cab_od):
     ws["A3"].font = Font(bold=True, color="C00000")
     cab = ["ABA", "POSIÇÃO", "NUM ORDEM", "OF-TRECHO", "MOTIVO DO AVISO", "FLUXO ATUAL", "SUGESTÃO",
            "FLUXO CORRETO (ajustar)", "SEQUÊNCIA CORRETA (opcional)", "SITUAÇÃO",
-           "TEM FURO?", "TEM DOBRA?", "DESENVOLVIMENTO (mm)", "CORTE", "FURO", "DOBRA", "SEQUÊNCIA AUTOMÁTICA", "SEQUÊNCIA FINAL", "ENTRA NA PREPARAÇÃO?"]
+           "TEM FURO?", "TEM DOBRA?", "DESENVOLVIMENTO (mm)", "", "CORTE", "FURO", "DOBRA", "SEQUÊNCIA AUTOMÁTICA", "SEQUÊNCIA FINAL", "ENTRA NA PREPARAÇÃO?"]
     for j, t in enumerate(cab, 1):
         c = ws.cell(_L0_AV - 1, j, t)
         c.font = Font(bold=True, color="FFFFFF")
@@ -447,8 +447,9 @@ def _aba_avisos(wb, achados, ws_od, cab_od):
         H = f"$H{k}"
         ws.cell(k, 15, f'=IF({H}="","",IFERROR(INDEX({_tab("B")},MATCH({H},{_TAB_F},0)),""))')
         ws.cell(k, 16, f'=IF({H}="","",IF(OR({H}="Fluxo 3",{H}="LASER"),O{k},IF(K{k}="SIM",IFERROR(INDEX({_tab("C")},MATCH({H},{_TAB_F},0)),"-"),"-")))')
-        ws.cell(k, 17, f'=IF({H}="","",IF(L{k}<>"SIM","-",IF(M{k}<={_c_valor("R6")},"DOBRADEIRA PQ",IF(M{k}<={_c_valor("R7")},"DOBRADEIRA 3M","DOBRADEIRA 6M"))))')
-        ws.cell(k, 18, f'=IF({H}="","",O{k}&IF(AND(P{k}<>"-",P{k}<>O{k})," > "&P{k},"")&IF(Q{k}<>"-"," > "&Q{k},""))')
+        # Perfiladeira L / U e C é NÃO PREPARAÇÃO: não passa por máquina da Preparação (guilhotina/dobradeira) - a sequência é só o fluxo
+        ws.cell(k, 17, f'=IF({H}="","",IF(OR(LEFT({H},12)="Perfiladeira",L{k}<>"SIM"),"-",IF(M{k}<={_c_valor("R6")},"DOBRADEIRA PQ",IF(M{k}<={_c_valor("R7")},"DOBRADEIRA 3M","DOBRADEIRA 6M"))))')
+        ws.cell(k, 18, f'=IF({H}="","",IF(LEFT({H},12)="Perfiladeira",{H},O{k}&IF(AND(P{k}<>"-",P{k}<>O{k})," > "&P{k},"")&IF(Q{k}<>"-"," > "&Q{k},"")))')
         ws.cell(k, 19, f'=IF({H}="","",IF(I{k}<>"",I{k},R{k}))')
         ws.cell(k, 20, f'=IF(ISNUMBER(MATCH({H},{{"Fluxo 1","Fluxo 2","Fluxo 3","Fluxo 4","LASER"}},0)),"SIM","NÃO")')
         ws.cell(k, 10, f'=IF(H{k}="","⚠ pendente",IF(AND(OR(H{k}="Fluxo 1",H{k}="Fluxo 2",H{k}="Fluxo 4"),Q{k}<>"-",RIGHT(Q{k},2)<>RIGHT(O{k},2)),'
@@ -465,7 +466,7 @@ def _aba_avisos(wb, achados, ws_od, cab_od):
         formula=[f'$H{_L0_AV}=""'], fill=_VERMELHO, font=_FONTE_VERM))
     ws.conditional_formatting.add(f"J{_L0_AV}:J{ult}", FormulaRule(
         formula=[f'LEFT($J{_L0_AV},1)="⚠"'], fill=_VERMELHO, font=_FONTE_VERM))
-    for col, w in zip("ABCDEFGHIJKLMNOPQRST", (16, 10, 12, 12, 70, 20, 12, 22, 40, 50, 10, 10, 14, 20, 22, 18, 50, 50, 14, 14)):
+    for col, w in zip("ABCDEFGHIJKLMNOPQRST", (16, 10, 12, 12, 70, 20, 12, 22, 40, 50, 10, 10, 14, 3, 20, 22, 18, 50, 50, 14)):
         ws.column_dimensions[col].width = w
     ws.freeze_panes = f"A{_L0_AV}"
     # liga a Ordens x DXF ao que for digitado aqui (se vazio, mantém o valor original)

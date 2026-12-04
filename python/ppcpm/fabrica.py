@@ -22,7 +22,7 @@ PASTA_DADOS_PRODUCAO = Path(__file__).resolve().parent.parent / "dados_locais" /
 # id da aba: (pasta do app, nome, bibliotecas que ele precisa [nome no pip])
 APPS = {
     "pg16": ("Visualizador_DXF", "Visualizador DXF", ["PyQt5", "ezdxf", "numpy", "pyqtgraph"]),
-    "pg17": ("Espelhar_DXF", "Espelhar DXF", ["PyQt5", "ezdxf"]),
+    "pg17": ("Espelhar_DXF", "Espelhar DXF", ["PyQt5", "ezdxf", "numpy"]),
     "pg18": ("Corte_Inteligente", "Corte Inteligente", ["PyQt5", "ezdxf"]),
     "pg19": ("Renomear_DXF", "Renomear DXF", ["PyQt5"]),
     "pg20": ("Conversor_CAM_DXF", "Conversor CAM → DXF", ["PyQt5", "ezdxf"]),
