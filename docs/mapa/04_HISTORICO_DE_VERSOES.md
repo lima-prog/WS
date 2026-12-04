@@ -7,6 +7,7 @@
 
 ## 2026-12-04
 
+- `0c3dcf4` V353: Análise DBF x Focco — Limpar no fim dos dois quadros
 - `02eee45` V352: Análise DBF x Focco — Cancelar a busca pela obra (pacote 88)
 - `c9e00fc` V351: Análise DBF x Focco — Buscar relatório (do banco) e Sincronizar (pedido ao administrador); tabela focco_relatorios
 - `65b7fcf` V350: Buscar pela obra — quadro de busca com barra e N encontrados, só durante a busca
