@@ -5,6 +5,10 @@
 > "pacote N" = versão do Python instalado nos PCs. Versões antes da V110 ficaram no projeto antigo (não estão aqui).
 
 
+## 2026-12-04
+
+- `d62d098` V345: igual ao app da rede de 04/12 — Perfiladeira sempre Não Preparação, escada de lança acima de 3,00 mm, Espelhar DXF com verificação pelo desenho (pacote 86)
+
 ## 2026-12-03
 
 - `354cce6` V344: Roteirizador / Gerar relatórios — AVISOS ROTEIRIZAÇÃO é a 1ª aba do Excel e abre sozinha (pacote 85)
