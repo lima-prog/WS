@@ -7,6 +7,7 @@
 
 ## 2026-12-04
 
+- `f23b45a` V349: Buscar pela obra — L1 e L2 juntos (CSV de dentro dos .zip), pacote 87
 - `1d84b00` V348: Buscar pela obra sem X:\ ; botões Adicionar DBF, Buscar pela obra, Limpar (pacote 86)
 - `b894bd3` V347: Análise da DBF x Focco — Buscar pela obra (acha a DBF CSV nas pastas da rede, pacote 85)
 - `3841ea3` V346: setor da peça perfilada, TOTAL das DBF sem referência circular, Espelhar DXF com comparação mais precisa (pacote 87)
