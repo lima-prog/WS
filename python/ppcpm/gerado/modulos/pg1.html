@@ -12,7 +12,21 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"><\/script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"><\/script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"><\/script>
-<style>
+<style>.an-busca{margin-top:10px;border:1px solid #9fb3d6;border-left:4px solid #0b3d91;border-radius:5px;background:linear-gradient(#f4f7fb,#e6ecf5);padding:9px 12px 10px;font-family:"Segoe UI",Roboto,Arial,sans-serif;color:#000}
+.an-busca[hidden]{display:none}
+.an-busca-l{display:flex;align-items:center;gap:8px;font-size:13.5px}
+.an-busca-l code{font:700 13px Consolas,"Courier New",monospace;letter-spacing:.04em;color:#0b3d91}
+.an-busca-n{margin-left:auto;font-size:12px;color:#4b5563;font-weight:600;white-space:nowrap;max-width:55%;overflow:hidden;text-overflow:ellipsis}
+.an-busca-n.ok{color:#15803d}
+.an-gira{flex:none;width:14px;height:14px;border:2px solid #b7c6df;border-top-color:#0b3d91;border-radius:50%;animation:anGira .8s linear infinite}
+#an-buscar .an-gira{width:15px;height:15px;border-color:rgba(0,0,0,.18);border-top-color:#0b3d91}
+@keyframes anGira{to{transform:rotate(360deg)}}
+.an-busca-barra{position:relative;height:4px;margin-top:8px;background:#d6deea;border-radius:3px;overflow:hidden}
+.an-busca-barra i{position:absolute;top:0;bottom:0;left:-40%;width:40%;background:#0b3d91;border-radius:3px;animation:anBarra 1.3s ease-in-out infinite}
+.an-busca.fim .an-busca-barra i{left:0;width:100%;animation:none;background:#16a34a}
+.an-busca.fim .an-gira{animation:none;border-color:#16a34a}
+@keyframes anBarra{0%{left:-40%}100%{left:100%}}
+
 :root{--cyan:#00e5ff;--magenta:#ff2fd0;--green:#39ff8f;--amber:#ffb02e;--red:#ff4d4d;
 --bg:#0b0e14;--panel:#0f1420;--alt:#121826;--btn:#141a29;--btnp:#1a2233;--tab:#11151f;--tabsel:#161c2c;
 --border:#232a3b;--borderf:#2a3348;--text:#e6edf3;--muted:#c3cbd8;--weak:#8b95a5;--dis:#4a5266;--sel:#17324a;--ondest:#04121a;}
@@ -212,6 +226,7 @@ html body .rtabs button.on{color:#111827!important;border-bottom-color:#5f6b7a!i
     <div class="cx"><div class="cx-h"><span class="badge">1</span><h3>DBF(s) - do trecho</h3><button class="b" id="an-atualizar" title="Zerar a aba para uma nova validação" style="display:none"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span>Atualizar</span></button></div>
       <div class="linha"><button class="b" id="an-add"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/></svg><span>Adicionar DBF(s)…</span></button><button class="b" id="an-buscar" title="Digite a obra / sub-trecho e o sistema acha a DBF (CSV) sozinho nas pastas da rede"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Buscar pela obra…</span></button><button class="b" id="an-limpar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg><span>Limpar</span></button></div>
       <ul class="lista" id="an-lista"></ul>
+      <div class="an-busca" id="an-busca" hidden><div class="an-busca-l"><span class="an-gira"></span><b>Procurando DBF(s) da obra</b><code id="an-busca-obra"></code><span class="an-busca-n" id="an-busca-n"></span></div><div class="an-busca-barra"><i></i></div></div>
       <div class="drop" id="an-drop"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#3040a8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14M12 20V9M7 13l5-5 5 5"/></svg><div>arraste DBF(s) aqui</div></div>
     </div>
     <div class="cx"><div class="cx-h"><span class="badge">2</span><h3>Export FOCCO - ERP (Excel ou HTML)</h3></div>
@@ -2296,14 +2311,20 @@ $('#an-limpar').onclick = () => { S.an.dbfs = []; anRender(); };
   const pergunta = (msg, op) => { try { if (top.__pergunta) return top.__pergunta(msg, op); } catch (e) { } return Promise.resolve(prompt(msg, '')); };
   const pc = (acao, q) => fetch('/api/pc/' + acao + (q ? '?' + q : ''), { cache: 'no-store', headers: CAB }).then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); });
   const espera = ms => new Promise(r => setTimeout(r, ms));
-  const bt = $('#an-buscar'), txt = bt.querySelector('span');
+  const bt = $('#an-buscar'), txt = bt.querySelector('span'), icoBt = bt.querySelector('svg');
+  const cx = $('#an-busca'), cxObra = $('#an-busca-obra'), cxN = $('#an-busca-n');
+  /* V350: enquanto procura — botão com círculo girando + "Procurando <obra>" e o quadro com barra; some ao terminar */
+  const girando = document.createElement('span'); girando.className = 'an-gira';
+  function mostrar(obras) { cx.classList.remove('fim'); cxObra.textContent = obras; cxN.textContent = 'abrindo as pastas…'; cxN.classList.remove('ok'); cx.hidden = false;
+    if (icoBt) icoBt.replaceWith(girando); txt.textContent = 'Procurando ' + obras; }
+  function esconder() { cx.hidden = true; if (girando.isConnected && icoBt) girando.replaceWith(icoBt); txt.textContent = 'Buscar pela obra…'; }
   async function buscar(obras, completa) {
     const ini = await pc('dbf_buscar', 'obras=' + encodeURIComponent(obras) + (completa ? '&completa=1' : ''));
     if (!ini.ok) throw new Error(ini.erro || 'Não consegui iniciar a busca.');
     for (;;) {
       await espera(700);
       const e = await pc('dbf_estado');
-      txt.textContent = e.rodando ? (e.msg || 'Procurando…') : 'Buscar pela obra…';
+      if (e.rodando && e.msg) cxN.textContent = /^Procurando /.test(e.msg) ? 'procurando nas pastas…' : String(e.msg).replace(/…$/, '') + '…';
       if (!e.rodando) { if (e.erro) throw new Error(e.erro); return e; }
     }
   }
@@ -2313,13 +2334,13 @@ $('#an-limpar').onclick = () => { S.an.dbfs = []; anRender(); };
       { titulo: 'SISTEMA PPCPM - BUSCAR PELA OBRA', icone: 'info', sim: 'Buscar', nao: 'Cancelar',
         campo: { rotulo: 'Obra / sub-trecho', placeholder: 'ex.: 2001-7-70', linha: true, obrigatorio: true, max: 200, erro: 'Digite a obra / sub-trecho.' } });
     if (!obras || typeof obras !== 'string') return;
-    bt.disabled = true; txt.textContent = 'Procurando…';
+    bt.disabled = true; const ob = String(obras).trim().toUpperCase().replace(/\s*,\s*/g, ', '); mostrar(ob);
     try {
       let e = await buscar(obras, false);
       if (!e.achados.length && e.nao.length) {
         const ok = await pergunta('Não achei pelo caminho rápido: ' + e.nao.join(', ') + '.\n\nQuer fazer a busca completa nas pastas? Pode demorar alguns minutos.',
           { titulo: 'SISTEMA PPCPM - BUSCAR PELA OBRA', icone: 'alerta', sim: 'Busca completa', nao: 'Cancelar' });
-        if (ok) e = await buscar(obras, true);
+        if (ok) { mostrar(ob); cxN.textContent = 'busca completa…'; e = await buscar(obras, true); }
       }
       const files = [];
       for (const a of e.achados) {
@@ -2327,7 +2348,9 @@ $('#an-limpar').onclick = () => { S.an.dbfs = []; anRender(); };
         if (!r.ok) continue;
         const f = new File([await r.blob()], a.nome, { type: 'text/csv' }); f.ppcpmCaminho = a.caminho; files.push(f);
       }
+      cx.classList.add('fim'); cxN.classList.add('ok'); cxN.textContent = files.length + (files.length === 1 ? ' encontrado' : ' encontrados');
       if (files.length) anAdd(files);
+      await espera(900);
       const partes = [];
       if (files.length) partes.push('✅ ' + files.length + ' arquivo(s) CSV colocado(s) na lista:\n' + files.map(f => '• ' + f.name).join('\n'));
       if (e.nao.length) partes.push('Não encontrado: ' + e.nao.join(', '));
@@ -2339,7 +2362,7 @@ $('#an-limpar').onclick = () => { S.an.dbfs = []; anRender(); };
       avisa(/http 40[34]|Failed to fetch|NetworkError/i.test(m)
         ? 'A busca pela obra só funciona no SISTEMA PPCPM instalado no computador (ele enxerga as pastas da rede).\nAqui use "Adicionar DBF(s)…" ou arraste o arquivo.'
         : m, 'Buscar pela obra', 'alerta');
-    } finally { bt.disabled = false; txt.textContent = 'Buscar pela obra…'; }
+    } finally { bt.disabled = false; esconder(); }
   };
 })();
 areaSoltar($('#an-drop'), anAdd, '.csv');
