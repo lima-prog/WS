@@ -12,7 +12,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"><\/script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"><\/script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"><\/script>
-<style>.an-focco-bts{flex-wrap:nowrap!important;min-width:0}.an-focco-bts>button{min-width:0;flex:0 1 auto}.an-focco-bts>button>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.an-focco-bts>#an-focco-limpar,.an-focco-bts>#an-focco-sinc{flex:none}.an-focco-bts>button>svg{flex:none}
+<style>#an-cancelar:disabled{opacity:.45;cursor:not-allowed}
+.an-focco-bts{flex-wrap:nowrap!important;min-width:0}.an-focco-bts>button{min-width:0;flex:0 1 auto}.an-focco-bts>button>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.an-focco-bts>#an-focco-limpar,.an-focco-bts>#an-focco-sinc{flex:none}.an-focco-bts>button>svg{flex:none}
 .an-busca{margin-top:10px;border:1px solid #9fb3d6;border-left:4px solid #0b3d91;border-radius:5px;background:linear-gradient(#f4f7fb,#e6ecf5);padding:9px 12px 10px;font-family:"Segoe UI",Roboto,Arial,sans-serif;color:#000}
 .an-busca[hidden]{display:none}
 .an-busca-l{display:flex;align-items:center;gap:8px;font-size:13.5px}
@@ -140,9 +141,9 @@ html,body{background:#fff!important}
 .gb>h3+*{margin-top:0!important}
 .gb>:last-child{margin-bottom:0!important}
 /* V42 — botões no estilo do Analisar, áreas de arrastar mais escuras */
-#an-add,#an-buscar,#an-limpar,#an-focco-btn,#an-focco-buscar,#an-focco-sinc,#an-focco-limpar,#an-exportar,#an-atualizar{display:inline-flex;align-items:center;gap:8px;background:#0b5cad!important;color:#ffffff!important;border:none!important;border-radius:999px;padding:9px 20px;font-weight:700;font-size:14px;box-shadow:0 2px 6px rgba(48,64,168,.3)}
-#an-atualizar span,#an-add span,#an-buscar span,#an-focco-buscar span,#an-focco-sinc span,#an-limpar span,#an-focco-btn span,#an-focco-limpar span,#an-exportar span{color:#fff!important}
-#an-atualizar:hover,#an-add:hover,#an-buscar:hover,#an-focco-buscar:hover,#an-focco-sinc:hover,#an-limpar:hover,#an-focco-btn:hover,#an-focco-limpar:hover,#an-exportar:not(:disabled):hover{background:#1a6dc0!important}
+#an-add,#an-buscar,#an-limpar,#an-cancelar,#an-focco-btn,#an-focco-buscar,#an-focco-sinc,#an-focco-limpar,#an-exportar,#an-atualizar{display:inline-flex;align-items:center;gap:8px;background:#0b5cad!important;color:#ffffff!important;border:none!important;border-radius:999px;padding:9px 20px;font-weight:700;font-size:14px;box-shadow:0 2px 6px rgba(48,64,168,.3)}
+#an-atualizar span,#an-add span,#an-buscar span,#an-cancelar span,#an-focco-buscar span,#an-focco-sinc span,#an-limpar span,#an-focco-btn span,#an-focco-limpar span,#an-exportar span{color:#fff!important}
+#an-atualizar:hover,#an-add:hover,#an-buscar:hover,#an-cancelar:hover,#an-focco-buscar:hover,#an-focco-sinc:hover,#an-limpar:hover,#an-focco-btn:hover,#an-focco-limpar:hover,#an-exportar:not(:disabled):hover{background:#1a6dc0!important}
 #an-limpar,#an-focco-limpar,#an-atualizar{background:#fff!important;color:#1f2937!important;border:1px solid #c5cbd6!important;border-radius:8px;padding:8px 16px;font-size:13px;box-shadow:none}
 #an-limpar span,#an-focco-limpar span,#an-atualizar span{color:#1f2937!important}
 #an-limpar svg,#an-focco-limpar svg,#an-atualizar svg{stroke:#1f2937!important}
@@ -196,8 +197,8 @@ html body .badge,html body .num{background:#0b3d91!important;color:#fff!importan
 html body button.b{background:#5f6b7a!important;border:1px solid #5f6b7a!important;color:#fff!important;border-radius:4px!important;box-shadow:none!important}
 html body button.b:hover:not(:disabled){background:#4c5664!important;border-color:#4c5664!important}
 html body button.b:disabled{background:#aab3bf!important;border-color:#aab3bf!important;opacity:1!important}
-html body #an-add,html body #an-buscar,html body #an-focco-btn,html body #an-focco-buscar,html body #an-focco-sinc,html body #an-analisar,html body #an-exportar{background:#5f6b7a!important;border:1px solid #5f6b7a!important;color:#fff!important;border-radius:4px!important;box-shadow:none!important}
-html body #an-add:hover,html body #an-buscar:hover,html body #an-focco-btn:hover,html body #an-focco-buscar:hover,html body #an-focco-sinc:hover,html body #an-analisar:hover:not(:disabled),html body #an-exportar:hover:not(:disabled){background:#4c5664!important}
+html body #an-add,html body #an-buscar,html body #an-cancelar,html body #an-focco-btn,html body #an-focco-buscar,html body #an-focco-sinc,html body #an-analisar,html body #an-exportar{background:#5f6b7a!important;border:1px solid #5f6b7a!important;color:#fff!important;border-radius:4px!important;box-shadow:none!important}
+html body #an-add:hover,html body #an-buscar:hover,html body #an-cancelar:hover,html body #an-focco-btn:hover,html body #an-focco-buscar:hover,html body #an-focco-sinc:hover,html body #an-analisar:hover:not(:disabled),html body #an-exportar:hover:not(:disabled){background:#4c5664!important}
 html body #an-exportar:disabled,html body #an-analisar:disabled{background:#aab3bf!important;border-color:#aab3bf!important;opacity:1!important}
 html body #an-limpar,html body #an-focco-limpar{border-radius:4px!important}
 html body .cx .lista li{background:transparent!important;border:0!important}
@@ -225,7 +226,7 @@ html body .rtabs button.on{color:#111827!important;border-bottom-color:#5f6b7a!i
 <section class="painel" data-aba="⚖️ Grupo Projeart - Análise da DBF x ERP">
   <div class="grid2">
     <div class="cx"><div class="cx-h"><span class="badge">1</span><h3>DBF(s) - do trecho</h3><button class="b" id="an-atualizar" title="Zerar a aba para uma nova validação" style="display:none"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span>Atualizar</span></button></div>
-      <div class="linha"><button class="b" id="an-add"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/></svg><span>Adicionar DBF(s)…</span></button><button class="b" id="an-buscar" title="Digite a obra / sub-trecho e o sistema acha a DBF (CSV) sozinho nas pastas da rede"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Buscar pela obra…</span></button><button class="b" id="an-limpar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg><span>Limpar</span></button></div>
+      <div class="linha"><button class="b" id="an-add"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/></svg><span>Adicionar DBF(s)…</span></button><button class="b" id="an-buscar" title="Digite a obra / sub-trecho e o sistema acha a DBF (CSV) sozinho nas pastas da rede"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Buscar pela obra…</span></button><button class="b" id="an-limpar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg><span>Limpar</span></button><button class="b" id="an-cancelar" disabled title="Cancela a busca pela obra em andamento (ex.: obra digitada errada) para corrigir e buscar de novo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg><span>Cancelar</span></button></div>
       <ul class="lista" id="an-lista"></ul>
       <div class="an-busca" id="an-busca" hidden><div class="an-busca-l"><span class="an-gira"></span><b>Procurando DBF(s) da obra</b><code id="an-busca-obra"></code><span class="an-busca-n" id="an-busca-n"></span></div><div class="an-busca-barra"><i></i></div></div>
       <div class="drop" id="an-drop"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#3040a8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14M12 20V9M7 13l5-5 5 5"/></svg><div>arraste DBF(s) aqui</div></div>
@@ -2319,22 +2320,31 @@ $('#an-limpar').onclick = () => { S.an.dbfs = []; anRender(); };
   function mostrar(obras) { cx.classList.remove('fim'); cxObra.textContent = obras; cxN.textContent = 'abrindo as pastas…'; cxN.classList.remove('ok'); cx.hidden = false;
     if (icoBt) icoBt.replaceWith(girando); txt.textContent = 'Procurando ' + obras; }
   function esconder() { cx.hidden = true; if (girando.isConnected && icoBt) girando.replaceWith(icoBt); txt.textContent = 'Buscar pela obra…'; }
+  /* V352: Cancelar — só fica ativo durante a busca; para a busca e reabre a pergunta com a obra digitada para corrigir */
+  const btCan = $('#an-cancelar'); let cancelou = false;
+  const CANC = new Error('cancelada');
+  btCan.onclick = async () => { if (btCan.disabled) return; cancelou = true; btCan.disabled = true; try { await pc('dbf_cancelar'); } catch (e) { } };
   async function buscar(obras, completa) {
+    if (cancelou) throw CANC;
     const ini = await pc('dbf_buscar', 'obras=' + encodeURIComponent(obras) + (completa ? '&completa=1' : ''));
     if (!ini.ok) throw new Error(ini.erro || 'Não consegui iniciar a busca.');
     for (;;) {
       await espera(700);
+      if (cancelou) throw CANC;
       const e = await pc('dbf_estado');
+      if (cancelou || e.cancelada) throw CANC;
       if (e.rodando && e.msg) cxN.textContent = /^Procurando /.test(e.msg) ? 'procurando nas pastas…' : String(e.msg).replace(/…$/, '') + '…';
       if (!e.rodando) { if (e.erro) throw new Error(e.erro); return e; }
     }
   }
-  bt.onclick = async () => {
+  bt.onclick = () => iniciar('');
+  async function iniciar(anterior) {
     if (bt.disabled) return;
-    const obras = await pergunta('Digite a obra / sub-trecho para o sistema achar a DBF (CSV) sozinho nas pastas da rede.\nVárias: separe por vírgula.',
-      { titulo: 'SISTEMA PPCPM - BUSCAR PELA OBRA', icone: 'info', sim: 'Buscar', nao: 'Cancelar',
-        campo: { rotulo: 'Obra / sub-trecho', placeholder: 'ex.: 2001-7-70', linha: true, obrigatorio: true, max: 200, erro: 'Digite a obra / sub-trecho.' } });
+    const obras = await pergunta(anterior ? 'Busca cancelada.\nCorrija a obra / sub-trecho e clique em Buscar para refazer.' : 'Digite a obra / sub-trecho para o sistema achar a DBF (CSV) sozinho nas pastas da rede.\nVárias: separe por vírgula.',
+      { titulo: 'SISTEMA PPCPM - BUSCAR PELA OBRA', icone: anterior ? 'alerta' : 'info', sim: 'Buscar', nao: 'Cancelar',
+        campo: { rotulo: 'Obra / sub-trecho', placeholder: 'ex.: 2001-7-70', valor: anterior || '', linha: true, obrigatorio: true, max: 200, erro: 'Digite a obra / sub-trecho.' } });
     if (!obras || typeof obras !== 'string') return;
+    cancelou = false; btCan.disabled = false;
     bt.disabled = true; const ob = String(obras).trim().toUpperCase().replace(/\s*,\s*/g, ', '); mostrar(ob);
     try {
       let e = await buscar(obras, false);
@@ -2343,12 +2353,15 @@ $('#an-limpar').onclick = () => { S.an.dbfs = []; anRender(); };
           { titulo: 'SISTEMA PPCPM - BUSCAR PELA OBRA', icone: 'alerta', sim: 'Busca completa', nao: 'Cancelar' });
         if (ok) { mostrar(ob); cxN.textContent = 'busca completa…'; e = await buscar(obras, true); }
       }
+      if (cancelou) throw CANC;
       const files = [];
       for (const a of e.achados) {
         const r = await fetch('/api/pc/arquivo?caminho=' + encodeURIComponent(a.caminho), { cache: 'no-store', headers: CAB });
         if (!r.ok) continue;
         const f = new File([await r.blob()], a.nome, { type: 'text/csv' }); f.ppcpmCaminho = a.caminho; files.push(f);
       }
+      if (cancelou) throw CANC;
+      btCan.disabled = true;
       cx.classList.add('fim'); cxN.classList.add('ok'); cxN.textContent = files.length + (files.length === 1 ? ' encontrado' : ' encontrados');
       if (files.length) anAdd(files);
       await espera(900);
@@ -2359,12 +2372,13 @@ $('#an-limpar').onclick = () => { S.an.dbfs = []; anRender(); };
       if (partes.length) avisa(partes.join('\n\n'), files.length ? 'Concluído' : 'Buscar pela obra', files.length ? 'ok' : 'alerta');
       else if (!files.length) avisa('Nenhum arquivo CSV encontrado para ' + obras + '.', 'Buscar pela obra', 'alerta');
     } catch (ex) {
+      if (ex === CANC) { bt.disabled = false; btCan.disabled = true; esconder(); setTimeout(() => iniciar(obras), 0); return; }
       const m = String(ex && ex.message || ex);
       avisa(/http 40[34]|Failed to fetch|NetworkError/i.test(m)
         ? 'A busca pela obra só funciona no SISTEMA PPCPM instalado no computador (ele enxerga as pastas da rede).\nAqui use "Adicionar DBF(s)…" ou arraste o arquivo.'
         : m, 'Buscar pela obra', 'alerta');
-    } finally { bt.disabled = false; esconder(); }
-  };
+    } finally { bt.disabled = false; btCan.disabled = true; esconder(); }
+  }
 })();
 areaSoltar($('#an-drop'), anAdd, '.csv');
 $('#an-focco-btn').onclick = async () => { const f = await escolherArquivos(ACC_FOCCO, false); if (f[0]) anFocco(f[0]); };

@@ -57,6 +57,13 @@ def obras_de(texto: str) -> list:
     return [o.strip().upper() for o in re.split(r"[,;\s]+", str(texto or "")) if o.strip()]
 
 
+class _Cancelado(Exception):
+    pass
+
+
+_GER = {"n": 0}   # V352: cada busca tem um número; Cancelar troca o número e a busca antiga é descartada
+
+
 def buscar(texto: str, completa: bool = False) -> dict:
     obras = obras_de(texto)
     if not obras:
@@ -64,34 +71,59 @@ def buscar(texto: str, completa: bool = False) -> dict:
     with _lock:
         if _E["rodando"]:
             return {"ok": False, "erro": "Já tem uma busca em andamento."}
-        _E.update(rodando=True, msg=f"Procurando {', '.join(obras)}…", achados=[], nao=[], outros=[], erro="", raizes=[])
+        _GER["n"] += 1
+        meu = _GER["n"]
+        _E.update(rodando=True, cancelada=False, msg=f"Procurando {', '.join(obras)}…", achados=[], nao=[], outros=[], erro="", raizes=[])
+
+    def vivo():
+        return _GER["n"] == meu
+
+    def prog(m):
+        if not vivo():
+            raise _Cancelado()
+        _E.update(msg=str(m))
 
     def corre():
         try:
             rz = raizes()
+            if not vivo():
+                return
             _E["raizes"] = rz
             if not rz:
                 raise RuntimeError("Este computador não acessa nenhuma das pastas raiz (PCP-REDE\\PPCPM "
                                    "ou LIBERAÇÕES FOCCO). Confira o Google Drive e a rede.")
             V = _V()
-            achados, nao = V.buscar_dbfs_por_obra(rz, obras, busca_completa=bool(completa),
-                                                  progresso=lambda m: _E.update(msg=str(m)))
+            achados, nao = V.buscar_dbfs_por_obra(rz, obras, busca_completa=bool(completa), progresso=prog)
+            if not vivo():
+                return
             achados = [str(a) for a in (achados or [])]
             # V349: obra com os dois desenhos (_L1 e _L2) traz os dois arquivos, em ordem (L1, L2)
             _E["achados"] = sorted({a for a in achados if a.lower().endswith(".csv")}, key=lambda x: os.path.basename(x).upper())
             _E["outros"] = [os.path.basename(a) for a in achados if not a.lower().endswith(".csv")]
             _E["nao"] = list(nao or [])
             _E["msg"] = f"{len(_E['achados'])} arquivo(s) CSV encontrado(s)."
+        except _Cancelado:
+            pass
         except Exception as e:
-            _E["erro"] = str(e) or e.__class__.__name__
+            if vivo():
+                _E["erro"] = str(e) or e.__class__.__name__
         finally:
-            _E["rodando"] = False
+            if vivo():
+                _E["rodando"] = False
 
     threading.Thread(target=corre, daemon=True).start()
     return {"ok": True}
 
 
+def cancelar() -> dict:
+    """V352: Cancelar — a busca em andamento é abandonada na hora (o resultado dela é descartado)."""
+    with _lock:
+        _GER["n"] += 1
+        _E.update(rodando=False, cancelada=True, msg="Busca cancelada.", achados=[], nao=[], outros=[], erro="")
+    return {"ok": True}
+
+
 def estado() -> dict:
-    return {"ok": True, "rodando": _E["rodando"], "msg": _E["msg"], "erro": _E["erro"], "nao": _E["nao"],
+    return {"ok": True, "rodando": _E["rodando"], "cancelada": bool(_E.get("cancelada")), "msg": _E["msg"], "erro": _E["erro"], "nao": _E["nao"],
             "outros": _E["outros"], "raizes": _E["raizes"],
             "achados": [{"caminho": a, "nome": os.path.basename(a)} for a in _E["achados"]]}
