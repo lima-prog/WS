@@ -7,6 +7,7 @@
 
 ## 2026-12-04
 
+- `3841ea3` V346: setor da peça perfilada, TOTAL das DBF sem referência circular, Espelhar DXF com comparação mais precisa (pacote 87)
 - `d62d098` V345: igual ao app da rede de 04/12 — Perfiladeira sempre Não Preparação, escada de lança acima de 3,00 mm, Espelhar DXF com verificação pelo desenho (pacote 86)
 
 ## 2026-12-03
