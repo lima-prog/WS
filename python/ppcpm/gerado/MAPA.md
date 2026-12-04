@@ -1,4 +1,4 @@
-# Mapa do sistema — Versão 347
+# Mapa do sistema — Versão 348
 
 Gerado por `gerar_python.py` a partir do `index.html`. Não edite à mão: rode o gerador de novo.
 

@@ -10,10 +10,9 @@ import os
 import re
 import threading
 
-# Pastas raiz (definidas pelo Wadson em 04/12/2026). O Google Drive pode estar em outra letra neste PC.
+# Pastas raiz (definidas pelo Wadson em 04/12/2026; X:\\ tirado na V348). O Google Drive pode estar em outra letra neste PC.
 RAIZES = [
     "G:\\.shortcut-targets-by-id\\1QJ57NfcTjhvbinkho-hL7zV2UPrjgZ4d\\PCP-REDE\\PPCPM",
-    "X:\\",
     "G:\\.shortcut-targets-by-id\\1ZwSq5uhu8VPwI99yMC0iAhkM3Ep2MZB1\\LIBERACOES\\LIBERAÇÕES FOCCO",
 ]
 
@@ -72,7 +71,7 @@ def buscar(texto: str, completa: bool = False) -> dict:
             rz = raizes()
             _E["raizes"] = rz
             if not rz:
-                raise RuntimeError("Este computador não acessa nenhuma das pastas raiz (PCP-REDE\\PPCPM, X:\\ "
+                raise RuntimeError("Este computador não acessa nenhuma das pastas raiz (PCP-REDE\\PPCPM "
                                    "ou LIBERAÇÕES FOCCO). Confira o Google Drive e a rede.")
             V = _V()
             achados, nao = V.buscar_dbfs_por_obra(rz, obras, busca_completa=bool(completa),
