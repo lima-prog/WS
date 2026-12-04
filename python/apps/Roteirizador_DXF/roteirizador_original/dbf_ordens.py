@@ -1714,7 +1714,9 @@ def _dbf_escrever_abas(wb, comum, linhas, der, log_fn=_log_nulo, lote=None):
     _dbf_escrever_linhas(ws, [[k[0], k[1], k[2], k[3], k[4], ag[k][0], ag[k][1]]
                               for k in sorted(ag, key=lambda x: (x[0], x[1], _dbf_ord((x[2], x[3])), x[4]))])
     n = ws.max_row
-    ws.append(["TOTAL (muda com o filtro)", None, None, None, None, f"=SUBTOTAL(109,F3:F{n})", f"=SUBTOTAL(109,G3:G{n})"])
+    # sem linhas de dados (n = 2) o intervalo F3:F2 viraria F2:F3 e incluiria a própria célula do total (referência circular no Excel)
+    ws.append(["TOTAL (muda com o filtro)", None, None, None, None,
+               f"=SUBTOTAL(109,F3:F{n})" if n >= 3 else 0, f"=SUBTOTAL(109,G3:G{n})" if n >= 3 else 0])
     for c in ws[ws.max_row]:
         c.font = Font(bold=True)
     ws.auto_filter.ref = f"A2:G{n}"
@@ -1742,8 +1744,9 @@ def _dbf_escrever_abas(wb, comum, linhas, der, log_fn=_log_nulo, lote=None):
             ag[k][2] += d["PESO TT (KG)_V2"]
     _dbf_escrever_linhas(ws, [list(k) + ag[k] for k in sorted(ag, key=lambda x: (x[0], x[3], _dbf_ord((x[4],))))])
     n = ws.max_row
-    ws.append(["TOTAL (muda com o filtro)", None, None, None, None, f"=SUBTOTAL(109,F3:F{n})",
-               f"=SUBTOTAL(109,G3:G{n})", f"=SUBTOTAL(109,H3:H{n})"])
+    ws.append(["TOTAL (muda com o filtro)", None, None, None, None,
+               f"=SUBTOTAL(109,F3:F{n})" if n >= 3 else 0, f"=SUBTOTAL(109,G3:G{n})" if n >= 3 else 0,
+               f"=SUBTOTAL(109,H3:H{n})" if n >= 3 else 0])
     for c in ws[ws.max_row]:
         c.font = Font(bold=True)
     ws.auto_filter.ref = f"A2:H{n}"

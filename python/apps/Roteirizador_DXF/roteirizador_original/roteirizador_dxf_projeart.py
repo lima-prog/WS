@@ -5035,6 +5035,20 @@ def _setor_exibicao(rota, nome_perfil, comp, grp_lic=None, obra_trecho=None):
     return rota
 
 
+def _setor_perfilado_dxf(fluxo, tem_dxf, o):
+    """Peça cujo DXF caiu na pasta Perfiladeira U e C / L: o SETOR mostrado é o da perfiladeira (igual às demais peças de perfilado),
+    mesmo que o código do item (C_PREP, CH_PREP...) mande a rota do HTML para PREPARAÇÃO."""
+    if not tem_dxf:
+        return None
+    f = _norm_cab(fluxo)
+    if f == "PERFILADEIRA U E C":
+        return "PERFILADEIRA U/C"
+    if f in ("PERFILADEIRA L", "PERFILADEIRA L1", "PERFILADEIRA L2"):
+        return _setor_exibicao("PERFILADEIRA L", (o["nome_perfil"] or o["desc_item"]) if o else "", o["comp"] if o else None,
+                               o["grupo_lic"] if o else None, o["of"] if o else None)
+    return None
+
+
 _RE_MARCA_DESCONSIDERAR = re.compile(r"^(?:\d+-\d+_)?(?:SD1|SEZ[1-4])(?:-\d+)?(?:_U)?$")
 
 
@@ -6863,7 +6877,7 @@ def gerar_relatorio_ordens_fluxos(caminho_focco, registros, pasta_saida, log_fn=
         return (ident + [fluxo, centro, corte, furo, dobra, material, esp_txt, _num_limpo(larg), _num_limpo(alt),
                          _num_limpo(peso_unit, 4), _num_limpo(peso_total, 4), arquivos, status] + extra
                 + [seq, tem_furo_txt, obs,
-                   (_setor_exibicao(rota, (o["nome_perfil"] or o["desc_item"]) if o else "", o["comp"] if o else None,
+                   (_setor_perfilado_dxf(fluxo, tem_dxf, o) or _setor_exibicao(rota, (o["nome_perfil"] or o["desc_item"]) if o else "", o["comp"] if o else None,
                                    o["grupo_lic"] if o else None, o["of"] if o else None) or "-"),
                    tipo_pintura_da_ordem(o["mascara"], o["of"], o["marca"], mapa_pintura) if o else "-"])
 

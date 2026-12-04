@@ -141,6 +141,25 @@ def _segmentos_pagina(pagina):
     return np.array(segs, dtype=float).reshape(-1, 4), float(pagina.rect.width * pagina.rect.height)
 
 
+class _Cand(np.ndarray):
+    """Conjunto de traços do desenho; `xadrez` = a vista traz a hachura de chapa xadrez (diagonais dentro do contorno)."""
+    xadrez = False
+
+    def __array_finalize__(self, obj):
+        self.xadrez = getattr(obj, "xadrez", False)
+
+
+def _tem_hachura(segs, lado):
+    """Hachura de chapa xadrez = muitos traços inclinados (nem horizontais nem verticais) e COMPRIDOS dentro do contorno. Setas de cota
+    e letras do texto também são inclinadas, mas curtas - por isso o filtro de comprimento."""
+    if len(segs) < 12 or lado <= 0:
+        return False
+    dx, dy = segs[:, 2] - segs[:, 0], segs[:, 3] - segs[:, 1]
+    comp = np.hypot(dx, dy)
+    ang = np.degrees(np.arctan2(dy, dx)) % 90
+    return int(((ang > 15) & (ang < 75) & (comp >= lado * 0.04)).sum()) >= 12
+
+
 def _componentes(segs, tol=0.6):
     """Agrupa os segmentos que se tocam (extremidades a menos de tol). Devolve lista de arrays de índices."""
     n = len(segs)
@@ -198,8 +217,16 @@ def candidatos_do_desenho(segs, area_pagina):
             cx, cy = (a0 + a1) / 2, (b0 + b1) / 2
             if x0 <= cx <= x1 and y0 <= cy <= y1 and (a1 - a0) <= (x1 - x0) and (b1 - b0) <= (y1 - y0):
                 dentro.append(idx2)
-        cands.append(segs[np.concatenate(dentro)])
-        if len(cands) >= 12:
+        interior = segs[np.concatenate(dentro[1:])] if len(dentro) > 1 else np.zeros((0, 4))
+        hach = _tem_hachura(interior, lado)
+        if len(dentro) > 1:
+            c1 = segs[idx].view(_Cand)                    # só o contorno (sem hachura de xadrez, cotas e texto que caem dentro)
+            c1.xadrez = hach
+            cands.append(c1)
+        c2 = segs[np.concatenate(dentro)].view(_Cand)
+        c2.xadrez = hach
+        cands.append(c2)
+        if len(cands) >= 24:
             break
     return cands
 
@@ -245,22 +272,96 @@ def _nota(a, b, b_dil, a_dil):
     return float(((a & b_dil).sum() / a.sum() + (b & a_dil).sum() / b.sum()) / 2)
 
 
-def comparar(segs_dxf, cands):
-    """Melhor nota SEM espelho e COM espelho do DXF contra o desenho. Devolve (nota_igual, nota_espelhado)."""
+def _preencher(img):
+    """Silhueta: preenche o que o contorno fecha (flood fill a partir da borda). Se o contorno tem fresta e o preenchimento vaza,
+    devolve None (aí só vale a comparação por traços)."""
+    n = img.shape[0]
+    livre = ~img
+    fora = np.zeros_like(img)
+    pilha = [(0, 0)]
+    if not livre[0, 0]:
+        return None
+    fora[0, 0] = True
+    while pilha:
+        y, x = pilha.pop()
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            yy, xx = y + dy, x + dx
+            if 0 <= yy < n and 0 <= xx < n and livre[yy, xx] and not fora[yy, xx]:
+                fora[yy, xx] = True
+                pilha.append((yy, xx))
+    sil = ~fora
+    return sil if sil.sum() > img.sum() * 1.5 else None
+
+
+def _iou(a, b):
+    u = (a | b).sum()
+    return float((a & b).sum() / u) if u else 0.0
+
+
+def _nota_sil(a_img, b_img):
+    sa, sb = _preencher(_dilatar(a_img, 1)), _preencher(_dilatar(b_img, 1))
+    if sa is None or sb is None:
+        return 0.0
+    return _iou(sa, sb)
+
+
+def _cantos(segs):
+    p = np.concatenate([segs[:, :2], segs[:, 2:]])
+    return np.unique(p.round(3), axis=0)
+
+
+def _nota_cantos(dxf_t, cand):
+    """Fração dos cantos do DXF (já girado/espelhado) que existem no desenho, com o desenho posto na mesma escala (pelo maior lado da
+    caixa) - tolerância de ~0,4 % do maior lado (poucos mm numa peça de 1,4 m). Pega diferenças que a silhueta não vê."""
+    a0 = _caixa(dxf_t); c0 = _caixa(cand)
+    la = max(a0[2] - a0[0], a0[3] - a0[1]) or 1.0
+    lc = max(c0[2] - c0[0], c0[3] - c0[1]) or 1.0
+    esc = la / lc
+    pa = _cantos(dxf_t) - np.array([a0[0], a0[1]])
+    pc = (_cantos(cand) - np.array([c0[0], c0[1]])) * esc
+    tol = la * 0.004
+    ok = 0
+    for q in pa:
+        if np.min(np.hypot(pc[:, 0] - q[0], pc[:, 1] - q[1])) <= tol:
+            ok += 1
+    return ok / len(pa)
+
+
+def comparar(segs_dxf, cands, refinar=True, com_cand=False):
+    """Melhor nota SEM espelho e COM espelho do DXF contra o desenho. Devolve (nota_igual, nota_espelhado).
+    Etapa 1 (grade pequena): escolhe o conjunto de traços do desenho que melhor casa com o DXF. Etapa 2 (grade grande, silhueta):
+    refaz a comparação só com esse conjunto, para enxergar diferenças pequenas (ex.: recortes de 74 x 89 mm numa peça de 1,4 m)."""
+    global N
     if len(segs_dxf) == 0 or not cands:
-        return 0.0, 0.0
+        return (0.0, 0.0, None) if com_cand else (0.0, 0.0)
     rd = {(g, e): _rasterizar(_transformar(segs_dxf, g, e)) for g in range(4) for e in (False, True)}
     rd_dil = {k: _dilatar(v) for k, v in rd.items()}
-    melhor = (0.0, 0.0)
-    melhor_max = -1.0
+    melhor, melhor_max, melhor_c = (0.0, 0.0), -1.0, None
     for c in cands:
         rc = _rasterizar(c)
         rc_dil = _dilatar(rc)
         ni = max(_nota(rd[(g, False)], rc, rc_dil, rd_dil[(g, False)]) for g in range(4))
         ne = max(_nota(rd[(g, True)], rc, rc_dil, rd_dil[(g, True)]) for g in range(4))
         if max(ni, ne) > melhor_max:
-            melhor_max, melhor = max(ni, ne), (ni, ne)
-    return melhor
+            melhor_max, melhor, melhor_c = max(ni, ne), (ni, ne), c
+    if refinar and melhor_c is not None and melhor_max >= LIMITE_CONFIANCA * 0.8:
+        N0, N = N, 320
+        try:
+            rc = _rasterizar(melhor_c)
+            si = max(_nota_sil(_rasterizar(_transformar(segs_dxf, g, False)), rc) for g in range(4))
+            se = max(_nota_sil(_rasterizar(_transformar(segs_dxf, g, True)), rc) for g in range(4))
+        finally:
+            N = N0
+        if max(si, se) > 0:
+            if abs(si - se) < MARGEM:                   # silhueta quase igual (recortes pequenos): desempata pelos cantos
+                vi = max(_nota_cantos(_transformar(segs_dxf, g, False), melhor_c) for g in range(4))
+                ve = max(_nota_cantos(_transformar(segs_dxf, g, True), melhor_c) for g in range(4))
+                if abs(vi - ve) >= 0.15:
+                    b = max(si, se); d = (vi - ve) / 2
+                    r = (min(1.0, max(0.0, b + d)), min(1.0, max(0.0, b - d)))
+                    return r + (melhor_c,) if com_cand else r
+            return (si, se, melhor_c) if com_cand else (si, se)
+    return melhor + (melhor_c,) if com_cand else melhor
 
 
 def _segmentos_do_desenho(caminho, tipo, log=None):
@@ -306,8 +407,12 @@ def verificar(doc_dxf, nome_dxf, idx, desenho_mostra_face_xadrez=False):
     except Exception as ex:
         return {"status": "nao_comparou", "desenho": caminho, "detalhe": str(ex)}
     segs = segmentos_dxf(doc_dxf)
-    ni, ne = comparar(segs, cands)
+    ni, ne, cand = comparar(segs, cands, com_cand=True)
     det = f"nota igual={ni:.2f} / espelhada={ne:.2f}"
+    hachurado = bool(getattr(cand, "xadrez", False))
+    if hachurado and not desenho_mostra_face_xadrez:
+        desenho_mostra_face_xadrez = True                    # a vista do desenho traz a hachura do xadrez: ela mostra a face xadrez
+        det += " | vista com hachura de xadrez (face xadrez)"
     if max(ni, ne) < LIMITE_CONFIANCA:
         return {"status": "nao_comparou", "desenho": caminho, "detalhe": "o desenho não mostra a peça na mesma vista do DXF (" + det + ")"}
     if abs(ni - ne) < MARGEM:
