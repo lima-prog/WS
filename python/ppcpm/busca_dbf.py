@@ -77,7 +77,8 @@ def buscar(texto: str, completa: bool = False) -> dict:
             achados, nao = V.buscar_dbfs_por_obra(rz, obras, busca_completa=bool(completa),
                                                   progresso=lambda m: _E.update(msg=str(m)))
             achados = [str(a) for a in (achados or [])]
-            _E["achados"] = [a for a in achados if a.lower().endswith(".csv")]
+            # V349: obra com os dois desenhos (_L1 e _L2) traz os dois arquivos, em ordem (L1, L2)
+            _E["achados"] = sorted({a for a in achados if a.lower().endswith(".csv")}, key=lambda x: os.path.basename(x).upper())
             _E["outros"] = [os.path.basename(a) for a in achados if not a.lower().endswith(".csv")]
             _E["nao"] = list(nao or [])
             _E["msg"] = f"{len(_E['achados'])} arquivo(s) CSV encontrado(s)."
