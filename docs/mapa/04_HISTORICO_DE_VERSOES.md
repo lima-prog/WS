@@ -7,6 +7,7 @@
 
 ## 2026-12-07
 
+- `fa99b92` V360: selo de tempo do aviso do Focco com texto preto
 - `3f50271` V359: aviso "carregado com sucesso" do Focco mostra o tempo que levou
 - `19bfb2c` V358: Tela inicial — Status mostra Entregue quando marcada como impressa
 - `dc5dd27` V357: Ponte Focco pelo PC — sincronização automática pelo pro-consulta (pacote 89)
