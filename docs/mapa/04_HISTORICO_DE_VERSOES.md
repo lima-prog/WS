@@ -7,6 +7,7 @@
 
 ## 2026-12-07
 
+- `9ac38cf` V362: Exportar Excel da Análise DBF x Focco salva direto na pasta da obra (pacote 91)
 - `3f25d27` V361: Ponte Focco busca relatórios grandes em partes (pacote 90)
 - `fa99b92` V360: selo de tempo do aviso do Focco com texto preto
 - `3f50271` V359: aviso "carregado com sucesso" do Focco mostra o tempo que levou
