@@ -7,6 +7,7 @@
 
 ## 2026-12-07
 
+- `5e1f522` V356: Análise DBF x Focco — temporizador na sincronização com o Focco
 - `7d6603e` V355: Tela inicial — coluna Impressão: Impressa nos pacotes normais, Validada só no 9999
 
 ## 2026-12-04
