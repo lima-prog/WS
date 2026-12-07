@@ -30,8 +30,9 @@ COLS = ['OBRA', 'SUB TRECHO', 'GRP LIC', 'MARCA', 'CLASS ITEM NIV 3', 'CLASS ITE
 SQL = """SELECT F3IGI_RET_CONF(m1.ID,'OBRA') OBRA, REPLACE(F3IGI_RET_CONF(m1.ID,'SUB_TRECHO'),'-','_') SUB_TRECHO, F3IGI_RET_CONF(m1.ID,'GRP_LIC') GRP_LIC, F3IGI_RET_CONF(m1.ID,'MARCA') MARCA, RETORNA_DESC_CLAS_ITEM(en.GRP_CLAS_ID,3,1) N3, RETORNA_DESC_CLAS_ITEM(en.GRP_CLAS_ID,4,1) N4, t1.COD_ITEM, t1.DESC_TECNICA, u.COD_UNID_MED UM, SUM(es.QTDE_CORRIGIDA*ip.QTDE) QTDE_CORRIGIDA
 FROM TITENS_COMPL_PDV c, TITENS_PDV ip, TPEDIDOS_VENDA p, TITENS_COMERCIAL cm, TITENS_EMPR e, TITENS_ENGENHARIA en, F3IGI_RETORNA_ESTRUTURA es, TITENS_EMPR e1, TITENS t1, TITENS_ENGENHARIA en1, TMASC_ITEM m1, TITENS_ESTOQUE est, TUNID_MED u
 WHERE ip.ID = c.ITPDV_ID AND m1.ID(+) = ip.TMASC_ITEM_ID AND cm.ID = ip.ITCM_ID AND p.ID = ip.PDV_ID AND e.ID = cm.ITEMPR_ID AND e.ID = en.ITEMPR_ID AND t1.ID = e1.ITEM_ID AND e1.ID = en1.ITEMPR_ID AND u.ID = est.UNID_MED_ID AND e1.ID = est.ITEMPR_ID AND c.IS_PAI = 0 AND p.NUM_PEDIDO LIKE '{obra}%' AND F3IGI_RET_CONF(m1.ID,'OBRA') = '{obra}' AND F3IGI_RET_CONF(m1.ID,'SUB_TRECHO') = '{sub}' AND es.ITEMPR_ID_ORIG = e.ID AND es.TMASC_ITEM_ID_ORIG = ip.TMASC_ITEM_ID AND es.ITEMPR_ID = e1.ID AND en.TP_ITEM = 'F' AND en1.TP_ITEM = 'C'
-GROUP BY F3IGI_RET_CONF(m1.ID,'OBRA'), REPLACE(F3IGI_RET_CONF(m1.ID,'SUB_TRECHO'),'-','_'), F3IGI_RET_CONF(m1.ID,'GRP_LIC'), F3IGI_RET_CONF(m1.ID,'MARCA'), RETORNA_DESC_CLAS_ITEM(en.GRP_CLAS_ID,3,1), RETORNA_DESC_CLAS_ITEM(en.GRP_CLAS_ID,4,1), t1.COD_ITEM, t1.DESC_TECNICA, u.COD_UNID_MED ORDER BY 3,4,7"""
+GROUP BY F3IGI_RET_CONF(m1.ID,'OBRA'), REPLACE(F3IGI_RET_CONF(m1.ID,'SUB_TRECHO'),'-','_'), F3IGI_RET_CONF(m1.ID,'GRP_LIC'), F3IGI_RET_CONF(m1.ID,'MARCA'), RETORNA_DESC_CLAS_ITEM(en.GRP_CLAS_ID,3,1), RETORNA_DESC_CLAS_ITEM(en.GRP_CLAS_ID,4,1), t1.COD_ITEM, t1.DESC_TECNICA, u.COD_UNID_MED ORDER BY 3,4,7,5,6,8,9,2,1 OFFSET {ini} ROWS FETCH NEXT {lote} ROWS ONLY"""
 
+LOTE = 120   # V361: o pro-consulta entrega no máximo 300 linhas / 30 KB por consulta → busca em partes
 _RE_OBRA = re.compile(r"^\d{1,6}$")
 _RE_SUB = re.compile(r"^[0-9A-Za-z]{1,8}-[0-9A-Za-z]{1,8}$")
 _lock = threading.Lock()
@@ -213,31 +214,36 @@ def puxar(obra: str, sub: str) -> dict:
         return {"ok": False, "msg": "Obra / sub-trecho inválido."}
     with _lock:
         t0 = time.time()
-        try:
-            txt = _chamar(SQL.format(obra=obra, sub=sub))
-        except Exception as e:
-            _ULT.update(quando=time.strftime("%d/%m/%Y %H:%M:%S"), ok=False, msg=str(e))
-            _log("ERRO %s/%s: %s" % (obra, sub, e))
-            return {"ok": False, "msg": str(e)}
-        corpo = txt.strip()
-        if not corpo.upper().startswith("OBRA,"):
-            msg = corpo.splitlines()[0][:300] if corpo else "Resposta vazia do pro-consulta."
-            _ULT.update(quando=time.strftime("%d/%m/%Y %H:%M:%S"), ok=False, msg=msg)
-            _log("ERRO %s/%s: %s" % (obra, sub, msg))
-            return {"ok": False, "msg": msg}
         linhas = []
-        for r in csv.reader(io.StringIO(corpo)):
-            if not r or r[0].upper() == "OBRA":
-                continue
-            if len(r) != len(COLS) or not r[0].strip().isdigit():
-                break   # rodapé / aviso de amostra
-            d = dict(zip(COLS, r))
-            d["OBRA"] = _num(d["OBRA"])
-            d["COD ITEM"] = _num(d["COD ITEM"])
-            d["QTDE CORRIGIDA"] = float(str(d["QTDE CORRIGIDA"]).replace(",", ".") or 0)
-            linhas.append(d)
-        if "amostra" in corpo.lower() and len(linhas) >= 5000:
-            return {"ok": False, "msg": "Relatório grande demais para a ponte (veio só uma amostra)."}
+        ini = 0
+        while True:
+            try:
+                txt = _chamar(SQL.format(obra=obra, sub=sub, ini=ini, lote=LOTE), LOTE + 10)
+            except Exception as e:
+                _ULT.update(quando=time.strftime("%d/%m/%Y %H:%M:%S"), ok=False, msg=str(e))
+                _log("ERRO %s/%s: %s" % (obra, sub, e))
+                return {"ok": False, "msg": str(e)}
+            corpo = txt.strip()
+            if not corpo.upper().startswith("OBRA,"):
+                msg = corpo.splitlines()[0][:300] if corpo else "Resposta vazia do pro-consulta."
+                _ULT.update(quando=time.strftime("%d/%m/%Y %H:%M:%S"), ok=False, msg=msg)
+                _log("ERRO %s/%s (a partir da linha %d): %s" % (obra, sub, ini, msg))
+                return {"ok": False, "msg": msg}
+            parte = []
+            for r in csv.reader(io.StringIO(corpo)):
+                if not r or r[0].upper() == "OBRA":
+                    continue
+                if len(r) != len(COLS) or not r[0].strip().isdigit():
+                    break   # rodapé / aviso
+                d = dict(zip(COLS, r))
+                d["OBRA"] = _num(d["OBRA"])
+                d["COD ITEM"] = _num(d["COD ITEM"])
+                d["QTDE CORRIGIDA"] = float(str(d["QTDE CORRIGIDA"]).replace(",", ".") or 0)
+                parte.append(d)
+            linhas += parte
+            if len(parte) < LOTE or ini > 50000:
+                break
+            ini += LOTE
         seg = round(time.time() - t0, 1)
         _ULT.update(quando=time.strftime("%d/%m/%Y %H:%M:%S"), ok=True, msg="%s/%s: %d linhas em %ss" % (obra, sub, len(linhas), seg))
         _log("OK %s/%s: %d linhas em %ss" % (obra, sub, len(linhas), seg))
