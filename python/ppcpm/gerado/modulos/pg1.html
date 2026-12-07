@@ -2397,7 +2397,7 @@ $('#an-focco-btn').onclick = async () => { const f = await escolherArquivos(ACC_
 (function () {
   const TIT = 'SISTEMA PPCPM - RELATÓRIO DO FOCCO';
   const COLS = ['OBRA', 'SUB TRECHO', 'GRP LIC', 'MARCA', 'CLASS ITEM NIV 3', 'CLASS ITEM NIV 4', 'COD ITEM', 'DESC TECNICA', 'UM', 'QTDE CORRIGIDA', 'G TOTAL GERAL'];
-  const avisa = (msg, ic, tit) => { try { if (top.__avisa) return top.__avisa(msg, { titulo: tit || TIT, icone: ic || 'info' }); } catch (e) { } return modal({ titulo: tit || TIT, html: '<p>' + esc(msg).replace(/\n/g, '<br>') + '</p>' }); };
+  const avisa = (msg, ic, tit, selo, seloDica) => { try { if (top.__avisa) return top.__avisa(msg, { titulo: tit || TIT, icone: ic || 'info', selo, seloDica }); } catch (e) { } return modal({ titulo: tit || TIT, html: '<p>' + esc(msg).replace(/\n/g, '<br>') + '</p>' }); };
   const pergunta = (msg, op) => { try { if (top.__pergunta) return top.__pergunta(msg, Object.assign({ titulo: TIT }, op)); } catch (e) { } return Promise.resolve(confirm(msg)); };
   const sb = () => { try { return top.__SB && top.__SB(); } catch (e) { return null; } };
   const quem = () => { try { const u = top.__USER && top.__USER(); return u ? String(u.n || u.nome || u.l || u.email || u.id || '') : ''; } catch (e) { return ''; } };
@@ -2473,7 +2473,8 @@ $('#an-focco-btn').onclick = async () => { const f = await escolherArquivos(ACC_
             clearInterval(relogio); cxT.className = 'an-tempo ok'; cxT.innerHTML = '⏱ ' + mmss(Date.now() - t0) + ' <small>concluído</small>';
             cxS.classList.add('fim'); cxSn.classList.add('ok'); cxSn.textContent = (reg.qtd_linhas || reg.linhas.length) + ' linhas';
             await carregar(reg); await new Promise(r => setTimeout(r, 900)); esconderSinc();
-            return avisa('✅ Relatório do Focco carregado com sucesso: obra ' + reg.obra + ' / ' + reg.sub_trecho + ' — ' + (reg.qtd_linhas || reg.linhas.length) + ' linha(s).', 'ok', 'Concluído');
+            const levou = reg.pedido_em && reg.sincronizado_em ? Math.max(0, new Date(reg.sincronizado_em) - new Date(reg.pedido_em)) : Date.now() - t0;   /* V359: do clique em Sincronizar até o relatório chegar no banco */
+            return avisa('✅ Relatório do Focco carregado com sucesso: obra ' + reg.obra + ' / ' + reg.sub_trecho + ' — ' + (reg.qtd_linhas || reg.linhas.length) + ' linha(s).', 'ok', 'Concluído', '⏱ ' + mmss(levou), 'Tempo para puxar o relatório do Focco (do clique em Sincronizar até chegar no banco)');
           }
           esconderSinc();
           return avisa(reg.status === 'vazio' ? 'O Focco não tem linhas para a obra ' + o.obra + ' / ' + o.sub + '.\nConfira a obra e o sub-trecho.' : 'A sincronização de ' + o.obra + ' / ' + o.sub + ' deu erro: ' + (reg.mensagem || ''), 'alerta');

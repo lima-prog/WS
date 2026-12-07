@@ -46,6 +46,8 @@ function avisa(msg,op){try{
  fundo.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(20,30,50,.45);display:flex;align-items:center;justify-content:center;padding:16px;font-family:"Segoe UI",Roboto,Arial,sans-serif';
  var c=d.createElement('div');c.style.cssText=__pjCaixa+(er?';border-top-color:#dc2626':'');__pjEntrar(c);
  var t=er?__pjTitulo(d,__pjT('SISTEMA PPCPM - ERRO'),'info','#dc2626'):__pjTitulo(d,__pjT('SISTEMA PPCPM - AVISA'),'info');
+ /* V359: selo opcional no canto direito do título (ex.: tempo que levou para puxar o relatório do Focco) */
+ if(op&&op.selo&&!er){var sl=d.createElement('span');sl.textContent=String(op.selo);if(op.seloDica)sl.title=String(op.seloDica);sl.style.cssText='margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:6px;background:#ecfdf5;border:1px solid #a7e3c4;color:#15803d;font:700 13px/1 ui-monospace,Consolas,monospace;cursor:default';t.appendChild(sl)}
  var m=d.createElement('div');m.style.cssText=__pjCorpo+'font-size:14px;line-height:1.55;white-space:pre-wrap;word-break:break-word;max-height:55vh;overflow:auto;color:#000';
  if(er){var p1=d.createElement('div');p1.textContent=er.p;p1.style.cssText='font-size:15px;color:#000;margin-bottom:8px';m.appendChild(p1);
   var p2=d.createElement('div');p2.textContent=er.d;p2.style.cssText='font-size:13.5px;color:#4b5563;line-height:1.55';m.appendChild(p2);

@@ -1,4 +1,4 @@
-# Mapa do sistema — Versão 358
+# Mapa do sistema — Versão 359
 
 Gerado por `gerar_python.py` a partir do `index.html`. Não edite à mão: rode o gerador de novo.
 
@@ -6,7 +6,7 @@ Gerado por `gerar_python.py` a partir do `index.html`. Não edite à mão: rode 
 |---|---|
 | `css/sistema.css` | 166 KB |
 | `js/supabase.js` | 213 KB |
-| `modulos/pg1.html` | 175 KB |
+| `modulos/pg1.html` | 176 KB |
 | `modulos/pg2.html` | 67 KB |
 | `modulos/pg3.html` | 37 KB |
 | `modulos/pg4.html` | 56 KB |
@@ -28,7 +28,7 @@ Gerado por `gerar_python.py` a partir do `index.html`. Não edite à mão: rode 
 | `modulos/pg21.html` | 52 KB |
 | `modulos/pg22.html` | 85 KB |
 | `js/sistema.js` | 265 KB |
-| `molde.html` | 81 KB |
+| `molde.html` | 82 KB |
 | `config.json` | 4 KB |
 
 ## Menu de programas
