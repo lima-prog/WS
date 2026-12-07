@@ -5,6 +5,10 @@
 > "pacote N" = versão do Python instalado nos PCs. Versões antes da V110 ficaram no projeto antigo (não estão aqui).
 
 
+## 2026-12-07
+
+- `7d6603e` V355: Tela inicial — coluna Impressão: Impressa nos pacotes normais, Validada só no 9999
+
 ## 2026-12-04
 
 - `d8be245` V354: Sincronizar com animação esperando o relatório e carregando sozinho
