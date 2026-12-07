@@ -7,6 +7,7 @@
 
 ## 2026-12-07
 
+- `dc5dd27` V357: Ponte Focco pelo PC — sincronização automática pelo pro-consulta (pacote 89)
 - `5e1f522` V356: Análise DBF x Focco — temporizador na sincronização com o Focco
 - `7d6603e` V355: Tela inicial — coluna Impressão: Impressa nos pacotes normais, Validada só no 9999
 
