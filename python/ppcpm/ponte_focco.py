@@ -1,0 +1,260 @@
+"""V357 — Ponte Focco pelo PC (opção 1, aprovada pelo TI em 07/12/2026).
+
+O PPCPM instalado no PC do Wadson abre o pro-consulta do mesmo jeito que o Claude
+abre (servidor MCP local, por stdio) e chama a ferramenta consultar_sql com o
+relatório "Necessidades Líquidas do Pedido de Venda - Comprados".
+
+- Usa a configuração do pro-consulta que já está neste PC (Claude Desktop). Nenhuma
+  senha ou chave fica no código nem passa pelo sistema: o pro-consulta usa o acesso
+  da pessoa deste PC, e continua valendo o painel de acessos dele.
+- Só roda no próprio computador (rota /api/pc/, local).
+- Sem PowerShell: o processo é aberto direto, sem janela.
+"""
+import csv
+import glob
+import io
+import json
+import os
+import queue
+import re
+import shutil
+import subprocess
+import threading
+import time
+
+from .config import PASTA_DADOS
+
+COLS = ['OBRA', 'SUB TRECHO', 'GRP LIC', 'MARCA', 'CLASS ITEM NIV 3', 'CLASS ITEM NIV 4',
+        'COD ITEM', 'DESC TECNICA', 'UM', 'QTDE CORRIGIDA']
+
+SQL = """SELECT F3IGI_RET_CONF(m1.ID,'OBRA') OBRA, REPLACE(F3IGI_RET_CONF(m1.ID,'SUB_TRECHO'),'-','_') SUB_TRECHO, F3IGI_RET_CONF(m1.ID,'GRP_LIC') GRP_LIC, F3IGI_RET_CONF(m1.ID,'MARCA') MARCA, RETORNA_DESC_CLAS_ITEM(en.GRP_CLAS_ID,3,1) N3, RETORNA_DESC_CLAS_ITEM(en.GRP_CLAS_ID,4,1) N4, t1.COD_ITEM, t1.DESC_TECNICA, u.COD_UNID_MED UM, SUM(es.QTDE_CORRIGIDA*ip.QTDE) QTDE_CORRIGIDA
+FROM TITENS_COMPL_PDV c, TITENS_PDV ip, TPEDIDOS_VENDA p, TITENS_COMERCIAL cm, TITENS_EMPR e, TITENS_ENGENHARIA en, F3IGI_RETORNA_ESTRUTURA es, TITENS_EMPR e1, TITENS t1, TITENS_ENGENHARIA en1, TMASC_ITEM m1, TITENS_ESTOQUE est, TUNID_MED u
+WHERE ip.ID = c.ITPDV_ID AND m1.ID(+) = ip.TMASC_ITEM_ID AND cm.ID = ip.ITCM_ID AND p.ID = ip.PDV_ID AND e.ID = cm.ITEMPR_ID AND e.ID = en.ITEMPR_ID AND t1.ID = e1.ITEM_ID AND e1.ID = en1.ITEMPR_ID AND u.ID = est.UNID_MED_ID AND e1.ID = est.ITEMPR_ID AND c.IS_PAI = 0 AND p.NUM_PEDIDO LIKE '{obra}%' AND F3IGI_RET_CONF(m1.ID,'OBRA') = '{obra}' AND F3IGI_RET_CONF(m1.ID,'SUB_TRECHO') = '{sub}' AND es.ITEMPR_ID_ORIG = e.ID AND es.TMASC_ITEM_ID_ORIG = ip.TMASC_ITEM_ID AND es.ITEMPR_ID = e1.ID AND en.TP_ITEM = 'F' AND en1.TP_ITEM = 'C'
+GROUP BY F3IGI_RET_CONF(m1.ID,'OBRA'), REPLACE(F3IGI_RET_CONF(m1.ID,'SUB_TRECHO'),'-','_'), F3IGI_RET_CONF(m1.ID,'GRP_LIC'), F3IGI_RET_CONF(m1.ID,'MARCA'), RETORNA_DESC_CLAS_ITEM(en.GRP_CLAS_ID,3,1), RETORNA_DESC_CLAS_ITEM(en.GRP_CLAS_ID,4,1), t1.COD_ITEM, t1.DESC_TECNICA, u.COD_UNID_MED ORDER BY 3,4,7"""
+
+_RE_OBRA = re.compile(r"^\d{1,6}$")
+_RE_SUB = re.compile(r"^[0-9A-Za-z]{1,8}-[0-9A-Za-z]{1,8}$")
+_lock = threading.Lock()
+_ULT = {"quando": "", "ok": None, "msg": ""}
+LOG = PASTA_DADOS / "ponte_focco.log"
+
+
+def _log(txt: str) -> None:
+    try:
+        PASTA_DADOS.mkdir(parents=True, exist_ok=True)
+        antigo = LOG.read_text(encoding="utf-8", errors="replace")[-20000:] if LOG.exists() else ""
+        LOG.write_text(antigo + time.strftime("%d/%m/%Y %H:%M:%S ") + txt.rstrip() + "\n", encoding="utf-8")
+    except Exception:
+        pass
+
+
+def _norm(s) -> str:
+    return re.sub(r"[^a-z0-9]", "", str(s or "").lower())
+
+
+# ---------- achar como o pro-consulta é aberto neste PC ----------
+def _pastas_claude() -> list:
+    out = []
+    ap = os.environ.get("APPDATA")
+    if ap:
+        out.append(os.path.join(ap, "Claude"))
+    la = os.environ.get("LOCALAPPDATA")
+    if la:   # Claude instalado pela loja (MSIX)
+        out += glob.glob(os.path.join(la, "Packages", "Claude_*", "LocalCache", "Roaming", "Claude"))
+    return [p for p in out if os.path.isdir(p)]
+
+
+def _subst(v: str, base: str, uc: dict) -> str:
+    v = str(v)
+    v = v.replace("${__dirname}", base).replace("${HOME}", os.path.expanduser("~"))
+    v = v.replace("${DOCUMENTS}", os.path.join(os.path.expanduser("~"), "Documents"))
+    v = v.replace("${DESKTOP}", os.path.join(os.path.expanduser("~"), "Desktop"))
+    v = v.replace("${pathSeparator}", os.sep).replace("${/}", os.sep)
+    return re.sub(r"\$\{user_config\.([^}]+)\}", lambda m: str(uc.get(m.group(1), "")), v)
+
+
+def achar() -> dict:
+    """Devolve {command, args, env, fonte} ou {erro}. env nunca sai daqui para a tela."""
+    manual = PASTA_DADOS / "ponte_focco.json"   # opcional: {"command": "...", "args": [...]}
+    if manual.exists():
+        try:
+            d = json.loads(manual.read_text(encoding="utf-8"))
+            if d.get("command"):
+                return {"command": d["command"], "args": list(d.get("args") or []), "env": dict(d.get("env") or {}), "cwd": d.get("cwd"), "fonte": str(manual)}
+        except Exception as e:
+            return {"erro": "ponte_focco.json inválido: %s" % e}
+    for pasta in _pastas_claude():
+        cfg = os.path.join(pasta, "claude_desktop_config.json")
+        if os.path.isfile(cfg):
+            try:
+                srv = (json.load(open(cfg, encoding="utf-8")).get("mcpServers") or {})
+                for nome, d in srv.items():
+                    if "proconsulta" in _norm(nome) and d.get("command"):
+                        return {"command": d["command"], "args": list(d.get("args") or []), "env": dict(d.get("env") or {}), "cwd": d.get("cwd"), "fonte": "Claude Desktop (configuração)"}
+            except Exception:
+                pass
+        ext = os.path.join(pasta, "Claude Extensions")
+        for man in glob.glob(os.path.join(ext, "*", "manifest.json")):
+            try:
+                m = json.load(open(man, encoding="utf-8"))
+            except Exception:
+                continue
+            if "proconsulta" not in _norm(m.get("name")) + _norm(m.get("display_name")):
+                continue
+            base = os.path.dirname(man)
+            uc = {}
+            sets = os.path.join(pasta, "Claude Extensions Settings", os.path.basename(base) + ".json")
+            if os.path.isfile(sets):
+                try:
+                    uc = json.load(open(sets, encoding="utf-8")).get("userConfig") or {}
+                except Exception:
+                    uc = {}
+            for k, d in ((m.get("user_config") or {}).items()):
+                if k not in uc and isinstance(d, dict) and "default" in d:
+                    uc[k] = d["default"]
+            mc = ((m.get("server") or {}).get("mcp_config") or {})
+            if not mc.get("command"):
+                continue
+            return {"command": _subst(mc["command"], base, uc), "args": [_subst(a, base, uc) for a in (mc.get("args") or [])],
+                    "env": {k: _subst(v, base, uc) for k, v in (mc.get("env") or {}).items()}, "cwd": base, "fonte": "Claude Desktop (extensão)"}
+    return {"erro": "Não achei o pro-consulta neste PC (Claude Desktop)."}
+
+
+# ---------- cliente MCP (stdio, JSON por linha) ----------
+def _chamar(sql: str, max_linhas: int = 5000, prazo: float = 240.0) -> str:
+    c = achar()
+    if c.get("erro"):
+        raise RuntimeError(c["erro"])
+    cmd = c["command"]
+    achado = shutil.which(cmd) or cmd
+    env = dict(os.environ)
+    env.update({k: str(v) for k, v in (c.get("env") or {}).items()})
+    flags = 0x08000000 if os.name == "nt" else 0   # CREATE_NO_WINDOW
+    cwd = c.get("cwd") if c.get("cwd") and os.path.isdir(c.get("cwd")) else None
+    err = open(LOG.with_suffix(".stderr.log"), "w", encoding="utf-8", errors="replace") if PASTA_DADOS.exists() else subprocess.DEVNULL
+    p = subprocess.Popen([achado] + c["args"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err,
+                         env=env, cwd=cwd, creationflags=flags)
+    fila: "queue.Queue" = queue.Queue()
+
+    def ler():
+        for linha in iter(p.stdout.readline, b""):
+            fila.put(linha)
+        fila.put(None)
+    threading.Thread(target=ler, daemon=True).start()
+
+    def enviar(o):
+        p.stdin.write((json.dumps(o) + "\n").encode("utf-8"))
+        p.stdin.flush()
+
+    def esperar(i, ate):
+        while True:
+            resto = ate - time.time()
+            if resto <= 0:
+                raise RuntimeError("O pro-consulta não respondeu a tempo.")
+            try:
+                l = fila.get(timeout=resto)
+            except queue.Empty:
+                continue
+            if l is None:
+                raise RuntimeError("O pro-consulta fechou antes de responder (veja ponte_focco.stderr.log).")
+            try:
+                o = json.loads(l.decode("utf-8", "replace"))
+            except Exception:
+                continue
+            if o.get("id") == i:
+                if o.get("error"):
+                    raise RuntimeError(str(o["error"].get("message") or o["error"]))
+                return o.get("result") or {}
+    try:
+        fim = time.time() + prazo
+        enviar({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+            "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "SISTEMA-PPCPM", "version": "1"}}})
+        esperar(1, min(fim, time.time() + 120))
+        enviar({"jsonrpc": "2.0", "method": "notifications/initialized"})
+        enviar({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {
+            "name": "consultar_sql", "arguments": {"sql": sql, "perfil": "focco", "max_linhas": max_linhas}}})
+        r = esperar(2, fim)
+        txt = "\n".join(str(x.get("text") or "") for x in (r.get("content") or []) if isinstance(x, dict))
+        if r.get("isError"):
+            raise RuntimeError(txt.strip()[:400] or "Erro no pro-consulta.")
+        return txt
+    finally:
+        try:
+            p.stdin.close()
+        except Exception:
+            pass
+        try:
+            if err is not subprocess.DEVNULL:
+                err.close()
+        except Exception:
+            pass
+        try:
+            p.terminate()
+            p.wait(5)
+        except Exception:
+            try:
+                p.kill()
+            except Exception:
+                pass
+
+
+def _num(v):
+    try:
+        f = float(str(v).replace(",", "."))
+        return int(f) if f.is_integer() and "." not in str(v) else f
+    except Exception:
+        return v
+
+
+def puxar(obra: str, sub: str) -> dict:
+    """Roda o relatório no Focco e devolve as linhas no formato salvo no banco do app."""
+    obra, sub = str(obra or "").strip(), str(sub or "").strip()
+    if not _RE_OBRA.match(obra) or not _RE_SUB.match(sub):
+        return {"ok": False, "msg": "Obra / sub-trecho inválido."}
+    with _lock:
+        t0 = time.time()
+        try:
+            txt = _chamar(SQL.format(obra=obra, sub=sub))
+        except Exception as e:
+            _ULT.update(quando=time.strftime("%d/%m/%Y %H:%M:%S"), ok=False, msg=str(e))
+            _log("ERRO %s/%s: %s" % (obra, sub, e))
+            return {"ok": False, "msg": str(e)}
+        corpo = txt.strip()
+        if not corpo.upper().startswith("OBRA,"):
+            msg = corpo.splitlines()[0][:300] if corpo else "Resposta vazia do pro-consulta."
+            _ULT.update(quando=time.strftime("%d/%m/%Y %H:%M:%S"), ok=False, msg=msg)
+            _log("ERRO %s/%s: %s" % (obra, sub, msg))
+            return {"ok": False, "msg": msg}
+        linhas = []
+        for r in csv.reader(io.StringIO(corpo)):
+            if not r or r[0].upper() == "OBRA":
+                continue
+            if len(r) != len(COLS) or not r[0].strip().isdigit():
+                break   # rodapé / aviso de amostra
+            d = dict(zip(COLS, r))
+            d["OBRA"] = _num(d["OBRA"])
+            d["COD ITEM"] = _num(d["COD ITEM"])
+            d["QTDE CORRIGIDA"] = float(str(d["QTDE CORRIGIDA"]).replace(",", ".") or 0)
+            linhas.append(d)
+        if "amostra" in corpo.lower() and len(linhas) >= 5000:
+            return {"ok": False, "msg": "Relatório grande demais para a ponte (veio só uma amostra)."}
+        seg = round(time.time() - t0, 1)
+        _ULT.update(quando=time.strftime("%d/%m/%Y %H:%M:%S"), ok=True, msg="%s/%s: %d linhas em %ss" % (obra, sub, len(linhas), seg))
+        _log("OK %s/%s: %d linhas em %ss" % (obra, sub, len(linhas), seg))
+        return {"ok": True, "linhas": linhas, "n": len(linhas), "soma": round(sum(x["QTDE CORRIGIDA"] for x in linhas), 6), "segundos": seg}
+
+
+def estado() -> dict:
+    c = achar()
+    return {"ok": not c.get("erro"), "fonte": c.get("fonte", ""), "erro": c.get("erro", ""),
+            "comando": os.path.basename(str(c.get("command") or "")), "ultima": dict(_ULT)}
+
+
+def testar() -> dict:
+    t0 = time.time()
+    try:
+        txt = _chamar("SELECT COUNT(*) N FROM TUNID_MED", 5, 120)
+        ok = txt.strip().upper().startswith("N")
+        return {"ok": ok, "msg": ("Ponte funcionando: o Focco respondeu em %.1fs." % (time.time() - t0)) if ok else txt.strip()[:300]}
+    except Exception as e:
+        return {"ok": False, "msg": str(e)}

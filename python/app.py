@@ -376,6 +376,13 @@ class Sistema(BaseHTTPRequestHandler):
                 if acao == "dbf_cancelar":   # V352
                     return self._json(busca_dbf.cancelar())
                 return self._json(busca_dbf.buscar(q.get("obras", ""), q.get("completa") == "1"))
+            if acao in ("focco_ponte", "focco_puxar", "focco_testar"):   # V357: Ponte Focco pelo PC (pro-consulta deste PC)
+                from ppcpm import ponte_focco
+                if acao == "focco_puxar":
+                    return self._json(ponte_focco.puxar(q.get("obra", ""), q.get("sub", "")))
+                if acao == "focco_testar":
+                    return self._json(ponte_focco.testar())
+                return self._json(ponte_focco.estado())
             if acao == "ocupados":   # V307: telas que ainda estão processando (pergunta antes de apagar/fechar)
                 from ppcpm import sessao
                 return self._json({"ok": True, "pg": sessao.ocupados()})
