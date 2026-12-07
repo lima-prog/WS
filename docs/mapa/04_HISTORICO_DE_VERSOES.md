@@ -7,6 +7,7 @@
 
 ## 2026-12-07
 
+- `3f50271` V359: aviso "carregado com sucesso" do Focco mostra o tempo que levou
 - `19bfb2c` V358: Tela inicial — Status mostra Entregue quando marcada como impressa
 - `dc5dd27` V357: Ponte Focco pelo PC — sincronização automática pelo pro-consulta (pacote 89)
 - `5e1f522` V356: Análise DBF x Focco — temporizador na sincronização com o Focco
