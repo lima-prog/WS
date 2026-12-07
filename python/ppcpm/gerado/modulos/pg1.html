@@ -2544,9 +2544,75 @@ $('#an-analisar').onclick = () => {
     },
   });
 };
+/* V362: Exportar Excel salva direto na pasta da obra em "18. FOCCO ERP\04. GO LIVE\02. Validação Peso LIC x POSIÇÕES\OF <obra> - <nome>"
+   (PPCPM instalado). Sem pasta → pergunta Continuar/Cancelar e cria. Já tem validação deste OF-trecho → não salva de novo
+   (para refazer, apaga o relatório que está lá). No navegador (sem o PPCPM instalado) continua baixando no Downloads. */
+const anVal = (() => {
+  const local = (() => { try { return /^(127\.0\.0\.1|localhost)$/.test(top.location.hostname); } catch (e) { return false; } })();   /* a tela roda num iframe srcdoc: o endereço é o da janela principal */
+  const CAB = { 'X-PPCPM': '1' };
+  const TIT = 'SISTEMA PPCPM - VALIDAÇÃO DE PESO';
+  const mmss = ms => { const t = Math.max(0, Math.round(ms / 1000)); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
+  const avisa = (msg, op) => { try { if (top.__avisa) return top.__avisa(msg, Object.assign({ titulo: TIT }, op || {})); } catch (e) { } alert(msg); };
+  const pergunta = async (msg, op) => { try { if (top.__pergunta) return await top.__pergunta(msg, Object.assign({ titulo: TIT }, op || {})); } catch (e) { } return confirm(msg) ? (op && op.campo ? (prompt(op.campo.rotulo, op.campo.valor || '') || '') : true) : false; };
+  const b64 = blob => new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => erro(r.error); r.readAsDataURL(blob); });
+  async function nomeObra(obra, sub) {
+    try {
+      const S2 = top.__SB && top.__SB();
+      if (S2) {
+        let r = await S2.from('focco_relatorios').select('obra_nome').eq('obra', obra).not('obra_nome', 'is', null).limit(1);
+        if (r.data && r.data[0] && r.data[0].obra_nome) return r.data[0].obra_nome;
+      }
+    } catch (e) { }
+    try { const r = await fetch('/api/pc/focco_nome?obra=' + encodeURIComponent(obra), { cache: 'no-store', headers: CAB }); if (r.ok) { const j = await r.json(); if (j.nome) return j.nome; } } catch (e) { }
+    return '';
+  }
+  async function salvar(blob, nome, of) {
+    const t0 = Date.now(), st = $('#an-status');
+    const m = /^(\d{3,6})-(\d+)-(\d+)$/.exec(String(of || '').trim());
+    if (!local || !m) {
+      baixar(blob, nome.replace(RE_NOME_INVALIDO, '_') + '.xlsx'); st.textContent = `✅ ${nome}.xlsx gerado (Downloads).`;
+      if (local && !m) avisa('Não achei o OF / trecho desta análise, então o Excel foi salvo na pasta Downloads.', { icone: 'alerta' });
+      return;
+    }
+    st.textContent = 'Procurando a pasta da obra…';
+    let c; try { const r = await fetch('/api/pc/valid_pasta?of=' + encodeURIComponent(of), { cache: 'no-store', headers: CAB }); c = await r.json(); } catch (e) { c = { ok: false, msg: String(e) }; }
+    if (!c.ok || !c.raiz) {
+      baixar(blob, nome.replace(RE_NOME_INVALIDO, '_') + '.xlsx'); st.textContent = `✅ ${nome}.xlsx gerado (Downloads).`;
+      return avisa((c.msg || 'A pasta de validação não está acessível neste PC.') + '\nO Excel foi salvo na pasta Downloads.', { icone: 'alerta' });
+    }
+    if (c.validacoes && c.validacoes.length) {
+      st.textContent = `⚠ OF ${of} já validada — nada foi salvo.`;
+      return avisa(`A obra OF ${of} já foi validada.\nJá existe o relatório na pasta "${c.pasta}":\n• ${c.validacoes.join('\n• ')}\n\nNada foi salvo. Para salvar de novo, apague o relatório que está lá e clique em Exportar Excel outra vez.`, { icone: 'alerta' });
+    }
+    let pastaNova = '';
+    if (!c.pasta) {
+      st.textContent = 'Pasta da obra não encontrada…';
+      const nm = await nomeObra(m[1], m[2] + '-' + m[3]);
+      const v = await pergunta(`Não existe a pasta da obra ${m[1]} dentro de "02. Validação Peso LIC x POSIÇÕES".\n\nContinuar: o sistema cria a pasta abaixo e salva a validação dentro dela.\nCancelar: não faz nada.`, {
+        icone: 'alerta', sim: 'Continuar', nao: 'Cancelar',
+        campo: { rotulo: 'Nome da pasta da obra', placeholder: `OF ${m[1]} - NOME DA OBRA`, valor: `OF ${m[1]} - ${nm}`.trim().replace(/-$/, '- '), linha: true, obrigatorio: true, max: 120, erro: `Digite o nome da pasta começando com "OF ${m[1]} - ".` } });
+      if (!v || typeof v !== 'string') { st.textContent = 'Cancelado — nada foi salvo.'; return; }
+      pastaNova = v.trim();
+      if (!new RegExp('^OF\\s*0*' + m[1] + '(\\D|$)', 'i').test(pastaNova)) pastaNova = `OF ${m[1]} - ${pastaNova}`;
+    }
+    st.textContent = 'Salvando na pasta da obra…';
+    let r; try {
+      const x = await fetch('/api/pc/valid_salvar', { method: 'POST', cache: 'no-store', headers: Object.assign({ 'Content-Type': 'application/json' }, CAB), body: JSON.stringify({ of, nome, xlsx: await b64(blob), pasta_nova: pastaNova }) });
+      r = await x.json();
+    } catch (e) { r = { ok: false, msg: String(e) }; }
+    if (r.ok) {
+      st.textContent = `✅ Salvo em ${r.pasta}\\${r.arquivo}`;
+      return avisa(`✅ Validação de peso salva com sucesso${r.criou ? ' (pasta criada agora)' : ''}.\n\nPasta: ${r.pasta}\nArquivo: ${r.arquivo}`, { icone: 'ok', selo: '⏱ ' + mmss(Date.now() - t0), seloDica: 'Tempo para salvar na pasta da obra' });
+    }
+    if (r.erro === 'ja_validada') { st.textContent = `⚠ OF ${of} já validada — nada foi salvo.`; return avisa(`A obra OF ${of} já foi validada.\nJá existe o relatório na pasta "${r.pasta || ''}":\n• ${(r.validacoes || []).join('\n• ')}\n\nNada foi salvo. Para salvar de novo, apague o relatório que está lá.`, { icone: 'alerta' }); }
+    st.textContent = '⚠ Não salvou na pasta da obra.';
+    return avisa('Não consegui salvar na pasta da obra: ' + (r.msg || r.erro || 'erro'), { icone: 'alerta' });
+  }
+  return { salvar };
+})();
 $('#an-exportar').onclick = () => {
   const nome = $('#an-nome').value.trim() || `Validação-peso___ SISTEMA - PPCPM__${dateTag()}`;
-  rodar({ botoes: [$('#an-exportar')], status: $('#an-status'), msg: 'Gerando Excel…', fn: () => exportarAnaliseExcel(nome, S.an.det, S.an.grp, S.an.rows), ok: b => { baixar(b, nome.replace(RE_NOME_INVALIDO, '_') + '.xlsx'); $('#an-status').textContent = `✅ ${nome}.xlsx gerado.`; } });
+  rodar({ botoes: [$('#an-exportar')], status: $('#an-status'), msg: 'Gerando Excel…', fn: () => exportarAnaliseExcel(nome, S.an.det, S.an.grp, S.an.rows), ok: b => anVal.salvar(b, nome, S.an.ofTrecho) });
 };
 
 // aviso se alguma biblioteca não carregou

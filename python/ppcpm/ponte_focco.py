@@ -244,10 +244,35 @@ def puxar(obra: str, sub: str) -> dict:
             if len(parte) < LOTE or ini > 50000:
                 break
             ini += LOTE
+        nome = nome_obra(obra) if linhas else ""   # V362: nome da obra (pasta "OF <obra> - <nome>")
         seg = round(time.time() - t0, 1)
         _ULT.update(quando=time.strftime("%d/%m/%Y %H:%M:%S"), ok=True, msg="%s/%s: %d linhas em %ss" % (obra, sub, len(linhas), seg))
         _log("OK %s/%s: %d linhas em %ss" % (obra, sub, len(linhas), seg))
-        return {"ok": True, "linhas": linhas, "n": len(linhas), "soma": round(sum(x["QTDE CORRIGIDA"] for x in linhas), 6), "segundos": seg}
+        return {"ok": True, "linhas": linhas, "n": len(linhas), "soma": round(sum(x["QTDE CORRIGIDA"] for x in linhas), 6), "segundos": seg, "obra_nome": nome}
+
+
+def limpar_nome(desc: str, obra: str) -> str:
+    """'OBRA - PANNEMIX FORNECIMENTO DE ESTRUTURA - OF 2159' -> 'PANNEMIX FORNECIMENTO DE ESTRUTURA'."""
+    d = re.sub(r"\s*-\s*OF\s*0*" + re.escape(str(obra)) + r"\s*$", "", str(desc or "").strip(), flags=re.I)
+    d = re.sub(r"^OBRA\s*-\s*", "", d, flags=re.I)
+    return re.sub(r"\s+", " ", d).strip(" -")
+
+
+def nome_obra(obra: str) -> str:
+    """V362: nome da obra no Focco (TPROJEART_PROJETOS_OBRA.DESCRICAO). Vazio se não achar."""
+    obra = str(obra or "").strip()
+    if not _RE_OBRA.match(obra):
+        return ""
+    try:
+        txt = _chamar("SELECT DESCRICAO FROM TPROJEART_PROJETOS_OBRA WHERE CODIGO = %d" % int(obra), 5, 90).strip()
+    except Exception as e:
+        _log("nome da obra %s: %s" % (obra, e))
+        return ""
+    lin = [l for l in txt.splitlines() if l.strip()]
+    if len(lin) < 2 or lin[0].strip().upper() != "DESCRICAO":
+        return ""
+    v = next(csv.reader(io.StringIO(lin[1])), [""])
+    return limpar_nome(v[0] if v else "", obra)
 
 
 def estado() -> dict:

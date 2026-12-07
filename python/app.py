@@ -206,6 +206,20 @@ class Sistema(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "enviadas": len(zpls), "metodo": metodo})
             except Exception as e:
                 return self._json({"erro": str(e)}, 500)
+        if caminho == "/api/pc/valid_salvar":
+            # V362: Análise DBF x Focco — Exportar Excel grava direto na pasta da obra (sem passar pelo Downloads)
+            if not self._do_proprio_pc():
+                return self._json({"erro": "Só no próprio computador do sistema."}, 403)
+            import base64
+            from ppcpm import validacao_pasta
+            d = self._corpo_json()
+            try:
+                conteudo = base64.b64decode(d.get("xlsx") or "")
+                return self._json(validacao_pasta.salvar(str(d.get("of") or ""), str(d.get("nome") or ""), conteudo, str(d.get("pasta_nova") or "")))
+            except FileExistsError:
+                return self._json({"ok": False, "erro": "ja_validada", "validacoes": [str(d.get("nome") or "")]})
+            except Exception as e:  # noqa: BLE001
+                return self._json({"ok": False, "msg": f"Não consegui gravar na pasta da obra: {e}"})
         if caminho == "/api/pc/roteiro_salvar":
             # Gerenciamento de roteiro - ERP: guarda a planilha essencial no local fixo de envio (+ histórico)
             if not self._do_proprio_pc():
@@ -376,8 +390,13 @@ class Sistema(BaseHTTPRequestHandler):
                 if acao == "dbf_cancelar":   # V352
                     return self._json(busca_dbf.cancelar())
                 return self._json(busca_dbf.buscar(q.get("obras", ""), q.get("completa") == "1"))
-            if acao in ("focco_ponte", "focco_puxar", "focco_testar"):   # V357: Ponte Focco pelo PC (pro-consulta deste PC)
+            if acao == "valid_pasta":   # V362: Análise DBF x Focco — pasta da obra em 02. Validação Peso LIC x POSIÇÕES
+                from ppcpm import validacao_pasta
+                return self._json(validacao_pasta.consultar(q.get("of", "")))
+            if acao in ("focco_ponte", "focco_puxar", "focco_testar", "focco_nome"):   # V357: Ponte Focco pelo PC (pro-consulta deste PC)
                 from ppcpm import ponte_focco
+                if acao == "focco_nome":   # V362
+                    return self._json({"ok": True, "nome": ponte_focco.nome_obra(q.get("obra", ""))})
                 if acao == "focco_puxar":
                     return self._json(ponte_focco.puxar(q.get("obra", ""), q.get("sub", "")))
                 if acao == "focco_testar":
