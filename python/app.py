@@ -414,6 +414,8 @@ class Sistema(BaseHTTPRequestHandler):
                 if acao == "focco_nome":   # V362
                     return self._json({"ok": True, "nome": ponte_focco.nome_obra(q.get("obra", ""))})
                 if acao == "focco_puxar":
+                    if q.get("tipo") == "situacao":   # V389: Relatório Situação das Ordens (Apontamento) por pacote
+                        return self._json(ponte_focco.puxar_situacao(q.get("pacote", "")))
                     return self._json(ponte_focco.puxar(q.get("obra", ""), q.get("sub", "")))
                 if acao == "focco_testar":
                     return self._json(ponte_focco.testar())

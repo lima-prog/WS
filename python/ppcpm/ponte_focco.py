@@ -289,3 +289,62 @@ def testar() -> dict:
         return {"ok": ok, "msg": ("Ponte funcionando: o Focco respondeu em %.1fs." % (time.time() - t0)) if ok else txt.strip()[:300]}
     except Exception as e:
         return {"ok": False, "msg": str(e)}
+
+
+# ---------------------------------------------------------------------------
+# V389 — "Relatório Situação das Ordens (Apontamento)" (relatório dinâmico 6655 do
+# Focco) por PACOTE, sem filtro em FINAL (o usuário tira o "0,1" na tela do Focco).
+# Mesmos blocos, ligações e fórmulas do relatório dinâmico; usado na aba
+# Gerenciamento de roteiro - ERP > Buscar relatório.
+COLS_SIT = ['PACOTE', 'TP ORD', 'OBRA', 'SUB TRECHO', 'MARCA', 'NUM ORDEM', 'DESENHO', 'COD ITEM', 'ID', 'SEQ',
+            'COD OPER', 'DESCR OPER', 'QTDE OF', 'QTDE APONT', 'DT APONT', 'PESO UNIT', 'PESO APONT', 'FINAL']
+SQL_SIT = """SELECT o.NUM_LOTE_PRO PACOTE, o.TIPO_ORDEM TP_ORD, F3IGI_RET_CONF(m.ID,'OBRA') OBRA, F3IGI_RET_CONF(m.ID,'SUB_TRECHO') SUB_TRECHO, F3IGI_RET_CONF(m.ID,'MARCA') MARCA, o.NUM_ORDEM, PROJEART_COM_CONF_EXPEDICAO.GET_COD_DESENHO(F3IGI_RET_CONF(m.ID,'DESENHO')) DESENHO, t.COD_ITEM, m.ID, r.SEQ, op.COD_OPERACAO COD_OPER, op.DESCRICAO DESCR_OPER, o.QTDE QTDE_OF, NVL((SELECT SUM(QUANTIDADE) FROM TORDENS_MOVTO WHERE TORDEN_ROT_ID = r.ID),0) QTDE_APONT, (SELECT MAX(DT_APONT) FROM TORDENS_MOVTO WHERE TORDEN_ROT_ID = r.ID) DT_APONT, NVL(ec.PESO_LIQ,en.PESO_LIQ) PESO_UNIT, NVL((SELECT SUM(QUANTIDADE) FROM TORDENS_MOVTO WHERE TORDEN_ROT_ID = r.ID),0)*NVL(NVL(ec.PESO_LIQ,en.PESO_LIQ),0) PESO_APONT, r.FINAL
+FROM TORDENS o, TORDENS_ROT r, TOPERACAO op, TITENS_PLANEJAMENTO pl, TITENS_EMPR e, TITENS t, TITENS_ENGENHARIA en, TMASC_ITEM m, TITENS_ENG_CONF ec
+WHERE o.EMPR_ID = 1 AND o.NUM_LOTE_PRO = {pacote} AND r.ORDEM_ID = o.ID AND op.ID = r.OPERACAO_ID AND pl.ID = o.ITPL_ID AND e.ID = pl.ITEMPR_ID AND en.ITEMPR_ID = e.ID AND t.ID = e.ITEM_ID AND m.ID(+) = o.TMASC_ITEM_ID AND ec.TMASC_ITEM_ID(+) = m.ID
+ORDER BY o.NUM_ORDEM, r.SEQ, r.ID OFFSET {ini} ROWS FETCH NEXT {lote} ROWS ONLY"""
+LOTE_SIT = 100   # MARCA pode vir longa ("VCX402, VCX403, ...") — partes menores para caber nos 30 KB
+_RE_PACOTE = re.compile(r"^\d{1,6}$")
+_NUMS_SIT = ('PACOTE', 'OBRA', 'NUM ORDEM', 'ID', 'SEQ', 'COD OPER', 'QTDE OF', 'QTDE APONT', 'PESO UNIT', 'PESO APONT')
+
+
+def puxar_situacao(pacote: str) -> dict:
+    """Relatório Situação das Ordens (Apontamento) de um pacote, todas as linhas (FINAL sem filtro)."""
+    pacote = str(pacote or "").strip()
+    if not _RE_PACOTE.match(pacote):
+        return {"ok": False, "msg": "Pacote inválido."}
+    with _lock:
+        t0 = time.time()
+        linhas, ini = [], 0
+        while True:
+            try:
+                txt = _chamar(SQL_SIT.format(pacote=int(pacote), ini=ini, lote=LOTE_SIT), LOTE_SIT + 10)
+            except Exception as e:
+                _ULT.update(quando=time.strftime("%d/%m/%Y %H:%M:%S"), ok=False, msg=str(e))
+                _log("ERRO pacote %s: %s" % (pacote, e))
+                return {"ok": False, "msg": str(e)}
+            corpo = txt.strip()
+            if not corpo.upper().startswith("PACOTE,"):
+                msg = corpo.splitlines()[0][:300] if corpo else "Resposta vazia do pro-consulta."
+                _ULT.update(quando=time.strftime("%d/%m/%Y %H:%M:%S"), ok=False, msg=msg)
+                _log("ERRO pacote %s (a partir da linha %d): %s" % (pacote, ini, msg))
+                return {"ok": False, "msg": msg}
+            parte = []
+            for r in csv.reader(io.StringIO(corpo)):
+                if not r or r[0].upper() == "PACOTE":
+                    continue
+                if len(r) != len(COLS_SIT) or not r[0].strip().isdigit():
+                    break   # rodapé / aviso
+                d = dict(zip(COLS_SIT, [c if c != "" else None for c in r]))
+                for k in _NUMS_SIT:
+                    if d[k] is not None:
+                        d[k] = _num(d[k])
+                d["FINAL"] = "SIM" if str(d["FINAL"] or "0").strip() == "1" else "NAO"
+                parte.append(d)
+            linhas += parte
+            if len(parte) < LOTE_SIT or ini > 60000:
+                break
+            ini += LOTE_SIT
+        seg = round(time.time() - t0, 1)
+        _ULT.update(quando=time.strftime("%d/%m/%Y %H:%M:%S"), ok=True, msg="pacote %s: %d linhas em %ss" % (pacote, len(linhas), seg))
+        _log("OK pacote %s (Situação das Ordens): %d linhas em %ss" % (pacote, len(linhas), seg))
+        return {"ok": True, "linhas": linhas, "n": len(linhas), "segundos": seg}
