@@ -5799,6 +5799,10 @@ class MainWindow(QWidget):
         v.addLayout(h3b)
 
         h3 = QHBoxLayout()
+        # V376: nome do arquivo de saída (vazio = Fluxo-<alvo>___ SISTEMA - PPCPM__AAMMDD)
+        self.f4_edt_nome = QLineEdit()
+        self.f4_edt_nome.setPlaceholderText(f'ex: Fluxo-04___ SISTEMA - PPCPM__{date_tag()}')
+        h3.addWidget(self.f4_edt_nome, 1)
         self.f4_btn_gerar_pdf = QPushButton('🖨️ Gerar PDF do Fluxo')
         self.f4_btn_gerar_pdf.setObjectName('btnPrincipal')
         self.f4_btn_gerar_pdf.setEnabled(False)
@@ -6058,7 +6062,10 @@ class MainWindow(QWidget):
             QMessageBox.warning(self, 'Aviso', 'Nenhuma ordem marcada na árvore — desmarque menos coisa :)')
             return
         pasta = os.path.dirname(r['caminho_pacote'])
-        nome_sugerido = f"fluxo_{r['alvo']}_{date_tag()}.pdf"
+        nome = RE_NOME_ARQUIVO_INVALIDO.sub('_', (self.f4_edt_nome.text() or '').strip()).strip(' ._')
+        if nome.lower().endswith('.pdf'):
+            nome = nome[:-4].rstrip(' ._')
+        nome_sugerido = (nome or f"Fluxo-{str(r['alvo']).zfill(2)}___ SISTEMA - PPCPM__{date_tag()}") + '.pdf'
         caminho_saida, _ = QFileDialog.getSaveFileName(self, 'Salvar PDF do Fluxo',
                                                          os.path.join(pasta, nome_sugerido), 'PDF (*.pdf)')
         if not caminho_saida:

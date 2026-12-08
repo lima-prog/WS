@@ -185,7 +185,12 @@ input.campo-in.er,input[data-ao-mudar].er{background:#fdf6f6;border-color:#f3c7c
 <div class="cx">
   <div class="cx-h"><span class="badge">3</span><h3>OF / Situação</h3><span class="sub">desmarque o que não vai imprimir · clique numa OF para selecionar</span></div>
   <div class="arv grande" data-w="f4_tree" data-clique data-vazio="Carregue o PDF do pacote e os relatórios e clique em Processar."></div>
-  <div class="linha" style="margin-top:12px">
+  <!-- V376: nome do arquivo de saída do PDF do Fluxo (igual ao Centro de Serviço) -->
+  <div class="linha" style="margin-top:12px;flex-wrap:nowrap;align-items:center">
+    <label for="f4-nome" style="white-space:nowrap;font-size:13px;font-weight:700;color:#222">Nome do arquivo de saída:</label>
+    <input type="text" id="f4-nome" data-w="f4_edt_nome" placeholder="ex: Fluxo-04___ SISTEMA - PPCPM__261208" style="flex:1;min-width:0;padding:11px 14px">
+  </div>
+  <div class="linha" style="margin-top:10px">
     <button class="b" data-m="_f4_definir_fluxo_selecionado"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/></svg> Definir Fluxo da OF selecionada e lembrar pra sempre</button>
     <button class="b" data-m="_f4_definir_observacao_selecionada"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12l-4 4H4z"/><path d="M16 20v-4h4M8 9h8M8 13h5"/></svg> Observação da OF selecionada</button>
     <span class="cresce"></span>
