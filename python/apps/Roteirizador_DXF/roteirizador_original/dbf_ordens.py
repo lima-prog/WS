@@ -1278,8 +1278,12 @@ def buscar_dbfs_por_obra(raizes, obras, busca_completa=False, progresso=None):
         for raiz in raizes:
             bruto = cache_rapido.get((raiz, prefixo_obra))
             if bruto is not None:
-                candidatos_todas_raizes.extend(_filtrar_e_extrair(bruto, obra.lower()))
-                continue
+                achou_a = _filtrar_e_extrair(bruto, obra.lower())
+                candidatos_todas_raizes.extend(achou_a)
+                if achou_a:
+                    continue
+                # PPCPM V367: a pasta/zip com o número da obra existe, mas este trecho não está nela —
+                # ainda tenta o atalho B (ex.: "2001-5-22_L1.zip" direto na raiz do BACKUP - LIBERAÇÕES FOCCO)
             # atalho A não achou nessa raiz — tenta o atalho B (pasta/zip
             # com o código completo direto no primeiro nível da raiz)
             entradas_nivel1 = cache_nivel1.get(raiz)

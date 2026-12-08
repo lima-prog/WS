@@ -2033,7 +2033,7 @@ RO.LOGO_PNG_B64 = "iVBORw0KGgoAAAANSUhEUgAAAi8AAAB8CAIAAAAuM8djAABayElEQVR42u19f
         while (e.rodando) { msg(e.msg); desenhar(e); await new Promise(ok => setTimeout(ok, 500)); e = await api("ro_dbf_estado"); }
         desenhar(e);
         if (e.erro) msg(e.erro, "erro"); else msg(e.msg, e.nao && e.nao.length ? "" : "ok");
-        if (e.nao && e.nao.length) aviso("Não encontrei DBF para estas obras:\n\n" + e.nao.join("\n") +
+        if (e.nao && e.nao.length) aviso("Estas obras ficaram sem DBF (procurei nas pastas raiz e no BACKUP - LIBERAÇÕES FOCCO):\n\n" + e.nao.join("\n") +
           "\n\nConfira o código, marque “varrer a raiz inteira” ou adicione o arquivo em “Adicionar arquivos”.");
       } finally { rodando = false; botoes(true); }
     }
