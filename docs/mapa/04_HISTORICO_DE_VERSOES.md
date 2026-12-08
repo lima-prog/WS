@@ -6,6 +6,7 @@
 
 
 ## 2026-12-08
+- **V396** (pacote Python 102) — Ponte Focco: mensagens técnicas em inglês viram português (ex.: "the response stream ended before the remote server answered" → "a conexão com o servidor do Focco caiu antes da resposta"; timeout, sem rede, 502/503, acesso negado, ORA-xxxxx). Tradução no Python (`ponte_focco.traduzir`, o log guarda o original) e na tela (`ptErro`, para mensagens antigas gravadas no banco). Quando a conexão cai no meio, cada parte da consulta é repetida até 3 vezes (`_chamar_tentando`, espera 3 s e 6 s) antes de dar erro.
 - **V395** — Gerenciamento de roteiro - ERP: a barra "Sincronizando com o Focco" e a linha verde "Carregado com sucesso" saíram da barra do relatório (encavalavam nos botões Buscar relatório / Atualizar base) e foram para o quadro de cima, à esquerda dos contadores (ordens carregadas, centros, operações, na edição). O nome do arquivo volta a aparecer normalmente na barra do relatório.
 - **V394** — Gerenciamento de roteiro - ERP: o aviso "Relatório gerado com sucesso" não mostra mais o caminho do arquivo; termina só com "Cópia salva na pasta Downloads." (a cópia continua sendo salva).
 - **V393** — Análise DBF x Focco: o botão **Cancelar** saiu do título do quadro 02 e foi para dentro da barra "Sincronizando com o Focco" (à direita, vermelho), igual ao Gerenciamento de roteiro - ERP. Só aparece durante a busca; some quando o relatório chega.

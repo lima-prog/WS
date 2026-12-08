@@ -143,3 +143,5 @@ Código: bloco "V275 — REGRAS FIXAS" em `validador_fluxos_ppcp.py`; resumo em 
 - **(V394) Avisos sem caminho de arquivo:** quando o sistema salva uma cópia na pasta Downloads, o aviso diz só "Cópia salva na pasta Downloads." — não mostrar o caminho completo (C:\Users\...).
 
 - **(V395) Gerenciamento de roteiro - ERP:** barra de sincronização e linha "Carregado com sucesso" ficam no quadro do título (`.gr-linha`, à esquerda do `#statRow`), nunca dentro da `.databar` dos botões.
+
+- **(V396) Mensagens sempre em português:** nenhum aviso mostra texto técnico em inglês; erros do Focco/pro-consulta passam por `traduzir` (Python) e `ptErro` (tela). Erro passageiro de rede é repetido sozinho antes de avisar o usuário.
