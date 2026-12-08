@@ -11017,6 +11017,36 @@ label.gr-upd:hover{background:#f3f5f8!important;border-color:#9aa3b5!important}
 button.gr-busca{display:inline-flex;align-items:center;gap:7px;background:#fff;color:#111827;border:1px solid #c5cbd6;border-radius:4px;padding:8px 14px;font:700 13px 'Segoe UI',Roboto,Arial,sans-serif;cursor:pointer}
 button.gr-busca:hover{background:#f3f5f8;border-color:#9aa3b5}
 button.gr-busca:disabled{opacity:.55;cursor:default}
+.gr-meio{flex:1 1 0;min-width:0;margin:0 10px;display:flex;align-items:center}
+.databar .databar-left{flex:0 1 auto;min-width:0;flex-wrap:nowrap!important}
+.databar .databar-label{white-space:nowrap}
+.databar .databar-value{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.databar .gr-bts{flex:none}
+.databar .databar-value.gr-esc{display:none}
+.gr-meio>[hidden]{display:none!important}
+.an-busca{flex:1;min-width:0;border:1px solid #9fb3d6;border-left:4px solid #0b3d91;border-radius:5px;background:linear-gradient(#f4f7fb,#e6ecf5);padding:8px 10px 9px;font-family:"Segoe UI",Roboto,Arial,sans-serif;color:#000}
+.an-busca-l{display:flex;align-items:center;gap:6px;font-size:13.5px;min-width:0}
+.an-busca-l b{white-space:nowrap}
+.an-busca-l code{flex:none;white-space:nowrap;font:700 13px Consolas,"Courier New",monospace;letter-spacing:.04em;color:#0b3d91;background:none;border:0;padding:0}
+.an-busca-l .an-tempo{flex:none}
+.an-busca-n{flex:0 1 auto;min-width:0;margin-left:4px;font-size:12px;color:#4b5563;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.an-busca-n.ok{color:#15803d}
+.an-tempo{margin-left:4px;display:inline-flex;align-items:center;gap:4px;font:700 12px/1 ui-monospace,Consolas,monospace;color:#0b3d91;background:#eef4ff;border:1px solid #c7d7f5;border-radius:6px;padding:4px 8px;white-space:nowrap}
+.an-tempo small{font-size:11px;font-weight:600;line-height:1;color:#64748b}
+.an-tempo.passou{color:#b45309;background:#fff7ed;border-color:#fcd9a8}
+.an-tempo.ok{color:#15803d;background:#ecfdf5;border-color:#a7e3c4}
+.an-gira{flex:none;width:14px;height:14px;border:2px solid #b7c6df;border-top-color:#0b3d91;border-radius:50%;animation:anGira .8s linear infinite}
+@keyframes anGira{to{transform:rotate(360deg)}}
+.an-busca-barra{position:relative;height:4px;margin-top:7px;background:#d6deea;border-radius:3px;overflow:hidden}
+.an-busca-barra i{position:absolute;top:0;bottom:0;left:-40%;width:40%;background:#0b3d91;border-radius:3px;animation:anBarra 1.3s ease-in-out infinite}
+.an-busca.fim .an-busca-barra i{left:0;width:100%;animation:none;background:#16a34a}
+.an-busca.fim .an-gira{animation:none;border-color:#16a34a}
+@keyframes anBarra{0%{left:-40%}100%{left:100%}}
+button.gr-cancelar{flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:5px;background:#b42318;color:#fff;border:1px solid #b42318;border-radius:4px;padding:4px 9px;font:700 12px 'Segoe UI',Roboto,Arial,sans-serif;cursor:pointer}
+button.gr-cancelar:hover{background:#912018}
+.gr-ok{flex:1;min-width:0;display:flex;align-items:center;gap:8px;background:#f3faf5;border:1px solid #cfe8d6;border-left:3px solid #1e8e3e;border-radius:3px;padding:7px 10px;color:#1c2a38;font:700 13px 'Segoe UI',Roboto,Arial,sans-serif}
+.gr-ok .nm{color:#111;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.gr-ok .tag-ok{flex:none;font-size:11px;font-weight:700;color:#1e6b34;background:#dff3e5;border:1px solid #b9e0c4;border-radius:999px;padding:1px 9px}
 html body .loading-card .lc-pac{font-style:normal;font-weight:700;color:#000}
 html body .loading-card .lc-tempo{font-style:normal;display:inline-block;margin-top:6px;font:700 12px Consolas,monospace;color:#0b3d91;background:#e8eef8;border:1px solid #b9c7de;border-radius:3px;padding:1px 7px}
 .gr-abas{margin:0!important;border:0!important;gap:6px!important}
@@ -11149,6 +11179,10 @@ html body .preview-table .tag-A{background:#f0fdf4!important;color:#15803d!impor
     <div class="databar-left">
       <span class="databar-label">Relatório Situação das Ordens (Apontamento):</span>
       <span class="databar-value" id="zcoisSourceLabel">arquivo padrão embutido</span>
+    </div>
+    <div class="gr-meio">
+      <div class="an-busca" id="grSinc" hidden><div class="an-busca-l"><span class="an-gira"></span><b>Sincronizando com o Focco</b><code id="grSincPac"></code><span class="an-tempo" id="grSincT" title="Tempo desde o pedido · estimativa pela média das últimas sincronizações">⏱ 00:00</span><span class="an-busca-n" id="grSincN">puxando o relatório…</span><button type="button" class="gr-cancelar" id="grCancelar" title="Para a busca no Focco (ex.: pacote digitado errado)"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/></svg>Cancelar</button></div><div class="an-busca-barra"><i></i></div></div>
+      <div class="gr-ok" id="grOk" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="10" fill="#1e8e3e"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="nm" id="grOkNm"></span><span class="tag-ok">Carregado com sucesso</span></div>
     </div>
     <div class="gr-bts">
     <button type="button" class="gr-busca" id="grBuscarRel" title="Puxa do Focco o Relatório Situação das Ordens (Apontamento) do pacote, sem filtro (FINAL em branco), e carrega aqui como base"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg> Buscar relatório</button>
@@ -11562,43 +11596,80 @@ async function handleZcoisUpload(file) {
   }
   const resumo = reg => { const n = reg.qtd_linhas || (reg.linhas || []).length, o = ordersByNum.size;
     return 'Pacote ' + reg.sub_trecho + ' — ' + o + ' ordem(ns), com ' + n + ' operação(ões) (cada linha do relatório é uma operação/SEQ de uma ordem; a ordem com mais de uma operação aparece em mais de uma linha).'; };
-  const ov = () => document.getElementById('loadingOverlay');
-  let relogio = null, cancelado = 0;
-  function aguardeAbrir(pac) {
-    const o = ov(), b = o.querySelector('.lc-corpo b'), sp = o.querySelector('.lc-corpo span');
-    o.__txt = o.__txt || [b.textContent, sp.textContent];
-    b.textContent = 'Buscando relatório no Focco…';
-    sp.innerHTML = 'Relatório Situação das Ordens (Apontamento) · pacote <i class="lc-pac">' + pac + '</i><br><i class="lc-tempo">⏱ 00:00</i>';
-    showLoading(); bt.disabled = true;
-    const ini = Date.now(); clearInterval(relogio);
-    relogio = setInterval(() => { const t = sp.querySelector('.lc-tempo'); if (t) t.textContent = '⏱ ' + mmss(Date.now() - ini); }, 1000);
+  /* V392: mesma barra "Sincronizando com o Focco" da Análise DBF x Focco (quadro 02), com relógio, estimativa e Cancelar;
+     no fim, a linha verde "Carregado com sucesso" com o nome do relatório. */
+  const $g = id => document.getElementById(id);
+  const cxS = $g('grSinc'), cxP = $g('grSincPac'), cxT = $g('grSincT'), cxN = $g('grSincN'), cxOk = $g('grOk'), btC = $g('grCancelar');
+  let relogio = null, cancelado = 0, emCurso = null;
+  const vlr = $g('zcoisSourceLabel');
+  function mostrarOk(reg) { $g('grOkNm').textContent = NOME + ' - pacote ' + reg.sub_trecho + ' · ' + ordersByNum.size + ' ordens (sincronizado).xlsx'; cxOk.title = $g('grOkNm').textContent; cxOk.hidden = false; vlr.classList.add('gr-esc'); }
+  function esconderOk() { cxOk.hidden = true; vlr.classList.remove('gr-esc'); }
+  document.getElementById('zcoisFileInput').addEventListener('change', esconderOk);
+  async function estimativa() {
+    try {
+      const r = await sb().from('focco_relatorios').select('pedido_em,sincronizado_em').eq('obra', 'PCT').eq('status', 'pronto').not('sincronizado_em', 'is', null).order('sincronizado_em', { ascending: false }).limit(10);
+      const d = (r.data || []).map(x => new Date(x.sincronizado_em) - new Date(x.pedido_em)).filter(v => v > 0 && v < 15 * 60000);
+      if (d.length) return Math.max(30000, Math.round(d.reduce((a, b) => a + b, 0) / d.length / 15000) * 15000);
+    } catch (_) {}
+    return 60000;
   }
-  function aguardeFechar() {
-    clearInterval(relogio); const o = ov();
-    if (o.__txt) { o.querySelector('.lc-corpo b').textContent = o.__txt[0]; o.querySelector('.lc-corpo span').textContent = o.__txt[1]; }
-    hideLoading(); bt.disabled = false;
+  function aguardeAbrir(pac, ini, est) {
+    esconderOk(); cxS.classList.remove('fim'); cxP.textContent = 'pacote ' + pac; cxN.className = 'an-busca-n'; cxN.textContent = 'puxando o relatório…';
+    cxS.hidden = false; bt.disabled = true; btC.hidden = false;
+    clearInterval(relogio); cxT.className = 'an-tempo';
+    const tic = () => { const dec = Date.now() - ini; cxT.classList.toggle('passou', dec > est); cxT.innerHTML = '⏱ ' + mmss(dec) + ' <small>' + (dec > est ? '· passou da estimativa' : 'de ~' + mmss(est)) + '</small>'; };
+    tic(); relogio = setInterval(tic, 1000);
   }
+  function aguardeFechar() { clearInterval(relogio); cxS.hidden = true; bt.disabled = false; emCurso = null; }
+  btC.addEventListener('click', async () => {
+    const pac = emCurso; if (!pac) return;
+    if (!(await pergunta('Cancelar a busca do relatório do pacote ' + pac + ' no Focco?', { icone: 'alerta', sim: 'Cancelar a busca', nao: 'Continuar buscando' }))) return;
+    if (emCurso !== pac) return;
+    cancelado++; aguardeFechar();
+    try {
+      const reg = await registro(pac);
+      if (reg && reg.status === 'pendente') {
+        const volta = reg.linhas && reg.sincronizado_em ? { status: 'pronto', mensagem: 'Atualização cancelada por ' + quem() } : { status: 'erro', mensagem: 'Busca cancelada por ' + quem() };
+        const r = await sb().from('focco_relatorios').update(volta).eq('id', reg.id).eq('status', 'pendente');
+        if (r.error) throw new Error(r.error.message);
+      }
+      avisa('Busca cancelada: pacote ' + pac + '.\nO Focco não vai mais ser consultado para esse pedido.', { icone: 'info' });
+    } catch (e) { avisa('A tela parou de esperar, mas não consegui cancelar o pedido no banco: ' + (e && e.message || e), { icone: 'alerta' }); }
+  });
   async function aguardar(pac, antigo) {
     const meu = ++cancelado, ini = Date.now(), LIM = 10 * 60000;
-    aguardeAbrir(pac);
+    emCurso = pac;
+    const [r0, est] = await Promise.all([registro(pac).catch(() => null), estimativa()]);
+    const t0 = r0 && r0.status === 'pendente' && r0.pedido_em ? Math.min(Date.now(), new Date(r0.pedido_em).getTime()) : ini;
+    if (meu !== cancelado) return;
+    aguardeAbrir(pac, t0, est);
     try {
       while (meu === cancelado) {
         await new Promise(r => setTimeout(r, 2500));
+        if (meu !== cancelado) return;
         const reg = await registro(pac);
+        if (meu !== cancelado) return;
         if (reg && reg.status !== 'pendente') {
-          aguardeFechar();
           if (reg.status === 'pronto' && reg.linhas) {
-            const levou = reg.pedido_em && reg.sincronizado_em ? Math.max(0, new Date(reg.sincronizado_em) - new Date(reg.pedido_em)) : Date.now() - ini;
-            if (await carregar(reg)) avisa('Relatório gerado com sucesso.\n\n' + NOME + '\n' + resumo(reg) + '\n\n' + copia, { icone: 'ok', selo: '⏱ ' + mmss(levou), seloDica: 'Tempo para puxar o relatório do Focco' });
+            clearInterval(relogio); btC.hidden = true; cxT.className = 'an-tempo ok'; cxT.innerHTML = '⏱ ' + mmss(Date.now() - t0) + ' <small>concluído</small>';
+            cxS.classList.add('fim'); cxN.className = 'an-busca-n ok'; cxN.textContent = (reg.qtd_linhas || reg.linhas.length) + ' linhas';
+            const ok = await carregar(reg); await new Promise(r => setTimeout(r, 900)); aguardeFechar();
+            if (ok) {
+              mostrarOk(reg);
+              const levou = reg.pedido_em && reg.sincronizado_em ? Math.max(0, new Date(reg.sincronizado_em) - new Date(reg.pedido_em)) : Date.now() - ini;
+              avisa('Relatório gerado com sucesso.\n\n' + NOME + '\n' + resumo(reg) + '\n\n' + copia, { icone: 'ok', selo: '⏱ ' + mmss(levou), seloDica: 'Tempo para puxar o relatório do Focco' });
+            }
             return;
           }
+          aguardeFechar();
           if (reg.status === 'vazio') return avisa('O Focco não tem ordens no pacote ' + pac + '.\nConfira o número do pacote.', { icone: 'alerta' });
           return avisa('Não consegui puxar o relatório do pacote ' + pac + ': ' + (reg.mensagem || 'erro') + '\nTente de novo em instantes.', { icone: 'alerta' });
         }
+        cxN.textContent = Date.now() - ini < 60000 ? 'puxando o relatório…' : 'aguardando o Focco…';
         if (Date.now() - ini > LIM) {
           aguardeFechar();
           if (antigo && antigo.linhas && await pergunta('O relatório do pacote ' + pac + ' ainda não ficou pronto (o PC que puxa do Focco pode estar desligado).\n\nQuer carregar o último que foi puxado, de ' + dt(antigo.sincronizado_em) + '?', { icone: 'info', sim: 'Carregar o último', nao: 'Fechar' })) {
-            if (await carregar(antigo)) avisa('Relatório carregado (puxado em ' + dt(antigo.sincronizado_em) + ').\n\n' + NOME + '\n' + resumo(antigo) + '\n\n' + copia, { icone: 'ok' });
+            if (await carregar(antigo)) { mostrarOk(antigo); avisa('Relatório carregado (puxado em ' + dt(antigo.sincronizado_em) + ').\n\n' + NOME + '\n' + resumo(antigo) + '\n\n' + copia, { icone: 'ok' }); }
             return;
           }
           return avisa('O relatório do pacote ' + pac + ' ainda não ficou pronto.\nO pedido continua salvo: clique em Buscar relatório de novo daqui a pouco.', { icone: 'info' });
@@ -11616,7 +11687,7 @@ async function handleZcoisUpload(file) {
       const reg = await registro(pac);
       if (reg && reg.status === 'pendente') return aguardar(pac, null);
       if (reg && reg.status === 'pronto' && reg.linhas && reg.sincronizado_em && Date.now() - new Date(reg.sincronizado_em) < FRESCO) {
-        if (await carregar(reg)) avisa('Relatório gerado com sucesso.\n\n' + NOME + '\n' + resumo(reg) + '\nPuxado do Focco em ' + dt(reg.sincronizado_em) + '.\n\n' + copia, { icone: 'ok' });
+        if (await carregar(reg)) { mostrarOk(reg); avisa('Relatório gerado com sucesso.\n\n' + NOME + '\n' + resumo(reg) + '\nPuxado do Focco em ' + dt(reg.sincronizado_em) + '.\n\n' + copia, { icone: 'ok' }); }
         return;
       }
       await pedir(pac, reg); await aguardar(pac, reg && reg.status === 'pronto' ? reg : null);
@@ -26649,7 +26720,7 @@ function pop(on){const p=$('#gp'),b=$('#gb'),v=on===undefined?p.classList.contai
 
 const $=(s,e=document)=>e.querySelector(s),KEY='projeart_pcp_ops_v1',PROC=['Corte','Dobra','Solda','Pintura','Montagem'],CAP={Corte:6000,Dobra:5000,Solda:4500,Pintura:4000,Montagem:3500},STS=['Em aberto','Em produção','Concluída'];
 const COL={'Em produção':'#2b8cff','Concluída':'#22c55e','Atrasada':'#ef4444','Em aberto':'#8fa6cf','Em risco':'#f5b301'};
-const VERSAO='Versão 391';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
+const VERSAO='Versão 392';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addD=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)},today=()=>iso(new Date());
 const fd=s=>s.split('-').reverse().slice(0,2).join('/'),sum=(a,k)=>a.reduce((s,o)=>s+(+o[k]||0),0),nf=n=>Math.round(n).toLocaleString(LOC[LANG],{useGrouping:'always'});
