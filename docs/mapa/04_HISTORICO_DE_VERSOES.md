@@ -6,6 +6,7 @@
 
 
 ## 2026-12-08
+- **V389** (pacote Python 100) — Gerenciamento de roteiro - ERP: botão **Buscar relatório** (à esquerda de "Atualizar base BI_PROD_V2"). Pede o nº do pacote e puxa do Focco o "Relatório Situação das Ordens (Apontamento)" (relatório dinâmico 6655) com PACOTE = nº e FINAL sem filtro, pela Ponte Focco (mesma lógica da Análise: pedido em focco_relatorios com obra='PCT' e sub_trecho=pacote; o PC do administrador puxa pelo pro-consulta em partes de 100 linhas). Monta o .xlsx "05 - RELAÓRIO SITUAÇÃO DAS ORDENS (APONTAMENTOS)" igual ao Gera Excel e carrega como base; aviso "Relatório gerado com sucesso" com selo do tempo. Aguarde com relógio. Conferido: pacote 723 = 67 linhas / 49 ordens do Excel do Focco.
 - **V388** — Gerenciamento de roteiro - ERP: subtítulo agora "PCP · [ícone] Relatório Situação das Ordens (Apontamento) · abre o envio no intranet" e a barra da base passou de "Base de ordens (BI_PROD_V2 ou Situação das Ordens):" para "Relatório Situação das Ordens (Apontamento):" — o usuário já sabe qual relatório puxar no Focco.
 - **V387** — Alteração de Roteiros / Gerenciamento ERP: mudar a Ação (Manter/Substituir/Excluir) não trava mais — só a linha alterada é redesenhada e a lista de operações de cada campo só é montada quando o usuário abre o campo (60 ordens: de ~4 s para ~10 ms). Aviso "SISTEMA PPCPM - AGUARDE" (Carregando ordens) agora arrasta, estica pelas bordas e expande com duplo clique, igual às outras janelas.
 

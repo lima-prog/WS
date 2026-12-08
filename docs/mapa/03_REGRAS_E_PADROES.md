@@ -131,3 +131,5 @@ Código: bloco "V275 — REGRAS FIXAS" em `validador_fluxos_ppcp.py`; resumo em 
 - **(V387) Desempenho em listas grandes:** ao mudar um campo, redesenhar só a linha afetada (nunca a tela inteira). Selects com catálogo grande usam `catalogOptionsLazy` (só placeholder + valor escolhido) e são preenchidos em `fillLazySelect` no mousedown/focus/keydown. Todo aviso/janela do sistema, inclusive os de "aguarde", deve usar `top.__arrastavel(card, título)`.
 
 - **(V388) Nome do relatório Focco:** nas abas de roteiro (pg10 e pg15) a base de ordens é sempre chamada pelo nome que aparece no Focco: "Relatório Situação das Ordens (Apontamento)".
+
+- **(V389) Relatórios do Focco pela Ponte:** cada relatório novo usa a mesma fila `focco_relatorios` (sem mudar o banco), com um marcador em `obra` ('PCT' = Situação das Ordens por pacote em `sub_trecho`); o worker do PC do administrador escolhe a consulta pelo marcador (`focco_puxar?tipo=situacao&pacote=`). O SQL replica o relatório dinâmico do Focco (TCAB_DINAMICO / TBLOCOS_CAB_DINAMICO / TCAMPOS_CAB_DINAMICO / TLINK_BLOCOS_CAB_DINAMICO). Relatório puxado há menos de 3 min é reaproveitado.
