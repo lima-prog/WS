@@ -942,12 +942,12 @@ function renderResults() {
       <td style="white-space:nowrap"><input type="checkbox" class="gr-sel" data-num="${o.num_ordem}"${(added || isSepararOrder(o)) ? ' disabled' : ''} title="Selecionar"> <span class="chev" style="transform:rotate(${isOpen ? '90deg' : '0deg'})">▶</span></td>
       <td class="mono">${o.num_ordem}</td>
       <td>${o.desc_obra || '—'}</td>
-      <td>${escapeHTML(o.desc_item)} <span style="color:var(--text-faint)">(${escapeHTML(o.codigo_item)})</span>${isSepararOrder(o) ? ` <span style="color:var(--yellow);font-weight:600;font-size:11px;">⚠ SEPARAR PEÇAS</span>` : ''}</td>
+      <td>${escapeHTML(o.desc_item)} <span style="color:var(--text-faint)">(${escapeHTML(o.codigo_item)})</span>${isSepararOrder(o) ? ` <span style="color:var(--yellow);font-weight:600;font-size:11px;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;vertical-align:-1px;margin-right:3px"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.3"/></svg>SEPARAR PEÇAS</span>` : ''}</td>
       <td class="mono">${o.rows.length}</td>
       <td>${isSepararOrder(o)
-        ? `<span class="erp-chip trava" title="Ordem de separar peças — não pode ser alterada em massa">🔒 Travada</span>`
+        ? `<span class="erp-chip trava" title="Ordem de separar peças — não pode ser alterada em massa"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="5" y="11" width="14" height="10" rx="1.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Travada</span>`
         : added
-        ? `<span class="erp-chip ok" title="Já está em Editar alterações">✓ Adicionada</span>`
+        ? `<span class="erp-chip ok" title="Já está em Editar alterações"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Adicionada</span>`
         : `<button class="btn btn-sm btn-accent add-btn" data-num="${o.num_ordem}">+ Adicionar</button>`}
       </td>
     </tr>`;
