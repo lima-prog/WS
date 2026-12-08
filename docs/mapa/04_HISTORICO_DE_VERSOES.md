@@ -7,6 +7,7 @@
 
 ## 2026-12-08
 
+- `fea0346` V382: Roteiros — lista de ordens com visual de ERP
 - `dfeb4bb` V381: Análise DBF x Focco — abas Por Grupo LIC / Por Marca no tema do botão Histórico
 - `5b9cccd` V380: Alteração de Roteiros — rótulo "Relatório Situação das Ordens (Apontamento)"
 - `dc1dd8b` V379: Impressão Casada | Multi obra — botão Limpar no Resultado (pacote 99)
