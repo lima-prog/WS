@@ -7,6 +7,7 @@
 
 ## 2026-12-08
 
+- `dc1dd8b` V379: Impressão Casada | Multi obra — botão Limpar no Resultado (pacote 99)
 - `4b1c1db` V378: Fluxo 04 — botão Limpar no quadro 3 (pacote 98)
 - `e23eacb` V377: Limpar do quadro 3 (Centro de Serviço / Grupo LIC) também tira a barra do arquivo salvo
 - `eee6181` V376: Fluxo 04 — campo Nome do arquivo de saída (pacote 97)
