@@ -208,8 +208,9 @@ def previa(linhas: list) -> dict:
         lote = str(l.get("lote") or "").strip()
         ja = por.get(of, [])
         mesmo = next((d for d in ja if d["lote"] == lote), None)
-        out.append({"of_trecho": of, "lote": lote, "linha": mesmo["linha"] if mesmo else None,
-                    "outros_lotes": sorted({d["lote"] for d in ja if d["lote"] != lote})})
+        sai9 = lote != "9999" and not mesmo and any(d["lote"] == "9999" for d in ja)
+        out.append({"of_trecho": of, "lote": lote, "linha": mesmo["linha"] if mesmo else None, "sai_9999": sai9,
+                    "outros_lotes": sorted({d["lote"] for d in ja if d["lote"] != lote and not (sai9 and d["lote"] == "9999")})})
     return {"ok": True, "arquivo": os.path.basename(c), "itens": out}
 
 
@@ -331,22 +332,87 @@ def gravar(linhas: list) -> dict:
         cab = re.sub(r'\sr="\d+"', ' r="%d"' % n, cab)
         return cab + ">" + "".join(novo[k] for k in COLS) + "".join(resto) + "</row>"
 
-    atualizadas, novas = [], []
-    prox = ultima
+    def renum(row_xml: str, velho: int, novo_n: int) -> str:
+        """Muda a linha inteira de número (linha, células e as fórmulas da própria linha: B3029 -> B3006)."""
+        if velho == novo_n:
+            return row_xml
+        x = re.sub(r'(<row\b[^>]*\sr=")%d"' % velho, r"\g<1>%d" % novo_n + '"', row_xml, 1)
+        x = re.sub(r'(\sr="[A-Z]+)%d"' % velho, r"\g<1>%d" % novo_n + '"', x)
+        return re.sub(r"<f\b([^>]*)>(.*?)</f>", lambda m: "<f%s>%s</f>" % (m.group(1), re.sub(
+            r"(\$?[A-Z]{1,3}\$?)%d(?!\d)" % velho, lambda k: k.group(1) + str(novo_n), m.group(2))), x, flags=re.S)
+
+    def achar(n: int):
+        return re.search(r'<row\b[^>]*\sr="%d"[^>]*?(?:/>|>.*?</row>)' % n, xml, re.S)
+
+    por_linha = {d["linha"]: d for d in pacotes.ler(c) if d.get("linha")}
+    atualizadas, novas, movidas = [], [], []
+    entram = []   # linhas novas: vão para o fim dos lotes (antes do bloco 9999) ou para o fim do 9999
+    # 1) mesma obra no mesmo lote -> atualiza a linha que já existe
     for d in L:
         n = exist.get((d["lote"], d["of_trecho"]))
         if n and n in rows:
-            novo = monta(n, d, rows[n].group(0), {"n": n})
-            xml = xml.replace(rows[n].group(0), novo, 1)
-            rows[n] = re.search(r'<row\b[^>]*\sr="%d"[^>]*?(?:/>|>.*?</row>)' % n, xml, re.S)
+            velho = rows[n].group(0)
+            xml = xml.replace(velho, monta(n, d, velho, {"n": n}), 1)
+            rows[n] = achar(n)
             atualizadas.append({"of_trecho": d["of_trecho"], "lote": d["lote"], "linha": n})
         else:
-            prox += 1
-            novo = monta(prox, d, re.sub(r'\sr="([A-Z]*)%d"' % ultima, lambda m: ' r="%s%d"' % (m.group(1), prox), modelo), None)
-            xml = xml.replace("</sheetData>", novo + "</sheetData>", 1)
-            novas.append({"of_trecho": d["of_trecho"], "lote": d["lote"], "linha": prox})
-            exist[(d["lote"], d["of_trecho"])] = prox
-            rows[prox] = re.search(r'<row\b[^>]*\sr="%d"[^>]*?(?:/>|>.*?</row>)' % prox, xml, re.S)
+            entram.append(d)
+    # bloco 9999 no fim da aba (obras para validar)
+    nums = sorted(rows)
+    ini9 = ultima + 1
+    for n in reversed(nums):
+        if (por_linha.get(n) or {}).get("lote") == "9999":
+            ini9 = n
+        else:
+            break
+    cauda = [n for n in nums if n >= ini9]
+    sair9 = set()
+    for d in entram:   # 2) obra que estava no 9999 e agora entra num lote: SAI do 9999 (não fica repetida / vermelha)
+        if d["lote"] == "9999":
+            continue
+        for n, v in por_linha.items():
+            if v.get("lote") == "9999" and v.get("of_trecho") == d["of_trecho"] and n in rows:
+                d["_de9999"] = n
+                if not d["kg_prep"] and d["kg_prep"] != 0:
+                    d["kg_prep"] = _num(v.get("kg_prep"))
+                if not d["kg_nprep"] and d["kg_nprep"] != 0:
+                    d["kg_nprep"] = _num(v.get("kg_nprep"))
+                if n in cauda:
+                    sair9.add(n)
+                else:   # 9999 perdido no meio da aba: troca o lote na própria linha
+                    velho = rows[n].group(0)
+                    xml = xml.replace(velho, monta(n, d, velho, {"n": n}), 1)
+                    rows[n] = achar(n)
+                    movidas.append({"of_trecho": d["of_trecho"], "lote": d["lote"], "de": n, "para": n})
+                    d["_feito"] = 1
+                break
+    modelo_lote = rows[ini9 - 1].group(0) if (ini9 - 1) in rows and (ini9 - 1) in por_linha else modelo
+    n_mod_lote = ini9 - 1 if modelo_lote is not modelo else ultima
+    nova_cauda = []   # (xml_base, numero_antigo, dado_ou_None)
+    for d in entram:
+        if d.get("_feito") or d["lote"] == "9999":
+            continue
+        nova_cauda.append((modelo_lote, n_mod_lote, d))
+    nova_cauda += [(rows[n].group(0), n, None) for n in cauda if n not in sair9]
+    nova_cauda += [(modelo, ultima, d) for d in entram if d["lote"] == "9999" and not d.get("_feito")]
+    if nova_cauda and any(x[2] is not None for x in nova_cauda):
+        pedacos = []
+        for k, (base, velho, d) in enumerate(nova_cauda):
+            n = ini9 + k
+            if d is None:
+                pedacos.append(renum(base, velho, n))
+            else:
+                pedacos.append(monta(n, d, renum(base, velho, n), None))
+                if d.get("_de9999"):
+                    movidas.append({"of_trecho": d["of_trecho"], "lote": d["lote"], "de": d["_de9999"], "para": n})
+                else:
+                    novas.append({"of_trecho": d["of_trecho"], "lote": d["lote"], "linha": n})
+        if cauda:
+            corte = rows[cauda[0]].start()
+            xml = xml[:corte] + "".join(pedacos) + xml[xml.index("</sheetData>"):]
+        else:
+            xml = xml.replace("</sheetData>", "".join(pedacos) + "</sheetData>", 1)
+    prox = max(ultima, ini9 + len(nova_cauda) - 1)
 
     if prox > ultima:   # estende filtro, dimensão, formatação condicional e a lista do STATUS até a nova última linha
         xml = re.sub(r'(<dimension ref="[A-Z]+\d+:[A-Z]+)(\d+)"', lambda m: m.group(1) + str(max(int(m.group(2)), prox)) + '"', xml, 1)
@@ -393,4 +459,4 @@ def gravar(linhas: list) -> dict:
                 os.remove(tmp)
             except OSError:
                 pass
-    return {"ok": True, "arquivo": nome, "novas": novas, "atualizadas": atualizadas, "backup": str(bk)}
+    return {"ok": True, "arquivo": nome, "novas": novas, "atualizadas": atualizadas, "movidas": movidas, "backup": str(bk)}
