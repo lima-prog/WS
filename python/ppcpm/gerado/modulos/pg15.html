@@ -1017,14 +1017,14 @@ async function handleZcoisUpload(file) {
         const u8 = new Uint8Array(buf); let bin = ''; for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
         const r = await fetch('/api/pc/focco_sit_salvar', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-PPCPM': '1' }, body: JSON.stringify({ xlsx: btoa(bin) }) });
         const j = await r.json();
-        if (j.ok) return 'Cópia salva na pasta Downloads:\n' + j.caminho + (j.aberto ? '\n(o arquivo anterior estava aberto no Excel, por isso foi salvo com a hora no nome)' : '');
+        if (j.ok) return 'Cópia salva na pasta Downloads.' + (j.aberto ? '\n(o arquivo anterior estava aberto no Excel, por isso foi salvo com a hora no nome)' : '');
         return 'Não consegui salvar a cópia na pasta Downloads: ' + (j.msg || j.erro || 'erro');
       } catch (e) { return 'Não consegui salvar a cópia na pasta Downloads: ' + (e.message || e); }
     }
     try {
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
       a.download = NOME + '.xlsx'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
-      return 'Cópia enviada para a pasta Downloads: ' + NOME + '.xlsx';
+      return 'Cópia enviada para a pasta Downloads.';
     } catch (e) { return ''; }
   }
   const resumo = reg => { const n = reg.qtd_linhas || (reg.linhas || []).length, o = ordersByNum.size;
