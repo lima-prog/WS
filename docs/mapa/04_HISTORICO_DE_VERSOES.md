@@ -7,6 +7,7 @@
 
 ## 2026-12-08
 
+- `24dbd20` V370: A.D.C LOTE — abre sem linha, OK / LOTE ATRIBUIDO automático, listas claras, botão Puxar validação
 - `385a52a` V369: A.D.C LOTE — obra do 9999 sai do 9999 e entra no lote novo; lote padrão = próximo lote (pacote 94)
 - `b9eaee3` V368: Tela inicial — botão A.D.C LOTE (grava as obras do lote direto na planilha de pacotes; PREP/ÑPREP pela validação) — pacote 93
 - `ec2cbda` V365: Histórico — títulos das colunas centralizados
