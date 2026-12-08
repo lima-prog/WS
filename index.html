@@ -8855,7 +8855,7 @@ select.action-select option{background:#fff;color:#1f2937;font-weight:600}
 .loading-card span{display:block;font-size:12px;color:#4b5563;margin-top:2px}
 /* V386 — aviso "Carregando ordens" no estilo do quadro de aviso do sistema (faixa azul, barra de título, corpo) */
 html body .loading-overlay{background:rgba(20,30,50,.45)!important}
-html body .loading-card{display:block!important;padding:0!important;gap:0!important;width:440px;max-width:92vw;background:linear-gradient(#eef1f4,#dde2e8)!important;color:#000;border-radius:6px!important;border:1px solid #6b7280!important;border-top:4px solid #0b3d91!important;box-shadow:0 14px 34px rgba(0,0,0,.3)!important;overflow:hidden;font-family:'Segoe UI',Roboto,Arial,sans-serif}
+html body .loading-card{display:flex!important;flex-direction:column;align-items:stretch!important;padding:0!important;gap:0!important;width:440px;max-width:92vw;background:linear-gradient(#eef1f4,#dde2e8)!important;color:#000;border-radius:6px!important;border:1px solid #6b7280!important;border-top:4px solid #0b3d91!important;box-shadow:0 14px 34px rgba(0,0,0,.3)!important;overflow:hidden;font-family:'Segoe UI',Roboto,Arial,sans-serif}
 html body .loading-card .lc-tit{display:flex;align-items:center;gap:10px;padding:11px 16px;background:linear-gradient(#f3f5f7,#d9dee5);border-bottom:1px solid #aab2bd;font-size:16.5px;font-weight:700;color:#000}
 html body .loading-card .lc-ic{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#0b3d91;flex:none}
 html body .loading-card .lc-corpo{display:flex;align-items:center;gap:16px;padding:18px 18px 20px}
@@ -9181,6 +9181,24 @@ function catalogOptionsHTML(placeholder, selectedVal) {
   }
   return html;
 }
+/* V387: lista de operações só é montada quando o usuário abre o campo (evita travar com muitas ordens) */
+function catalogOptionsLazy(placeholder, selectedVal) {
+  let html = `<option value="">${placeholder}</option>`;
+  if (selectedVal) {
+    const o = catalogOps.find(x => `${x.cod_op}|${x.cod_ct}` === selectedVal);
+    html += `<option value="${selectedVal}" selected>${o ? opLabel(o) : selectedVal}</option>`;
+  }
+  return html;
+}
+let __catFullCache = { n: -1, html: '' };
+function fillLazySelect(sel) {
+  if (!sel || sel.dataset.lazy !== '1') return;
+  if (__catFullCache.n !== catalogOps.length) __catFullCache = { n: catalogOps.length, html: catalogOptionsHTML('\u0000', '') };
+  const v = sel.value;
+  sel.innerHTML = __catFullCache.html.replace('\u0000', escapeHTML(sel.dataset.ph || ''));
+  sel.value = v;
+  sel.dataset.lazy = '0';
+}
 function escapeHTML(s) {
   if (s === null || s === undefined) return '';
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -9442,7 +9460,7 @@ document.getElementById('addAllResultsBtn').addEventListener('click', () => {
   showLoading();
   requestAnimationFrame(() => setTimeout(() => { try { addAllResults(); } finally { hideLoading(); } }, 40));
 });
-function showLoading() { const o = document.getElementById('loadingOverlay'); o.classList.add('show'); const bt = document.getElementById('addAllResultsBtn'); bt.disabled = true; }
+function showLoading() { const o = document.getElementById('loadingOverlay'); o.classList.add('show'); try { const c = o.querySelector('.loading-card'); if (!c.__rz && window.top.__arrastavel) window.top.__arrastavel(c, c.querySelector('.lc-tit')); } catch (e) { } const bt = document.getElementById('addAllResultsBtn'); bt.disabled = true; }
 function hideLoading() { document.getElementById('loadingOverlay').classList.remove('show'); document.getElementById('addAllResultsBtn').disabled = false; }
 function addAllResults() {
   const raw = document.getElementById('searchInput').value.trim();
@@ -9533,9 +9551,7 @@ function renderSeqRow(num, r) {
   const actions = r.isNew ? ['A'] : ['M', 'S', 'E'];
   const actOpts = actions.map(a => `<option value="${a}" ${a === r.action ? 'selected' : ''}>${actionLabel(a)}</option>`).join('');
   const placeholder = r.isNew ? 'Escolher operação...' : 'Escolher nova operação...';
-  const opCell = (r.isNew || !targetDisabled)
-    ? `<select class="target-select row-target-select" data-num="${num}" data-seq="${r.seq}">${catalogOptionsHTML(placeholder, targetVal)}</select>`
-    : `<select class="target-select row-target-select" data-num="${num}" data-seq="${r.seq}" disabled>${catalogOptionsHTML(placeholder, targetVal)}</select>`;
+  const opCell = `<select class="target-select row-target-select" data-num="${num}" data-seq="${r.seq}" data-lazy="1" data-ph="${escapeHTML(placeholder)}"${(r.isNew || !targetDisabled) ? '' : ' disabled'}>${catalogOptionsLazy(placeholder, targetVal)}</select>`;
 
   const currentInfo = r.isNew
     ? `<div class="op-pill" style="color:var(--text-faint)">nova sequência</div>`
@@ -9575,7 +9591,7 @@ function renderCard(num, entry) {
       <div class="new-row-add">
         <span style="font-size:12px;color:var(--text-faint);">+ nova sequência:</span>
         <input class="input new-seq-input" type="number" step="10" value="${nextSeqFor(entry)}">
-        <select class="target-select new-op-select">${catalogOptionsHTML('Escolher operação a adicionar...', '')}</select>
+        <select class="target-select new-op-select" data-lazy="1" data-ph="Escolher operação a adicionar...">${catalogOptionsLazy('Escolher operação a adicionar...', '')}</select>
         <button class="btn btn-sm btn-accent add-seq-btn" data-num="${num}">Adicionar</button>
       </div>
     </div>
@@ -9603,6 +9619,10 @@ document.getElementById('cardsContainer').addEventListener('click', (e) => {
   }
 });
 
+['mousedown', 'focusin', 'keydown'].forEach(ev => document.getElementById('cardsContainer').addEventListener(ev, (e) => {
+  const sel = e.target.closest && e.target.closest('select[data-lazy="1"]');
+  if (sel && !sel.disabled) fillLazySelect(sel);
+}, true));
 document.getElementById('cardsContainer').addEventListener('change', (e) => {
   const actSel = e.target.closest('.row-action-select');
   if (actSel) {
@@ -9610,7 +9630,14 @@ document.getElementById('cardsContainer').addEventListener('change', (e) => {
     const r = workspace.get(num).rows.find(x => x.seq === seq);
     r.action = actSel.value;
     if (r.action === 'M' || r.action === 'E') { r.new_op = null; r.new_ct = null; }
-    renderWorkspace();
+    const tr = actSel.closest('tr');
+    if (tr) {
+      const tmp = document.createElement('tbody');
+      tmp.innerHTML = renderSeqRow(num, r);
+      const novo = tmp.firstElementChild;
+      tr.replaceWith(novo);
+      const s2 = novo.querySelector('.row-action-select'); if (s2) s2.focus();
+    } else renderWorkspace();
     return;
   }
   const targetSel = e.target.closest('.row-target-select');
@@ -10920,7 +10947,7 @@ select.action-select option{background:#fff;color:#1f2937;font-weight:600}
 .loading-card span{display:block;font-size:12px;color:#4b5563;margin-top:2px}
 /* V386 — aviso "Carregando ordens" no estilo do quadro de aviso do sistema (faixa azul, barra de título, corpo) */
 html body .loading-overlay{background:rgba(20,30,50,.45)!important}
-html body .loading-card{display:block!important;padding:0!important;gap:0!important;width:440px;max-width:92vw;background:linear-gradient(#eef1f4,#dde2e8)!important;color:#000;border-radius:6px!important;border:1px solid #6b7280!important;border-top:4px solid #0b3d91!important;box-shadow:0 14px 34px rgba(0,0,0,.3)!important;overflow:hidden;font-family:'Segoe UI',Roboto,Arial,sans-serif}
+html body .loading-card{display:flex!important;flex-direction:column;align-items:stretch!important;padding:0!important;gap:0!important;width:440px;max-width:92vw;background:linear-gradient(#eef1f4,#dde2e8)!important;color:#000;border-radius:6px!important;border:1px solid #6b7280!important;border-top:4px solid #0b3d91!important;box-shadow:0 14px 34px rgba(0,0,0,.3)!important;overflow:hidden;font-family:'Segoe UI',Roboto,Arial,sans-serif}
 html body .loading-card .lc-tit{display:flex;align-items:center;gap:10px;padding:11px 16px;background:linear-gradient(#f3f5f7,#d9dee5);border-bottom:1px solid #aab2bd;font-size:16.5px;font-weight:700;color:#000}
 html body .loading-card .lc-ic{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#0b3d91;flex:none}
 html body .loading-card .lc-corpo{display:flex;align-items:center;gap:16px;padding:18px 18px 20px}
@@ -11278,6 +11305,24 @@ function catalogOptionsHTML(placeholder, selectedVal) {
   }
   return html;
 }
+/* V387: lista de operações só é montada quando o usuário abre o campo (evita travar com muitas ordens) */
+function catalogOptionsLazy(placeholder, selectedVal) {
+  let html = `<option value="">${placeholder}</option>`;
+  if (selectedVal) {
+    const o = catalogOps.find(x => `${x.cod_op}|${x.cod_ct}` === selectedVal);
+    html += `<option value="${selectedVal}" selected>${o ? opLabel(o) : selectedVal}</option>`;
+  }
+  return html;
+}
+let __catFullCache = { n: -1, html: '' };
+function fillLazySelect(sel) {
+  if (!sel || sel.dataset.lazy !== '1') return;
+  if (__catFullCache.n !== catalogOps.length) __catFullCache = { n: catalogOps.length, html: catalogOptionsHTML('\u0000', '') };
+  const v = sel.value;
+  sel.innerHTML = __catFullCache.html.replace('\u0000', escapeHTML(sel.dataset.ph || ''));
+  sel.value = v;
+  sel.dataset.lazy = '0';
+}
 function escapeHTML(s) {
   if (s === null || s === undefined) return '';
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -11539,7 +11584,7 @@ document.getElementById('addAllResultsBtn').addEventListener('click', () => {
   showLoading();
   requestAnimationFrame(() => setTimeout(() => { try { addAllResults(); } finally { hideLoading(); } }, 40));
 });
-function showLoading() { const o = document.getElementById('loadingOverlay'); o.classList.add('show'); const bt = document.getElementById('addAllResultsBtn'); bt.disabled = true; }
+function showLoading() { const o = document.getElementById('loadingOverlay'); o.classList.add('show'); try { const c = o.querySelector('.loading-card'); if (!c.__rz && window.top.__arrastavel) window.top.__arrastavel(c, c.querySelector('.lc-tit')); } catch (e) { } const bt = document.getElementById('addAllResultsBtn'); bt.disabled = true; }
 function hideLoading() { document.getElementById('loadingOverlay').classList.remove('show'); document.getElementById('addAllResultsBtn').disabled = false; }
 function addAllResults() {
   const raw = document.getElementById('searchInput').value.trim();
@@ -11630,9 +11675,7 @@ function renderSeqRow(num, r) {
   const actions = r.isNew ? ['A'] : ['M', 'S', 'E'];
   const actOpts = actions.map(a => `<option value="${a}" ${a === r.action ? 'selected' : ''}>${actionLabel(a)}</option>`).join('');
   const placeholder = r.isNew ? 'Escolher operação...' : 'Escolher nova operação...';
-  const opCell = (r.isNew || !targetDisabled)
-    ? `<select class="target-select row-target-select" data-num="${num}" data-seq="${r.seq}">${catalogOptionsHTML(placeholder, targetVal)}</select>`
-    : `<select class="target-select row-target-select" data-num="${num}" data-seq="${r.seq}" disabled>${catalogOptionsHTML(placeholder, targetVal)}</select>`;
+  const opCell = `<select class="target-select row-target-select" data-num="${num}" data-seq="${r.seq}" data-lazy="1" data-ph="${escapeHTML(placeholder)}"${(r.isNew || !targetDisabled) ? '' : ' disabled'}>${catalogOptionsLazy(placeholder, targetVal)}</select>`;
 
   const currentInfo = r.isNew
     ? `<div class="op-pill" style="color:var(--text-faint)">nova sequência</div>`
@@ -11672,7 +11715,7 @@ function renderCard(num, entry) {
       <div class="new-row-add">
         <span style="font-size:12px;color:var(--text-faint);">+ nova sequência:</span>
         <input class="input new-seq-input" type="number" step="10" value="${nextSeqFor(entry)}">
-        <select class="target-select new-op-select">${catalogOptionsHTML('Escolher operação a adicionar...', '')}</select>
+        <select class="target-select new-op-select" data-lazy="1" data-ph="Escolher operação a adicionar...">${catalogOptionsLazy('Escolher operação a adicionar...', '')}</select>
         <button class="btn btn-sm btn-accent add-seq-btn" data-num="${num}">Adicionar</button>
       </div>
     </div>
@@ -11700,6 +11743,10 @@ document.getElementById('cardsContainer').addEventListener('click', (e) => {
   }
 });
 
+['mousedown', 'focusin', 'keydown'].forEach(ev => document.getElementById('cardsContainer').addEventListener(ev, (e) => {
+  const sel = e.target.closest && e.target.closest('select[data-lazy="1"]');
+  if (sel && !sel.disabled) fillLazySelect(sel);
+}, true));
 document.getElementById('cardsContainer').addEventListener('change', (e) => {
   const actSel = e.target.closest('.row-action-select');
   if (actSel) {
@@ -11707,7 +11754,14 @@ document.getElementById('cardsContainer').addEventListener('change', (e) => {
     const r = workspace.get(num).rows.find(x => x.seq === seq);
     r.action = actSel.value;
     if (r.action === 'M' || r.action === 'E') { r.new_op = null; r.new_ct = null; }
-    renderWorkspace();
+    const tr = actSel.closest('tr');
+    if (tr) {
+      const tmp = document.createElement('tbody');
+      tmp.innerHTML = renderSeqRow(num, r);
+      const novo = tmp.firstElementChild;
+      tr.replaceWith(novo);
+      const s2 = novo.querySelector('.row-action-select'); if (s2) s2.focus();
+    } else renderWorkspace();
     return;
   }
   const targetSel = e.target.closest('.row-target-select');
@@ -26441,7 +26495,7 @@ function pop(on){const p=$('#gp'),b=$('#gb'),v=on===undefined?p.classList.contai
 
 const $=(s,e=document)=>e.querySelector(s),KEY='projeart_pcp_ops_v1',PROC=['Corte','Dobra','Solda','Pintura','Montagem'],CAP={Corte:6000,Dobra:5000,Solda:4500,Pintura:4000,Montagem:3500},STS=['Em aberto','Em produção','Concluída'];
 const COL={'Em produção':'#2b8cff','Concluída':'#22c55e','Atrasada':'#ef4444','Em aberto':'#8fa6cf','Em risco':'#f5b301'};
-const VERSAO='Versão 386';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
+const VERSAO='Versão 387';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addD=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)},today=()=>iso(new Date());
 const fd=s=>s.split('-').reverse().slice(0,2).join('/'),sum=(a,k)=>a.reduce((s,o)=>s+(+o[k]||0),0),nf=n=>Math.round(n).toLocaleString(LOC[LANG],{useGrouping:'always'});
