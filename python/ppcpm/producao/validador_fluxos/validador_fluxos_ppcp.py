@@ -6145,6 +6145,10 @@ class MainWindow(QWidget):
         v.addWidget(self.csc_tree, 1)
 
         h3 = QHBoxLayout()
+        # V375: nome do arquivo de saída (vazio = Centro-de-Servico___ SISTEMA - PPCPM__AAMMDD)
+        self.csc_edt_nome = QLineEdit()
+        self.csc_edt_nome.setPlaceholderText(f'ex: Centro-de-Servico___ SISTEMA - PPCPM__{date_tag()}')
+        h3.addWidget(self.csc_edt_nome, 1)
         self.csc_btn_gerar_pdf = QPushButton('🖨️ Gerar PDF do Centro de Serviço')
         self.csc_btn_gerar_pdf.setObjectName('btnPrincipal')
         self.csc_btn_gerar_pdf.setEnabled(False)
@@ -6305,8 +6309,12 @@ class MainWindow(QWidget):
             QMessageBox.warning(self, 'Aviso', 'Nenhuma ordem marcada na árvore.')
             return
         pasta = os.path.dirname(r['caminho_pacote'])
+        nome = RE_NOME_ARQUIVO_INVALIDO.sub('_', (self.csc_edt_nome.text() or '').strip()).strip(' ._')
+        if nome.lower().endswith('.pdf'):
+            nome = nome[:-4].rstrip(' ._')
+        nome = nome or f'Centro-de-Servico___ SISTEMA - PPCPM__{date_tag()}'
         caminho_saida, _ = QFileDialog.getSaveFileName(self, 'Salvar PDF do Centro de Serviço',
-                                                         os.path.join(pasta, f'centro_servico_{date_tag()}.pdf'), 'PDF (*.pdf)')
+                                                         os.path.join(pasta, nome + '.pdf'), 'PDF (*.pdf)')
         if not caminho_saida:
             return
         botoes = [self.csc_btn_processar, self.csc_btn_gerar_pdf]

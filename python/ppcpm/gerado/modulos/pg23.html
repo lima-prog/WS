@@ -184,8 +184,10 @@ input.campo-in.er,input[data-ao-mudar].er{background:#fdf6f6;border-color:#f3c7c
 <div class="cx">
   <div class="cx-h"><span class="badge">3</span><h3>Desenho / Espessura / OF</h3><span class="sub">cada desenho num bloco só (sem misturar outro desenho), espessura crescente dentro dele · desmarque o que não vai imprimir</span><div class="dir" style="margin-left:auto"><button class="b" data-m="_csc_limpar_arvore" title="Limpar a lista Desenho / Espessura / OF"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg> Limpar</button></div></div>
   <div class="arv grande" data-w="csc_tree" data-clique data-vazio="Carregue o PDF do pacote e o relatório de Ordens x Fluxos e clique em Processar."></div>
-  <div class="linha" style="margin-top:12px">
-    <span class="cresce"></span>
+  <div class="linha" style="margin-top:12px;flex-wrap:nowrap;align-items:center">
+    <!-- V375: nome do arquivo de saída do PDF do Centro de Serviço (igual à Análise DBF x Focco) -->
+    <label for="csc-nome" style="white-space:nowrap;font-size:13px;font-weight:700;color:#222">Nome do arquivo de saída:</label>
+    <input type="text" id="csc-nome" class="cresce csc-nome" data-w="csc_edt_nome" placeholder="ex: Centro-de-Servico___ SISTEMA - PPCPM__261208" style="flex:1;min-width:0;padding:11px 14px">
     <label class="chk" data-w="csc_chk_pdf_por_obra" style="margin:0"><input type="checkbox"><span>Gerar um PDF separado por obra</span><small></small></label>
     <button class="b p" data-w="csc_btn_gerar_pdf" data-m="_csc_gerar_pdf"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg> Gerar PDF do Centro de Serviço</button>
   </div>
