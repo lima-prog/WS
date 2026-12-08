@@ -129,3 +129,5 @@ Código: bloco "V275 — REGRAS FIXAS" em `validador_fluxos_ppcp.py`; resumo em 
 - **Roteiros — Pré-visualização e aviso de carga (V386, pg10/pg15):** `.preview-table` com títulos CENTRALIZADOS, cabeçalho fixo em degradê, grade, zebra, células centralizadas em Consolas (Nº ordem em azul), "—" em cinza e selos de ação M cinza / S azul / E vermelho / A verde; botão Baixar com ícone SVG. O aviso "Carregando ordens…" (`#loadingOverlay`) segue o quadro de aviso do sistema: faixa azul em cima, barra de título "SISTEMA PPCPM - AGUARDE" com ícone azul, corpo com spinner azul.
 
 - **(V387) Desempenho em listas grandes:** ao mudar um campo, redesenhar só a linha afetada (nunca a tela inteira). Selects com catálogo grande usam `catalogOptionsLazy` (só placeholder + valor escolhido) e são preenchidos em `fillLazySelect` no mousedown/focus/keydown. Todo aviso/janela do sistema, inclusive os de "aguarde", deve usar `top.__arrastavel(card, título)`.
+
+- **(V388) Nome do relatório Focco:** nas abas de roteiro (pg10 e pg15) a base de ordens é sempre chamada pelo nome que aparece no Focco: "Relatório Situação das Ordens (Apontamento)".

@@ -6,6 +6,7 @@
 
 
 ## 2026-12-08
+- **V388** — Gerenciamento de roteiro - ERP: subtítulo agora "PCP · [ícone] Relatório Situação das Ordens (Apontamento) · abre o envio no intranet" e a barra da base passou de "Base de ordens (BI_PROD_V2 ou Situação das Ordens):" para "Relatório Situação das Ordens (Apontamento):" — o usuário já sabe qual relatório puxar no Focco.
 - **V387** — Alteração de Roteiros / Gerenciamento ERP: mudar a Ação (Manter/Substituir/Excluir) não trava mais — só a linha alterada é redesenhada e a lista de operações de cada campo só é montada quando o usuário abre o campo (60 ordens: de ~4 s para ~10 ms). Aviso "SISTEMA PPCPM - AGUARDE" (Carregando ordens) agora arrasta, estica pelas bordas e expande com duplo clique, igual às outras janelas.
 
 - `c75bdf6` V386: Roteiros — Pré-visualização estilo ERP + aviso Carregando ordens no padrão do sistema
