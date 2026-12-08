@@ -7,6 +7,7 @@
 
 ## 2026-12-08
 
+- `d5f8992` V385: Roteiros — linhas de cada ordem no visual de ERP
 - `d755a23` V384: Roteiros — ícones de linha no lugar dos emojis
 - `2f685d4` V383: Roteiros — títulos centralizados + quadro 2 Editar alterações estilo ERP
 - `fea0346` V382: Roteiros — lista de ordens com visual de ERP
