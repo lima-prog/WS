@@ -302,7 +302,7 @@ function pop(on){const p=$('#gp'),b=$('#gb'),v=on===undefined?p.classList.contai
 
 const $=(s,e=document)=>e.querySelector(s),KEY='projeart_pcp_ops_v1',PROC=['Corte','Dobra','Solda','Pintura','Montagem'],CAP={Corte:6000,Dobra:5000,Solda:4500,Pintura:4000,Montagem:3500},STS=['Em aberto','Em produção','Concluída'];
 const COL={'Em produção':'#2b8cff','Concluída':'#22c55e','Atrasada':'#ef4444','Em aberto':'#8fa6cf','Em risco':'#f5b301'};
-const VERSAO='Versão 369';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
+const VERSAO='Versão 370';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addD=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)},today=()=>iso(new Date());
 const fd=s=>s.split('-').reverse().slice(0,2).join('/'),sum=(a,k)=>a.reduce((s,o)=>s+(+o[k]||0),0),nf=n=>Math.round(n).toLocaleString(LOC[LANG],{useGrouping:'always'});
@@ -1008,7 +1008,7 @@ function pkAbrirAdc(){
  info.innerHTML='<span style="flex:1;min-width:320px">Digite ou <b>cole do Excel</b> (Ctrl+V) as obras do lote. <b>KG PREP</b> e <b>KG ÑPREP</b> vêm sozinhos da <b>validação de peso</b> da obra. Ano-semana e Data início em branco ficam com a fórmula da planilha.</span>';
  const bt=(txt,tipo)=>{const b=d.createElement('button');b.type='button';b.innerHTML=txt;b.style.cssText='display:inline-flex;align-items:center;gap:8px;font:700 13.5px Segoe UI,Roboto,Arial,sans-serif;color:'+(tipo==='p'?'#fff':'#000')+';padding:7px 14px;cursor:pointer;border-radius:4px;'+(tipo==='p'?'background:linear-gradient(#2f6fd0,#0b3d91);border:1px solid #082e6e;':'background:linear-gradient(#f3f5f7,#d9dee5);border:1px solid #8f9aa7;box-shadow:inset 0 1px 0 #fff;');return b};
  const bMais=bt('<span style="font-size:17px;line-height:1">+</span> Adicionar linha'),bLimpa=bt('Limpar tudo');info.appendChild(bMais);info.appendChild(bLimpa);
- const COLS=[['lote','LOTE','82px'],['of_trecho','OF-TRECHO','120px'],['ano_semana','ANO - SEMANA','104px'],['peso_lic','PESO LIC / LOTE','minmax(150px,1fr)'],['kg_prep','QTD TT KG PREP','118px'],['kg_nprep','QTD TT KG ÑPREP','118px'],['data_inicio','DATA INICIO ARTIA','118px'],['status','STATUS','minmax(150px,1fr)'],['_v','VALIDAÇÃO','minmax(170px,1.2fr)'],['_x','','34px']];
+ const COLS=[['lote','LOTE','82px'],['of_trecho','OF-TRECHO','120px'],['ano_semana','ANO - SEMANA','104px'],['peso_lic','PESO LIC / LOTE','minmax(150px,1fr)'],['kg_prep','QTD TT KG PREP','118px'],['kg_nprep','QTD TT KG ÑPREP','118px'],['data_inicio','DATA INICIO ARTIA','118px'],['status','STATUS','minmax(150px,1fr)'],['_p','PUXAR VALIDAÇÃO','150px'],['_v','VALIDAÇÃO','minmax(170px,1.2fr)'],['_x','','34px']];
  const GRID='display:grid;grid-template-columns:'+COLS.map(x=>x[2]).join(' ')+';gap:0;align-items:stretch';
  const corpo=d.createElement('div');corpo.style.cssText='overflow:auto;flex:1;min-height:200px;background:#fff';
  const cab=d.createElement('div');cab.style.cssText=GRID+';position:sticky;top:0;z-index:1;background:linear-gradient(#f3f5f7,#d9dee5);border-bottom:1px solid #aab2bd';
@@ -1021,21 +1021,30 @@ function pkAbrirAdc(){
  r.appendChild(nota);r.appendChild(bCanc);r.appendChild(bSalvar);
  c.appendChild(t);c.appendChild(info);c.appendChild(corpo);c.appendChild(r);fundo.appendChild(c);d.body.appendChild(fundo);
  try{UI.arrastavel(c,t)}catch(e){}
- const fecha=()=>{d.removeEventListener('keydown',tecla,true);fundo.remove()};
- const tecla=e=>{if(e.key==='Escape'&&d.body.lastElementChild===fundo){e.preventDefault();e.stopPropagation();fecha()}};
+ const fecha=()=>{d.removeEventListener('keydown',tecla,true);try{fechaMenu()}catch(e){}fundo.remove()};
+ const tecla=e=>{if(e.key!=='Escape')return;if(menuAb){e.preventDefault();e.stopPropagation();fechaMenu();return}if(d.body.lastElementChild===fundo){e.preventDefault();e.stopPropagation();fecha()}};
  bCanc.onclick=fecha;d.addEventListener('keydown',tecla,true);
  const IN='width:100%;box-sizing:border-box;height:32px;padding:4px 6px;border:1px solid transparent;border-radius:0;background:transparent;color:#000;font:13.5px Segoe UI,Arial,sans-serif;outline:none;text-align:center';
- /* V369: o lote já vem como o PRÓXIMO lote (maior lote, sem contar o 9999, + 1) */
- const loteBase=(()=>{try{const n=pkLotes().map(Number).filter(x=>x&&x!==9999);return n.length?String(Math.max(...n)+1):''}catch(e){return ''}})();
+ /* V370: lista clara no estilo dos filtros do sistema (STATUS e PESO LIC) — no lugar da lista escura do navegador */
+ let menuAb=null;const fechaMenu=()=>{if(menuAb){menuAb.remove();menuAb=null}};
+ function menu(i,ops){i.style.cursor='pointer';i.style.paddingRight='22px';i.style.background='transparent url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath d=%27M6 9l6 6 6-6%27 fill=%27none%27 stroke=%27%23374151%27 stroke-width=%272.5%27/%3E%3C/svg%3E") no-repeat right 6px center/12px';
+  const abre=()=>{fechaMenu();const r=i.getBoundingClientRect(),m=d.createElement('div');menuAb=m;
+   m.style.cssText='position:fixed;z-index:2147483600;left:'+r.left+'px;top:'+(r.bottom+2)+'px;min-width:'+Math.max(r.width,170)+'px;background:#fff;border:1px solid #c5cdd8;border-radius:4px;box-shadow:0 8px 22px rgba(16,24,40,.18);padding:3px 0;'+F;
+   ['—'].concat(ops).forEach((o,k)=>{const it=d.createElement('div');it.textContent=k?o:'— (em branco)';const sel=(k?o:'')===i.value;
+    it.style.cssText='padding:7px 12px;font:13.5px Segoe UI,Arial,sans-serif;color:#000;cursor:pointer;white-space:nowrap;'+(sel?'background:#dfe6ee;font-weight:700':'');
+    it.onmouseenter=()=>{it.style.background='#e8eef6'};it.onmouseleave=()=>{it.style.background=sel?'#dfe6ee':''};
+    it.onmousedown=e=>{e.preventDefault();i.value=k?o:'';fechaMenu();i.dispatchEvent(new Event('change'))};m.appendChild(it)});
+   d.body.appendChild(m);const b=m.getBoundingClientRect();if(b.bottom>innerHeight-8)m.style.top=Math.max(8,r.top-b.height-2)+'px'};
+  i.addEventListener('mousedown',e=>{if(menuAb){fechaMenu();return}setTimeout(abre,0)});i.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='F4'){e.preventDefault();abre()}else if(e.key==='Escape'&&menuAb){e.preventDefault();e.stopPropagation();fechaMenu()}});i.addEventListener('blur',()=>setTimeout(fechaMenu,120))}
  const linhas=[];
  const kgFmt=v=>v==null||v===''?'':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:3,maximumFractionDigits:3});
  function chip(l,tipo,txt,dica){l.v.innerHTML='<span title="'+String(dica||'').replace(/"/g,'&quot;')+'" style="display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 8px;border-radius:5px;font:700 12px Segoe UI,Arial,sans-serif;'+(tipo==='ok'?'background:#ecfdf5;border:1px solid #a7e3c4;color:#15803d':tipo==='av'?'background:#fff7ed;border:1px solid #fcd9a8;color:#b45309':'background:#f1f5f9;border:1px solid #cbd5e1;color:#475569')+'">'+txt+'</span>'}
- async function lerValidacao(l){const of=l.i.of_trecho.value.trim();l.auto=null;
-  if(!/^\d{3,6}-\d+-\d+$/.test(of)){if(of)chip(l,'av','⚠ OF-trecho inválido','Exemplo: 2064-5-01');else l.v.innerHTML='';return}
+ async function lerValidacao(l,aviso){const of=l.i.of_trecho.value.trim();l.auto=null;
+  if(!/^\d{3,6}-\d+-\d+$/.test(of)){if(of)chip(l,'av','⚠ OF-trecho inválido','Exemplo: 2064-5-01');else l.v.innerHTML='';if(aviso)__avisa(of?'O OF-TRECHO "'+of+'" está fora do formato. Exemplo: 2064-5-01.':'Digite o OF-TRECHO da obra antes de puxar a validação.',{titulo:'SISTEMA PPCPM - A.D.C LOTE',icone:'alerta'});return}
   chip(l,'','⏳ lendo a validação…');const meu=l.tok=(l.tok||0)+1;
   let j;try{const x=await fetch('/api/pc/adc_pesos?of='+encodeURIComponent(of),{cache:'no-store',headers:CAB});j=await x.json()}catch(e){j={ok:false,msg:String(e)}}
   if(meu!==l.tok)return;
-  if(!j.ok){chip(l,'av','⚠ sem validação',j.msg||'');return}
+  if(!j.ok){chip(l,'av','⚠ sem validação',j.msg||'');if(aviso)__avisa('A obra '+of+' não tem validação de peso para prosseguir.\n\n'+(j.msg||'')+'\n\nFaça a validação em Processo de validação → Análise DBF x Focco → Exportar Excel e depois clique em Puxar validação de novo.',{titulo:'SISTEMA PPCPM - A.D.C LOTE',icone:'alerta'});return}
   const det=(j.grupos||[]).map(g=>g.grupo+': '+kgFmt(g.peso)+' kg ('+(g.setor||'SEM SETOR')+')').join('\n');
   if(!l.i.kg_prep.dataset.mao)l.i.kg_prep.value=kgFmt(j.prep);if(!l.i.kg_nprep.dataset.mao)l.i.kg_nprep.value=kgFmt(j.nprep);
   l.auto=j;const dica=j.pasta+'\\'+j.arquivo+'\n\n'+det;
@@ -1044,27 +1053,33 @@ function pkAbrirAdc(){
  function addLinha(v){v=v||{};const row=d.createElement('div');row.style.cssText=GRID+';border-bottom:1px solid #e3e7ec';const l={row,i:{}};
   COLS.forEach(([k])=>{const cel=d.createElement('div');cel.style.cssText='border-right:1px solid #eef1f4;display:flex;align-items:center;justify-content:center;min-width:0;padding:2px 4px';
    if(k==='_v'){l.v=cel;cel.style.justifyContent='flex-start'}
+   else if(k==='_p'){const b=d.createElement('button');b.type='button';b.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>Puxar validação';b.title='Puxa a validação de peso da obra (KG PREP / KG ÑPREP)';b.style.cssText='display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;font:700 12.5px Segoe UI,Arial,sans-serif;color:#000;cursor:pointer;border-radius:4px;background:linear-gradient(#f3f5f7,#d9dee5);border:1px solid #8f9aa7;box-shadow:inset 0 1px 0 #fff;white-space:nowrap';b.onclick=()=>lerValidacao(l,true);cel.appendChild(b)}
    else if(k==='_x'){const x=d.createElement('button');x.type='button';x.textContent='×';x.title='Tirar esta linha';x.style.cssText='width:26px;height:26px;border:1px solid #cbd5e1;border-radius:4px;background:#fff;color:#b91c1c;font:700 16px/1 Segoe UI,Arial,sans-serif;cursor:pointer';x.onclick=()=>{row.remove();linhas.splice(linhas.indexOf(l),1);conta()};cel.appendChild(x)}
    else{const i=d.createElement('input');i.style.cssText=IN;i.dataset.k=k;i.autocomplete='off';i.spellcheck=false;
-    if(k==='peso_lic')i.setAttribute('list','adcPeso');if(k==='status')i.setAttribute('list','adcSt');
+    if(k==='peso_lic')menu(i,['OK / LOTE ATRIBUIDO','OK']);if(k==='status')menu(i,['REVISADO-PLANILHA OK','ENTREGUE','FINALIZADO PREP','ATRASADO']);
     i.placeholder={ano_semana:'automático',data_inicio:'automático',kg_prep:'da validação',kg_nprep:'da validação',lote:'lote',of_trecho:'ex.: 2064-5-01',peso_lic:'—',status:'—'}[k]||'';
     if(v[k]!=null)i.value=v[k];
     i.onfocus=()=>{i.style.borderColor='#2563eb';i.style.background='#eff6ff'};i.onblur=()=>{i.style.borderColor='transparent';i.style.background='transparent'};
     if(k==='kg_prep'||k==='kg_nprep')i.oninput=()=>{i.dataset.mao=i.value.trim()?'1':''};
-    if(k==='of_trecho')i.onchange=()=>{lerValidacao(l);conta()};
+    if(k==='of_trecho')i.onchange=()=>{l.auto=null;l.v.innerHTML='';conta()};
     i.addEventListener('paste',e=>colar(e,l,k));
-    i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const p=linhas[linhas.indexOf(l)+1]||addLinha({lote:l.i.lote.value,peso_lic:l.i.peso_lic.value});p.i[k].focus()}});
+    i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const p=linhas[linhas.indexOf(l)+1]||addLinha({lote:l.i.lote.value,peso_lic:PESO});p.i[k].focus()}});
     l.i[k]=i;cel.appendChild(i)}
    row.appendChild(cel)});
-  lista.appendChild(row);linhas.push(l);if(v.of_trecho)lerValidacao(l);conta();return l}
+  lista.appendChild(row);linhas.push(l);vazio();conta();return l}
  /* colar do Excel: várias linhas / colunas (tab) a partir da célula onde colou */
  function colar(e,l,k){const txt=(e.clipboardData||window.clipboardData).getData('text');if(!/[\t\n]/.test(txt.trim()))return;e.preventDefault();
   const ks=COLS.map(x=>x[0]).filter(x=>x[0]!=='_'),c0=ks.indexOf(k);let idx=linhas.indexOf(l);
-  txt.replace(/\r/g,'').replace(/\n+$/,'').split('\n').forEach((ln,n)=>{const alvo=linhas[idx+n]||addLinha({lote:l.i.lote.value});ln.split('\t').forEach((val,j)=>{const kk=ks[c0+j];if(!kk)return;alvo.i[kk].value=val.trim();if(kk==='kg_prep'||kk==='kg_nprep')alvo.i[kk].dataset.mao=val.trim()?'1':''});lerValidacao(alvo)});conta()}
+  txt.replace(/\r/g,'').replace(/\n+$/,'').split('\n').forEach((ln,n)=>{const alvo=linhas[idx+n]||addLinha({lote:l.i.lote.value,peso_lic:PESO});ln.split('\t').forEach((val,j)=>{const kk=ks[c0+j];if(!kk)return;alvo.i[kk].value=val.trim();if(kk==='kg_prep'||kk==='kg_nprep')alvo.i[kk].dataset.mao=val.trim()?'1':''})});conta()}
  function conta(){const n=linhas.filter(l=>l.i.of_trecho.value.trim()).length;cnt.textContent=n+(n===1?' obra':' obras')}
- bMais.onclick=()=>{const u=linhas[linhas.length-1];addLinha({lote:u?u.i.lote.value:loteBase,peso_lic:u?u.i.peso_lic.value:''}).i.of_trecho.focus()};
- bLimpa.onclick=()=>{lista.innerHTML='';linhas.length=0;addLinha({lote:loteBase});conta()};
- for(let k=0;k<5;k++)addLinha({lote:loteBase});setTimeout(()=>linhas[0].i.of_trecho.focus(),50);
+ const PESO='OK / LOTE ATRIBUIDO';
+ bMais.onclick=()=>{const u=linhas[linhas.length-1];const l=addLinha({lote:u?u.i.lote.value:'',peso_lic:PESO});(u&&u.i.lote.value?l.i.of_trecho:l.i.lote).focus()};
+ bLimpa.onclick=()=>{lista.innerHTML='';linhas.length=0;vazio();conta()};
+ /* V370: abre sem linha — o usuário clica em + Adicionar linha (ou cola do Excel) e digita o lote que quer */
+ const vz=d.createElement('div');vz.style.cssText='padding:26px 16px;text-align:center;font:14px Segoe UI,Arial,sans-serif;color:#4b5563';vz.innerHTML='Nenhuma obra ainda. Clique em <b>+ Adicionar linha</b> ou <b>cole do Excel</b> (Ctrl+V) as linhas do lote.';
+ function vazio(){if(linhas.length){if(vz.parentNode)vz.remove()}else lista.appendChild(vz)}
+ vazio();setTimeout(()=>bMais.focus(),50);
+ fundo.addEventListener('paste',e=>{if(e.target&&e.target.tagName==='INPUT')return;const l=addLinha({lote:'',peso_lic:PESO});colar(e,l,'lote');if(!l.i.of_trecho.value&&!l.i.lote.value){l.row.remove();linhas.splice(linhas.indexOf(l),1);vazio();conta()}});
  const val=l=>{const o={};Object.keys(l.i).forEach(k=>o[k]=l.i[k].value.trim());return o};
  bSalvar.onclick=async()=>{const t0=Date.now();const L=linhas.map(val).filter(o=>o.of_trecho);
   const tit={titulo:'SISTEMA PPCPM - A.D.C LOTE'};
@@ -1075,7 +1090,7 @@ function pkAbrirAdc(){
   bSalvar.disabled=true;let p;try{const x=await fetch('/api/pc/adc_previa',{method:'POST',headers:{...CAB,'Content-Type':'application/json'},body:JSON.stringify({linhas:L})});p=await x.json()}catch(e){p={ok:false,msg:String(e)}}
   if(!p.ok){bSalvar.disabled=false;return __avisa(p.msg||'Não consegui ler a planilha.',{...tit,icone:'alerta'})}
   const nov=p.itens.filter(x=>!x.linha&&!x.sai_9999),atu=p.itens.filter(x=>x.linha),s9=p.itens.filter(x=>x.sai_9999),out=p.itens.filter(x=>x.outros_lotes.length);
-  const msg='Gravar na planilha "'+p.arquivo+'":\n\n'+(nov.length?'• '+nov.length+(nov.length===1?' obra nova':' obras novas')+' (depois do último lote, antes do 9999)\n':'')+(atu.length?'• '+atu.length+(atu.length===1?' obra atualizada':' obras atualizadas')+': '+atu.map(x=>x.of_trecho+' (linha '+x.linha+')').join(', ')+'\n':'')+(s9.length?'• Sai do pacote 9999 e vai para o lote novo: '+s9.map(x=>x.of_trecho+' → lote '+x.lote).join(', ')+'\n':'')+(out.length?'\n⚠ Já existe em outro lote (vai ficar repetida / vermelha na planilha): '+out.map(x=>x.of_trecho+' → lote '+x.outros_lotes.join('/')).join(', ')+'\n':'')+'\nContinuar?';
+  const msg='Gravar na planilha "'+p.arquivo+'":\n\n'+(nov.length?'• '+nov.length+(nov.length===1?' obra nova':' obras novas')+' (depois do último lote, antes do 9999)\n':'')+(atu.length?'• '+atu.length+(atu.length===1?' obra atualizada':' obras atualizadas')+': '+atu.map(x=>x.of_trecho+' (linha '+x.linha+')').join(', ')+'\n':'')+(s9.length?'• Sai do pacote 9999 e vai para o lote novo: '+s9.map(x=>x.of_trecho+' → lote '+x.lote).join(', ')+'\n':'')+(L.filter(o=>!o.kg_prep&&!o.kg_nprep).length?'\n⚠ Sem KG PREP / ÑPREP (validação não puxada): '+L.filter(o=>!o.kg_prep&&!o.kg_nprep).map(o=>o.of_trecho).join(', ')+'\n':'')+(out.length?'\n⚠ Já existe em outro lote (vai ficar repetida / vermelha na planilha): '+out.map(x=>x.of_trecho+' → lote '+x.outros_lotes.join('/')).join(', ')+'\n':'')+'\nContinuar?';
   const ok=await __pergunta(msg,{...tit,icone:'alerta',sim:'Salvar',nao:'Cancelar'});if(!ok){bSalvar.disabled=false;return}
   let g;try{const x=await fetch('/api/pc/adc_gravar',{method:'POST',headers:{...CAB,'Content-Type':'application/json'},body:JSON.stringify({linhas:L})});g=await x.json()}catch(e){g={ok:false,msg:String(e)}}
   bSalvar.disabled=false;
