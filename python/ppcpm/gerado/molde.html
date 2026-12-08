@@ -63,6 +63,8 @@ function avisa(msg,op){try{
  r.appendChild(b);c.appendChild(t);c.appendChild(m);c.appendChild(r);fundo.appendChild(c);(d.body||d.documentElement).appendChild(fundo);arrastavel(c,t);b.focus()
 }catch(e){nativo(msg)}}
 window.__avisa=avisa;window.alert=avisa;
+/* V363: peças do quadro padrão para outras janelas no mesmo estilo (ex.: Histórico de validações) */
+window.__pjUI={caixa:__pjCaixa,corpo:__pjCorpo,rodape:__pjRodape,titulo:__pjTitulo,entrar:__pjEntrar,arrastavel:arrastavel};
 /* V247: quadro "Formato de documento inválido" / erro de arquivo — modelo cinza com faixa vermelha, caixa rosada, arquivo em etiqueta e formatos aceitos em verde.
    Usado em TODAS as abas: arquivo de tipo errado (arrastado ou escolhido) e erros do sistema. */
 var __pjDescFmt={csv:'arquivo CSV (valores separados por vírgula)',xlsx:'planilha do Excel',xlsm:'planilha do Excel com macros',xls:'planilha do Excel antiga',xlsb:'planilha do Excel binária',
