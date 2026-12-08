@@ -7,6 +7,7 @@
 
 ## 2026-12-08
 
+- `c75bdf6` V386: Roteiros — Pré-visualização estilo ERP + aviso Carregando ordens no padrão do sistema
 - `d5f8992` V385: Roteiros — linhas de cada ordem no visual de ERP
 - `d755a23` V384: Roteiros — ícones de linha no lugar dos emojis
 - `2f685d4` V383: Roteiros — títulos centralizados + quadro 2 Editar alterações estilo ERP
