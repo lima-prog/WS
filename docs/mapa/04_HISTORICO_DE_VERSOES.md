@@ -6,6 +6,7 @@
 
 
 ## 2026-12-08
+- **V393** — Análise DBF x Focco: o botão **Cancelar** saiu do título do quadro 02 e foi para dentro da barra "Sincronizando com o Focco" (à direita, vermelho), igual ao Gerenciamento de roteiro - ERP. Só aparece durante a busca; some quando o relatório chega.
 - **V392** — Gerenciamento de roteiro - ERP: o Buscar relatório deixou o aviso de aguarde e passou a usar, no meio da barra do relatório, a mesma barra "Sincronizando com o Focco" da Análise (pacote, relógio com estimativa, "passou da estimativa", status e botão **Cancelar** vermelho). No fim fica a linha verde "05 - RELAÓRIO SITUAÇÃO DAS ORDENS (APONTAMENTOS) - pacote N · X ordens (sincronizado).xlsx — Carregado com sucesso" (some ao usar Atualizar base).
 - **V391** — Análise DBF x Focco, quadro 02 (Export FOCCO - ERP): botão **Cancelar** no canto direito do título (vermelho só enquanto sincroniza). Pergunta antes; para a espera na tela e marca o pedido no banco (status "erro" com "Busca cancelada por <usuário>", ou volta para "pronto" se já tinha relatório salvo), assim a ponte não consulta mais o Focco para ele.
 - **V390** (pacote Python 101) — Buscar relatório (Gerenciamento de roteiro - ERP): salva cópia na pasta Downloads de quem buscou, "05 - RELAÓRIO SITUAÇÃO DAS ORDENS (APONTAMENTOS).xlsx" (substitui a anterior; se estiver aberta no Excel, grava com a hora no nome). PPCPM instalado grava por POST /api/pc/focco_sit_salvar; navegador/rede baixa pelo navegador. Aviso agora diz "N ordens, com M operações (cada linha é uma operação/SEQ)" — 67 linhas do Excel = 49 ordens.

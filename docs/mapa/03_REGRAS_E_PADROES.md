@@ -136,6 +136,6 @@ Código: bloco "V275 — REGRAS FIXAS" em `validador_fluxos_ppcp.py`; resumo em 
 
 - **(V390) Contagem de relatórios do Focco:** o Excel conta LINHAS (operações/SEQ); o sistema conta ORDENS distintas. Todo aviso mostra os dois números para não parecer divergência. Relatório puxado pelo Buscar relatório sempre deixa cópia na pasta Downloads com o nome padrão do Focco.
 
-- **(V391) Toda busca demorada no Focco tem Cancelar:** o cancelamento só mexe no pedido se ele ainda estiver "pendente" (o focco_entregar também só grava em pendente), então cancelar e a ponte terminando ao mesmo tempo não se atropelam.
+- **(V391/V393) Toda busca demorada no Focco tem Cancelar — dentro da barra de sincronização, à direita (nunca no título do quadro):** o cancelamento só mexe no pedido se ele ainda estiver "pendente" (o focco_entregar também só grava em pendente), então cancelar e a ponte terminando ao mesmo tempo não se atropelam.
 
 - **(V392) Padrão visual de busca no Focco:** toda tela que puxa relatório do Focco usa a barra inline `an-busca` (Sincronizando com o Focco + código + relógio/estimativa + status + Cancelar) e, no fim, a linha verde com o nome do arquivo e o selo "Carregado com sucesso" — não usar janela de aguarde para isso.
