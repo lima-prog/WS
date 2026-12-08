@@ -7,6 +7,7 @@
 
 ## 2026-12-08
 
+- `1715503` V372: A.D.C LOTE — lotes depois do 9999 sobem e a obra repetida sai do 9999 (pacote 95)
 - `d741939` V371: A.D.C LOTE — colunas ajustáveis automaticamente ao maior texto
 - `24dbd20` V370: A.D.C LOTE — abre sem linha, OK / LOTE ATRIBUIDO automático, listas claras, botão Puxar validação
 - `385a52a` V369: A.D.C LOTE — obra do 9999 sai do 9999 e entra no lote novo; lote padrão = próximo lote (pacote 94)
