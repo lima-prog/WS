@@ -357,17 +357,24 @@ def gravar(linhas: list) -> dict:
             atualizadas.append({"of_trecho": d["of_trecho"], "lote": d["lote"], "linha": n})
         else:
             entram.append(d)
-    # bloco 9999 no fim da aba (obras para validar)
+    # bloco 9999 no fim da aba (obras para validar) + lotes que tenham ficado DEPOIS dele (ex.: 723 lançado no fim)
     nums = sorted(rows)
-    ini9 = ultima + 1
+    ini9, viu9 = ultima + 1, False
     for n in reversed(nums):
-        if (por_linha.get(n) or {}).get("lote") == "9999":
+        lt = (por_linha.get(n) or {}).get("lote")
+        if lt is None:
+            break
+        if lt == "9999":
+            viu9 = True
+            ini9 = n
+        elif not viu9:
             ini9 = n
         else:
             break
     cauda = [n for n in nums if n >= ini9]
-    sair9 = set()
-    for d in entram:   # 2) obra que estava no 9999 e agora entra num lote: SAI do 9999 (não fica repetida / vermelha)
+    nao9 = [n for n in cauda if (por_linha.get(n) or {}).get("lote") != "9999"]
+    ofs_lote = {por_linha[n]["of_trecho"] for n in nao9}
+    for d in entram:   # obra que estava no 9999 e agora entra num lote: SAI do 9999 (não fica repetida / vermelha)
         if d["lote"] == "9999":
             continue
         for n, v in por_linha.items():
@@ -377,25 +384,29 @@ def gravar(linhas: list) -> dict:
                     d["kg_prep"] = _num(v.get("kg_prep"))
                 if not d["kg_nprep"] and d["kg_nprep"] != 0:
                     d["kg_nprep"] = _num(v.get("kg_nprep"))
-                if n in cauda:
-                    sair9.add(n)
-                else:   # 9999 perdido no meio da aba: troca o lote na própria linha
+                if n not in cauda:   # 9999 perdido no meio da aba: troca o lote na própria linha
                     velho = rows[n].group(0)
                     xml = xml.replace(velho, monta(n, d, velho, {"n": n}), 1)
                     rows[n] = achar(n)
                     movidas.append({"of_trecho": d["of_trecho"], "lote": d["lote"], "de": n, "para": n})
                     d["_feito"] = 1
                 break
-    modelo_lote = rows[ini9 - 1].group(0) if (ini9 - 1) in rows and (ini9 - 1) in por_linha else modelo
-    n_mod_lote = ini9 - 1 if modelo_lote is not modelo else ultima
-    nova_cauda = []   # (xml_base, numero_antigo, dado_ou_None)
-    for d in entram:
-        if d.get("_feito") or d["lote"] == "9999":
-            continue
-        nova_cauda.append((modelo_lote, n_mod_lote, d))
-    nova_cauda += [(rows[n].group(0), n, None) for n in cauda if n not in sair9]
+        if not d.get("_feito"):
+            ofs_lote.add(d["of_trecho"])
+    sair9 = {n for n in cauda if (por_linha.get(n) or {}).get("lote") == "9999" and por_linha[n]["of_trecho"] in ofs_lote}
+    for n in sair9:
+        if not any(d.get("_de9999") == n for d in entram):
+            movidas.append({"of_trecho": por_linha[n]["of_trecho"], "lote": next((por_linha[x]["lote"] for x in nao9 if por_linha[x]["of_trecho"] == por_linha[n]["of_trecho"]), ""), "de": n, "para": None})
+    antes = ini9 - 1
+    modelo_lote = rows[antes].group(0) if antes in rows and (por_linha.get(antes) or {}).get("lote") not in (None, "9999") else modelo
+    n_mod_lote = antes if modelo_lote is not modelo else ultima
+    nova_cauda = [(rows[n].group(0), n, None) for n in nao9]          # lotes que já estavam depois do 9999 sobem
+    nova_cauda += [(modelo_lote, n_mod_lote, d) for d in entram if not d.get("_feito") and d["lote"] != "9999"]
+    nova_cauda += [(rows[n].group(0), n, None) for n in cauda if n not in sair9 and n not in nao9]
     nova_cauda += [(modelo, ultima, d) for d in entram if d["lote"] == "9999" and not d.get("_feito")]
-    if nova_cauda and any(x[2] is not None for x in nova_cauda):
+    ordem_velha = cauda
+    ordem_nova = [x[1] if x[2] is None else -1 for x in nova_cauda]
+    if ordem_nova != ordem_velha:
         pedacos = []
         for k, (base, velho, d) in enumerate(nova_cauda):
             n = ini9 + k
@@ -407,8 +418,13 @@ def gravar(linhas: list) -> dict:
                     movidas.append({"of_trecho": d["of_trecho"], "lote": d["lote"], "de": d["_de9999"], "para": n})
                 else:
                     novas.append({"of_trecho": d["of_trecho"], "lote": d["lote"], "linha": n})
+        sobra = len(cauda) - len(nova_cauda)
+        for k in range(max(0, sobra)):   # linhas que ficaram sobrando no fim: viram linhas vazias com o mesmo formato
+            n = ini9 + len(nova_cauda) + k
+            base = renum(rows[cauda[-1]].group(0), cauda[-1], n)
+            pedacos.append(re.sub(r'<c\b([^>]*?)(?:/>|>.*?</c>)', lambda m: "<c" + re.sub(r'\st="[^"]*"', "", m.group(1)) + "/>", base, flags=re.S))
         if cauda:
-            corte = rows[cauda[0]].start()
+            corte = achar(cauda[0]).start()
             xml = xml[:corte] + "".join(pedacos) + xml[xml.index("</sheetData>"):]
         else:
             xml = xml.replace("</sheetData>", "".join(pedacos) + "</sheetData>", 1)
