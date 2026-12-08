@@ -489,6 +489,29 @@ html body #resultsTable .erp-chip{display:inline-flex;align-items:center;gap:4px
 html body #resultsTable .erp-chip.ok{background:#dcfce7;border:1px solid #86d6a3;color:#15803d}
 html body #resultsTable .erp-chip.trava{background:#fff7ed;border:1px solid #fcd9a8;color:#b45309}
 html body #resultsTable .detail-row td{background:#f8fafc!important;white-space:normal;max-width:none}
+/* V383 — títulos centralizados (padrão do sistema) + quadro 2 Editar alterações no visual de ERP */
+html body #resultsTable thead th{text-align:center!important}
+html body .bulk-tabs{gap:8px!important}
+html body .bulk-tab{height:30px;padding:0 14px!important;font:700 13px 'Segoe UI',Roboto,Arial,sans-serif!important;color:#000!important;background:linear-gradient(#e3e8ee,#cdd4de)!important;border:1px solid #98a3b3!important;border-radius:4px!important;box-shadow:0 1px 1px rgba(16,24,40,.08)!important;cursor:pointer}
+html body .bulk-tab:hover{background:linear-gradient(#d6dde5,#bfc8d4)!important}
+html body .bulk-tab.active,html body .bulk-tab[data-mode].active{background:linear-gradient(#bfc8d4,#d6dde5)!important;border-color:#5f6b7a!important;box-shadow:inset 0 2px 3px rgba(16,24,40,.22)!important;color:#000!important}
+html body .bulk-multi-items{background:#fff!important;border:1px solid #8f9aa7!important;border-radius:2px!important;padding:0!important}
+html body .bulk-check-item{padding:4px 10px!important;min-height:28px;border-bottom:1px solid #e3e7ec!important;border-radius:0!important;background:#fff}
+html body .bulk-check-item:nth-child(even){background:#f6f8fa}
+html body .bulk-check-item:hover{background:#e8f0fb!important}
+html body .bulk-check-item.is-checked{background:#dbeafe!important;box-shadow:inset 3px 0 0 #0b3d91}
+html body .bulk-chk-label{font:600 12.5px Consolas,'IBM Plex Mono',monospace!important;color:#111827!important}
+html body .bulk-check-item.is-checked .bulk-chk-label{color:#0b3d91!important}
+html body .seqtable{border-collapse:separate!important;border-spacing:0!important;border:1px solid #8f9aa7;border-radius:2px;background:#fff}
+html body .seqtable thead th{background:linear-gradient(#f3f5f7,#d9dee5)!important;color:#000!important;font:700 11.5px 'Segoe UI',Roboto,Arial,sans-serif!important;text-transform:uppercase;letter-spacing:.03em;text-align:center!important;padding:7px 10px!important;border-right:1px solid #c5cdd8!important;border-bottom:2px solid #8f9aa7!important;white-space:nowrap}
+html body .seqtable thead th:last-child{border-right:0!important}
+html body .seqtable tbody td{padding:4px 10px!important;border-bottom:1px solid #e3e7ec!important;border-right:1px solid #eef1f4!important;vertical-align:middle;background:#fff}
+html body .seqtable tbody td:last-child{border-right:0!important}
+html body .seqtable tbody tr:nth-child(even) td{background:#f6f8fa}
+html body .seqtable tbody tr:hover td{background:#e8f0fb!important}
+html body .seqtable tbody td:first-child{text-align:center}
+html body .seqtable .row-dim td{opacity:1!important;color:#4b5563!important}
+html body .seqtable .row-dim .op-pill,html body .seqtable .row-dim .seq-badge{opacity:.8}
 #searchInput{padding-left:34px!important;background:#f1f3f6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f6b7a' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E") no-repeat 11px center/15px!important;border:1px solid #d6dee7!important;border-radius:4px!important}
 .search-row .btn,.search-row label.btn{display:inline-flex;align-items:center;gap:8px;border-radius:4px!important}
 </style>
