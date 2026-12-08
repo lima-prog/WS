@@ -26217,7 +26217,7 @@ function pop(on){const p=$('#gp'),b=$('#gb'),v=on===undefined?p.classList.contai
 
 const $=(s,e=document)=>e.querySelector(s),KEY='projeart_pcp_ops_v1',PROC=['Corte','Dobra','Solda','Pintura','Montagem'],CAP={Corte:6000,Dobra:5000,Solda:4500,Pintura:4000,Montagem:3500},STS=['Em aberto','Em produção','Concluída'];
 const COL={'Em produção':'#2b8cff','Concluída':'#22c55e','Atrasada':'#ef4444','Em aberto':'#8fa6cf','Em risco':'#f5b301'};
-const VERSAO='Versão 370';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
+const VERSAO='Versão 371';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addD=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)},today=()=>iso(new Date());
 const fd=s=>s.split('-').reverse().slice(0,2).join('/'),sum=(a,k)=>a.reduce((s,o)=>s+(+o[k]||0),0),nf=n=>Math.round(n).toLocaleString(LOC[LANG],{useGrouping:'always'});
@@ -26924,10 +26924,15 @@ function pkAbrirAdc(){
  const bt=(txt,tipo)=>{const b=d.createElement('button');b.type='button';b.innerHTML=txt;b.style.cssText='display:inline-flex;align-items:center;gap:8px;font:700 13.5px Segoe UI,Roboto,Arial,sans-serif;color:'+(tipo==='p'?'#fff':'#000')+';padding:7px 14px;cursor:pointer;border-radius:4px;'+(tipo==='p'?'background:linear-gradient(#2f6fd0,#0b3d91);border:1px solid #082e6e;':'background:linear-gradient(#f3f5f7,#d9dee5);border:1px solid #8f9aa7;box-shadow:inset 0 1px 0 #fff;');return b};
  const bMais=bt('<span style="font-size:17px;line-height:1">+</span> Adicionar linha'),bLimpa=bt('Limpar tudo');info.appendChild(bMais);info.appendChild(bLimpa);
  const COLS=[['lote','LOTE','82px'],['of_trecho','OF-TRECHO','120px'],['ano_semana','ANO - SEMANA','104px'],['peso_lic','PESO LIC / LOTE','minmax(150px,1fr)'],['kg_prep','QTD TT KG PREP','118px'],['kg_nprep','QTD TT KG ÑPREP','118px'],['data_inicio','DATA INICIO ARTIA','118px'],['status','STATUS','minmax(150px,1fr)'],['_p','PUXAR VALIDAÇÃO','150px'],['_v','VALIDAÇÃO','minmax(170px,1.2fr)'],['_x','','34px']];
- const GRID='display:grid;grid-template-columns:'+COLS.map(x=>x[2]).join(' ')+';gap:0;align-items:stretch';
+ const GRID='display:grid;grid-template-columns:'+COLS.map(x=>x[2]).join(' ')+';gap:0;align-items:stretch;min-width:100%;width:max-content';
  const corpo=d.createElement('div');corpo.style.cssText='overflow:auto;flex:1;min-height:200px;background:#fff';
  const cab=d.createElement('div');cab.style.cssText=GRID+';position:sticky;top:0;z-index:1;background:linear-gradient(#f3f5f7,#d9dee5);border-bottom:1px solid #aab2bd';
- cab.innerHTML=COLS.map(x=>'<div style="padding:9px 6px;font:700 12.5px Segoe UI,Arial,sans-serif;color:#000;text-align:center;white-space:nowrap;border-right:1px solid #c5cdd8">'+x[1]+'</div>').join('');
+ cab.innerHTML=COLS.map(x=>'<div style="padding:9px 8px;font:700 12.5px Segoe UI,Arial,sans-serif;color:#000;text-align:center;white-space:nowrap;border-right:1px solid #c5cdd8">'+x[1]+'</div>').join('');
+ /* V371: colunas ajustáveis sozinhas — cada coluna fica do tamanho do maior texto (título ou o que foi digitado) */
+ const cv=d.createElement('canvas').getContext('2d');const mede=(t,f)=>{cv.font=f;return Math.ceil(cv.measureText(String(t||'')).width)};
+ function ajusta(){const lg=COLS.map(([k,tit,w])=>{if(k==='_x')return '34px';if(k==='_v')return 'minmax(170px,1fr)';let m=mede(tit,'700 12.5px Segoe UI,Arial,sans-serif')+18;
+   if(k==='_p')m=Math.max(m,150);else linhas.forEach(l=>{const i=l.i[k];if(i)m=Math.max(m,mede(i.value||i.placeholder,'13.5px Segoe UI,Arial,sans-serif')*1.06+(i.style.paddingRight==='22px'?44:26))});return Math.max(Math.ceil(m),64)+'px'}).join(' ');
+  [cab].concat(linhas.map(l=>l.row)).forEach(r=>{r.style.gridTemplateColumns=lg})}
  const lista=d.createElement('div');corpo.appendChild(cab);corpo.appendChild(lista);
  const dl=d.createElement('div');dl.innerHTML='<datalist id="adcPeso"><option value="OK / LOTE ATRIBUIDO"><option value="OK"></datalist><datalist id="adcSt"><option value="REVISADO-PLANILHA OK"><option value="ENTREGUE"><option value="FINALIZADO PREP"><option value="ATRASADO"></datalist>';corpo.appendChild(dl);
  const r=d.createElement('div');r.style.cssText=UI.rodape;
@@ -26961,7 +26966,7 @@ function pkAbrirAdc(){
   if(meu!==l.tok)return;
   if(!j.ok){chip(l,'av','⚠ sem validação',j.msg||'');if(aviso)__avisa('A obra '+of+' não tem validação de peso para prosseguir.\n\n'+(j.msg||'')+'\n\nFaça a validação em Processo de validação → Análise DBF x Focco → Exportar Excel e depois clique em Puxar validação de novo.',{titulo:'SISTEMA PPCPM - A.D.C LOTE',icone:'alerta'});return}
   const det=(j.grupos||[]).map(g=>g.grupo+': '+kgFmt(g.peso)+' kg ('+(g.setor||'SEM SETOR')+')').join('\n');
-  if(!l.i.kg_prep.dataset.mao)l.i.kg_prep.value=kgFmt(j.prep);if(!l.i.kg_nprep.dataset.mao)l.i.kg_nprep.value=kgFmt(j.nprep);
+  if(!l.i.kg_prep.dataset.mao)l.i.kg_prep.value=kgFmt(j.prep);if(!l.i.kg_nprep.dataset.mao)l.i.kg_nprep.value=kgFmt(j.nprep);ajusta();
   l.auto=j;const dica=j.pasta+'\\'+j.arquivo+'\n\n'+det;
   if(j.desconhecidos&&j.desconhecidos.length)chip(l,'av','⚠ grupo sem setor: '+j.desconhecidos.join(', '),dica+'\n\nEsse Grupo LIC não está na tabela PREP / N PREP — não entrou na soma.');
   else chip(l,'ok','✓ da validação',dica)}
@@ -26977,16 +26982,16 @@ function pkAbrirAdc(){
     i.onfocus=()=>{i.style.borderColor='#2563eb';i.style.background='#eff6ff'};i.onblur=()=>{i.style.borderColor='transparent';i.style.background='transparent'};
     if(k==='kg_prep'||k==='kg_nprep')i.oninput=()=>{i.dataset.mao=i.value.trim()?'1':''};
     if(k==='of_trecho')i.onchange=()=>{l.auto=null;l.v.innerHTML='';conta()};
-    i.addEventListener('paste',e=>colar(e,l,k));
+    i.addEventListener('paste',e=>colar(e,l,k));i.addEventListener('input',ajusta);i.addEventListener('change',ajusta);
     i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const p=linhas[linhas.indexOf(l)+1]||addLinha({lote:l.i.lote.value,peso_lic:PESO});p.i[k].focus()}});
     l.i[k]=i;cel.appendChild(i)}
    row.appendChild(cel)});
-  lista.appendChild(row);linhas.push(l);vazio();conta();return l}
+  lista.appendChild(row);linhas.push(l);vazio();conta();ajusta();return l}
  /* colar do Excel: várias linhas / colunas (tab) a partir da célula onde colou */
  function colar(e,l,k){const txt=(e.clipboardData||window.clipboardData).getData('text');if(!/[\t\n]/.test(txt.trim()))return;e.preventDefault();
   const ks=COLS.map(x=>x[0]).filter(x=>x[0]!=='_'),c0=ks.indexOf(k);let idx=linhas.indexOf(l);
   txt.replace(/\r/g,'').replace(/\n+$/,'').split('\n').forEach((ln,n)=>{const alvo=linhas[idx+n]||addLinha({lote:l.i.lote.value,peso_lic:PESO});ln.split('\t').forEach((val,j)=>{const kk=ks[c0+j];if(!kk)return;alvo.i[kk].value=val.trim();if(kk==='kg_prep'||kk==='kg_nprep')alvo.i[kk].dataset.mao=val.trim()?'1':''})});conta()}
- function conta(){const n=linhas.filter(l=>l.i.of_trecho.value.trim()).length;cnt.textContent=n+(n===1?' obra':' obras')}
+ function conta(){const n=linhas.filter(l=>l.i.of_trecho.value.trim()).length;cnt.textContent=n+(n===1?' obra':' obras');try{ajusta()}catch(e){}}
  const PESO='OK / LOTE ATRIBUIDO';
  bMais.onclick=()=>{const u=linhas[linhas.length-1];const l=addLinha({lote:u?u.i.lote.value:'',peso_lic:PESO});(u&&u.i.lote.value?l.i.of_trecho:l.i.lote).focus()};
  bLimpa.onclick=()=>{lista.innerHTML='';linhas.length=0;vazio();conta()};
