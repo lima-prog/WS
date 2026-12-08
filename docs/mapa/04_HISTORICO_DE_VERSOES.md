@@ -5,6 +5,10 @@
 > "pacote N" = versão do Python instalado nos PCs. Versões antes da V110 ficaram no projeto antigo (não estão aqui).
 
 
+## 2026-12-08
+
+- `823476e` V363: Análise DBF x Focco — botão Histórico das validações
+
 ## 2026-12-07
 
 - `9ac38cf` V362: Exportar Excel da Análise DBF x Focco salva direto na pasta da obra (pacote 91)
