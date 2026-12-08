@@ -206,6 +206,19 @@ class Sistema(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "enviadas": len(zpls), "metodo": metodo})
             except Exception as e:
                 return self._json({"erro": str(e)}, 500)
+        if caminho in ("/api/pc/adc_previa", "/api/pc/adc_gravar"):
+            # V368: Tela inicial > A.D.C LOTE — grava as obras do lote direto na planilha de controle de pacotes
+            if not self._do_proprio_pc():
+                return self._json({"erro": "Só no próprio computador do sistema."}, 403)
+            from ppcpm import adc_lote
+            d = self._corpo_json()
+            linhas = d.get("linhas") if isinstance(d.get("linhas"), list) else []
+            try:
+                if caminho.endswith("adc_previa"):
+                    return self._json(adc_lote.previa(linhas))
+                return self._json(adc_lote.gravar(linhas))
+            except Exception as e:  # noqa: BLE001
+                return self._json({"ok": False, "msg": f"Não consegui gravar na planilha: {e}"})
         if caminho == "/api/pc/valid_salvar":
             # V362: Análise DBF x Focco — Exportar Excel grava direto na pasta da obra (sem passar pelo Downloads)
             if not self._do_proprio_pc():
@@ -390,6 +403,9 @@ class Sistema(BaseHTTPRequestHandler):
                 if acao == "dbf_cancelar":   # V352
                     return self._json(busca_dbf.cancelar())
                 return self._json(busca_dbf.buscar(q.get("obras", ""), q.get("completa") == "1"))
+            if acao == "adc_pesos":   # V368: Tela inicial > A.D.C LOTE — KG PREP / ÑPREP pela validação de peso da obra
+                from ppcpm import adc_lote
+                return self._json(adc_lote.pesos(q.get("of", "")))
             if acao == "valid_pasta":   # V362: Análise DBF x Focco — pasta da obra em 02. Validação Peso LIC x POSIÇÕES
                 from ppcpm import validacao_pasta
                 return self._json(validacao_pasta.consultar(q.get("of", "")))

@@ -302,7 +302,7 @@ function pop(on){const p=$('#gp'),b=$('#gb'),v=on===undefined?p.classList.contai
 
 const $=(s,e=document)=>e.querySelector(s),KEY='projeart_pcp_ops_v1',PROC=['Corte','Dobra','Solda','Pintura','Montagem'],CAP={Corte:6000,Dobra:5000,Solda:4500,Pintura:4000,Montagem:3500},STS=['Em aberto','Em produção','Concluída'];
 const COL={'Em produção':'#2b8cff','Concluída':'#22c55e','Atrasada':'#ef4444','Em aberto':'#8fa6cf','Em risco':'#f5b301'};
-const VERSAO='Versão 367';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
+const VERSAO='Versão 368';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addD=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)},today=()=>iso(new Date());
 const fd=s=>s.split('-').reverse().slice(0,2).join('/'),sum=(a,k)=>a.reduce((s,o)=>s+(+o[k]||0),0),nf=n=>Math.round(n).toLocaleString(LOC[LANG],{useGrouping:'always'});
@@ -991,6 +991,99 @@ async function pkAltMover(){const dest=String(ALT.el.querySelector('#altPara').v
 /* V183: BLOCO DE NOTAS do próprio sistema — abre numa janela própria (dá para levar para a segunda tela),
    com abas, salvar/abrir .txt, localizar e substituir, zoom e quebra de linha. O texto fica guardado neste PC sozinho. */
 function janTema(d){try{d.documentElement.setAttribute('data-theme',document.documentElement.getAttribute('data-theme')||'dark')}catch(_){}try{janZoom(d)}catch(_){}try{window.__pjFiltroArquivos&&window.__pjFiltroArquivos(d.defaultView)}catch(_){}}
+/* V368: A.D.C LOTE — as obras do lote são digitadas/coladas no sistema e o sistema grava na PLANILHA DE CONTROLE DE PACOTES
+   (aba LIBERAÇÃO DE PCTS) no lugar de preencher a planilha na mão. KG PREP / KG ÑPREP saem sozinhos da validação de peso
+   da obra (aba Análise DBF × FOCCO, coluna C, somando os Grupos LIC pelo SETOR PREP / N PREP). Ano-semana e Data início
+   em branco = continua a fórmula da planilha. Só no PPCPM instalado (python/ppcpm/adc_lote.py). */
+function pkAbrirAdc(){
+ const UI=window.__pjUI||{},d=document,CAB={'X-PPCPM':'1'};
+ if(!PY_LOCAL){window.__avisa?__avisa('O A.D.C LOTE grava direto na planilha de controle de pacotes, por isso só funciona no SISTEMA PPCPM instalado no computador.',{titulo:'SISTEMA PPCPM - A.D.C LOTE',icone:'alerta'}):alert('Só no sistema instalado.');return}
+ const F="font-family:'Segoe UI',Roboto,Arial,sans-serif;";
+ const fundo=d.createElement('div');fundo.setAttribute('role','dialog');fundo.setAttribute('aria-modal','true');fundo.setAttribute('aria-label','A.D.C LOTE');
+ fundo.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(20,30,50,.45);display:flex;align-items:center;justify-content:center;padding:16px;'+F;
+ const c=d.createElement('div');c.style.cssText=(UI.caixa||'')+';max-width:min(1500px,97vw);width:97vw;display:flex;flex-direction:column;max-height:90vh';try{UI.entrar(c)}catch(e){}
+ const t=UI.titulo(d,'SISTEMA PPCPM - A.D.C LOTE','refresh');
+ const cnt=d.createElement('span');cnt.style.cssText='margin-left:auto;flex:none;padding:4px 10px;border-radius:6px;background:#fff;border:1px solid #98a3b3;color:#000;font:700 12.5px/1 Segoe UI,Arial,sans-serif;cursor:default';t.appendChild(cnt);
+ const info=d.createElement('div');info.style.cssText='padding:10px 16px;border-bottom:1px solid #c5cdd8;background:#eef1f4;color:#111827;font:13.5px/1.45 Segoe UI,Arial,sans-serif;display:flex;gap:12px;align-items:center;flex-wrap:wrap';
+ info.innerHTML='<span style="flex:1;min-width:320px">Digite ou <b>cole do Excel</b> (Ctrl+V) as obras do lote. <b>KG PREP</b> e <b>KG ÑPREP</b> vêm sozinhos da <b>validação de peso</b> da obra. Ano-semana e Data início em branco ficam com a fórmula da planilha.</span>';
+ const bt=(txt,tipo)=>{const b=d.createElement('button');b.type='button';b.innerHTML=txt;b.style.cssText='display:inline-flex;align-items:center;gap:8px;font:700 13.5px Segoe UI,Roboto,Arial,sans-serif;color:'+(tipo==='p'?'#fff':'#000')+';padding:7px 14px;cursor:pointer;border-radius:4px;'+(tipo==='p'?'background:linear-gradient(#2f6fd0,#0b3d91);border:1px solid #082e6e;':'background:linear-gradient(#f3f5f7,#d9dee5);border:1px solid #8f9aa7;box-shadow:inset 0 1px 0 #fff;');return b};
+ const bMais=bt('<span style="font-size:17px;line-height:1">+</span> Adicionar linha'),bLimpa=bt('Limpar tudo');info.appendChild(bMais);info.appendChild(bLimpa);
+ const COLS=[['lote','LOTE','82px'],['of_trecho','OF-TRECHO','120px'],['ano_semana','ANO - SEMANA','104px'],['peso_lic','PESO LIC / LOTE','minmax(150px,1fr)'],['kg_prep','QTD TT KG PREP','118px'],['kg_nprep','QTD TT KG ÑPREP','118px'],['data_inicio','DATA INICIO ARTIA','118px'],['status','STATUS','minmax(150px,1fr)'],['_v','VALIDAÇÃO','minmax(170px,1.2fr)'],['_x','','34px']];
+ const GRID='display:grid;grid-template-columns:'+COLS.map(x=>x[2]).join(' ')+';gap:0;align-items:stretch';
+ const corpo=d.createElement('div');corpo.style.cssText='overflow:auto;flex:1;min-height:200px;background:#fff';
+ const cab=d.createElement('div');cab.style.cssText=GRID+';position:sticky;top:0;z-index:1;background:linear-gradient(#f3f5f7,#d9dee5);border-bottom:1px solid #aab2bd';
+ cab.innerHTML=COLS.map(x=>'<div style="padding:9px 6px;font:700 12.5px Segoe UI,Arial,sans-serif;color:#000;text-align:center;white-space:nowrap;border-right:1px solid #c5cdd8">'+x[1]+'</div>').join('');
+ const lista=d.createElement('div');corpo.appendChild(cab);corpo.appendChild(lista);
+ const dl=d.createElement('div');dl.innerHTML='<datalist id="adcPeso"><option value="OK / LOTE ATRIBUIDO"><option value="OK"></datalist><datalist id="adcSt"><option value="REVISADO-PLANILHA OK"><option value="ENTREGUE"><option value="FINALIZADO PREP"><option value="ATRASADO"></datalist>';corpo.appendChild(dl);
+ const r=d.createElement('div');r.style.cssText=UI.rodape;
+ const nota=d.createElement('span');nota.style.cssText='margin-right:auto;align-self:center;font:12.5px Segoe UI,Arial,sans-serif;color:#4b5563';nota.textContent='Antes de gravar o sistema guarda um backup da planilha. Feche a planilha no Excel antes de salvar.';
+ const bCanc=bt('Cancelar <span style="padding:0 6px;background:#fff;border:1px solid #98a3b3;border-bottom-width:2px;border-radius:3px;font:600 10.5px Segoe UI,Arial,sans-serif;color:#374151">Esc</span>'),bSalvar=bt('Salvar na planilha','p');
+ r.appendChild(nota);r.appendChild(bCanc);r.appendChild(bSalvar);
+ c.appendChild(t);c.appendChild(info);c.appendChild(corpo);c.appendChild(r);fundo.appendChild(c);d.body.appendChild(fundo);
+ try{UI.arrastavel(c,t)}catch(e){}
+ const fecha=()=>{d.removeEventListener('keydown',tecla,true);fundo.remove()};
+ const tecla=e=>{if(e.key==='Escape'&&d.body.lastElementChild===fundo){e.preventDefault();e.stopPropagation();fecha()}};
+ bCanc.onclick=fecha;d.addEventListener('keydown',tecla,true);
+ const IN='width:100%;box-sizing:border-box;height:32px;padding:4px 6px;border:1px solid transparent;border-radius:0;background:transparent;color:#000;font:13.5px Segoe UI,Arial,sans-serif;outline:none;text-align:center';
+ const loteBase=(()=>{try{const l=pkLoteAtual();return l==='TODOS'?'':String(l||'')}catch(e){return ''}})();
+ const linhas=[];
+ const kgFmt=v=>v==null||v===''?'':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:3,maximumFractionDigits:3});
+ function chip(l,tipo,txt,dica){l.v.innerHTML='<span title="'+String(dica||'').replace(/"/g,'&quot;')+'" style="display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 8px;border-radius:5px;font:700 12px Segoe UI,Arial,sans-serif;'+(tipo==='ok'?'background:#ecfdf5;border:1px solid #a7e3c4;color:#15803d':tipo==='av'?'background:#fff7ed;border:1px solid #fcd9a8;color:#b45309':'background:#f1f5f9;border:1px solid #cbd5e1;color:#475569')+'">'+txt+'</span>'}
+ async function lerValidacao(l){const of=l.i.of_trecho.value.trim();l.auto=null;
+  if(!/^\d{3,6}-\d+-\d+$/.test(of)){if(of)chip(l,'av','⚠ OF-trecho inválido','Exemplo: 2064-5-01');else l.v.innerHTML='';return}
+  chip(l,'','⏳ lendo a validação…');const meu=l.tok=(l.tok||0)+1;
+  let j;try{const x=await fetch('/api/pc/adc_pesos?of='+encodeURIComponent(of),{cache:'no-store',headers:CAB});j=await x.json()}catch(e){j={ok:false,msg:String(e)}}
+  if(meu!==l.tok)return;
+  if(!j.ok){chip(l,'av','⚠ sem validação',j.msg||'');return}
+  const det=(j.grupos||[]).map(g=>g.grupo+': '+kgFmt(g.peso)+' kg ('+(g.setor||'SEM SETOR')+')').join('\n');
+  if(!l.i.kg_prep.dataset.mao)l.i.kg_prep.value=kgFmt(j.prep);if(!l.i.kg_nprep.dataset.mao)l.i.kg_nprep.value=kgFmt(j.nprep);
+  l.auto=j;const dica=j.pasta+'\\'+j.arquivo+'\n\n'+det;
+  if(j.desconhecidos&&j.desconhecidos.length)chip(l,'av','⚠ grupo sem setor: '+j.desconhecidos.join(', '),dica+'\n\nEsse Grupo LIC não está na tabela PREP / N PREP — não entrou na soma.');
+  else chip(l,'ok','✓ da validação',dica)}
+ function addLinha(v){v=v||{};const row=d.createElement('div');row.style.cssText=GRID+';border-bottom:1px solid #e3e7ec';const l={row,i:{}};
+  COLS.forEach(([k])=>{const cel=d.createElement('div');cel.style.cssText='border-right:1px solid #eef1f4;display:flex;align-items:center;justify-content:center;min-width:0;padding:2px 4px';
+   if(k==='_v'){l.v=cel;cel.style.justifyContent='flex-start'}
+   else if(k==='_x'){const x=d.createElement('button');x.type='button';x.textContent='×';x.title='Tirar esta linha';x.style.cssText='width:26px;height:26px;border:1px solid #cbd5e1;border-radius:4px;background:#fff;color:#b91c1c;font:700 16px/1 Segoe UI,Arial,sans-serif;cursor:pointer';x.onclick=()=>{row.remove();linhas.splice(linhas.indexOf(l),1);conta()};cel.appendChild(x)}
+   else{const i=d.createElement('input');i.style.cssText=IN;i.dataset.k=k;i.autocomplete='off';i.spellcheck=false;
+    if(k==='peso_lic')i.setAttribute('list','adcPeso');if(k==='status')i.setAttribute('list','adcSt');
+    i.placeholder={ano_semana:'automático',data_inicio:'automático',kg_prep:'da validação',kg_nprep:'da validação',lote:'lote',of_trecho:'ex.: 2064-5-01',peso_lic:'—',status:'—'}[k]||'';
+    if(v[k]!=null)i.value=v[k];
+    i.onfocus=()=>{i.style.borderColor='#2563eb';i.style.background='#eff6ff'};i.onblur=()=>{i.style.borderColor='transparent';i.style.background='transparent'};
+    if(k==='kg_prep'||k==='kg_nprep')i.oninput=()=>{i.dataset.mao=i.value.trim()?'1':''};
+    if(k==='of_trecho')i.onchange=()=>{lerValidacao(l);conta()};
+    i.addEventListener('paste',e=>colar(e,l,k));
+    i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const p=linhas[linhas.indexOf(l)+1]||addLinha({lote:l.i.lote.value,peso_lic:l.i.peso_lic.value});p.i[k].focus()}});
+    l.i[k]=i;cel.appendChild(i)}
+   row.appendChild(cel)});
+  lista.appendChild(row);linhas.push(l);if(v.of_trecho)lerValidacao(l);conta();return l}
+ /* colar do Excel: várias linhas / colunas (tab) a partir da célula onde colou */
+ function colar(e,l,k){const txt=(e.clipboardData||window.clipboardData).getData('text');if(!/[\t\n]/.test(txt.trim()))return;e.preventDefault();
+  const ks=COLS.map(x=>x[0]).filter(x=>x[0]!=='_'),c0=ks.indexOf(k);let idx=linhas.indexOf(l);
+  txt.replace(/\r/g,'').replace(/\n+$/,'').split('\n').forEach((ln,n)=>{const alvo=linhas[idx+n]||addLinha({lote:l.i.lote.value});ln.split('\t').forEach((val,j)=>{const kk=ks[c0+j];if(!kk)return;alvo.i[kk].value=val.trim();if(kk==='kg_prep'||kk==='kg_nprep')alvo.i[kk].dataset.mao=val.trim()?'1':''});lerValidacao(alvo)});conta()}
+ function conta(){const n=linhas.filter(l=>l.i.of_trecho.value.trim()).length;cnt.textContent=n+(n===1?' obra':' obras')}
+ bMais.onclick=()=>{const u=linhas[linhas.length-1];addLinha({lote:u?u.i.lote.value:loteBase,peso_lic:u?u.i.peso_lic.value:''}).i.of_trecho.focus()};
+ bLimpa.onclick=()=>{lista.innerHTML='';linhas.length=0;addLinha({lote:loteBase});conta()};
+ for(let k=0;k<5;k++)addLinha({lote:loteBase});setTimeout(()=>linhas[0].i.of_trecho.focus(),50);
+ const val=l=>{const o={};Object.keys(l.i).forEach(k=>o[k]=l.i[k].value.trim());return o};
+ bSalvar.onclick=async()=>{const t0=Date.now();const L=linhas.map(val).filter(o=>o.of_trecho);
+  const tit={titulo:'SISTEMA PPCPM - A.D.C LOTE'};
+  if(!L.length)return __avisa('Digite pelo menos uma obra (OF-TRECHO).',{...tit,icone:'alerta'});
+  const ruim=L.find(o=>!/^\d{1,6}$/.test(o.lote)||!/^\d{3,6}-\d+-\d+$/.test(o.of_trecho));
+  if(ruim)return __avisa('Confira a obra '+ruim.of_trecho+': o LOTE precisa ser número e o OF-TRECHO no formato 2064-5-01.',{...tit,icone:'alerta'});
+  const rep=L.map(o=>o.lote+'|'+o.of_trecho).filter((x,i,a)=>a.indexOf(x)!==i);if(rep.length)return __avisa('A obra '+rep[0].split('|')[1]+' está repetida no mesmo lote.',{...tit,icone:'alerta'});
+  bSalvar.disabled=true;let p;try{const x=await fetch('/api/pc/adc_previa',{method:'POST',headers:{...CAB,'Content-Type':'application/json'},body:JSON.stringify({linhas:L})});p=await x.json()}catch(e){p={ok:false,msg:String(e)}}
+  if(!p.ok){bSalvar.disabled=false;return __avisa(p.msg||'Não consegui ler a planilha.',{...tit,icone:'alerta'})}
+  const nov=p.itens.filter(x=>!x.linha),atu=p.itens.filter(x=>x.linha),out=p.itens.filter(x=>x.outros_lotes.length);
+  const msg='Gravar na planilha "'+p.arquivo+'":\n\n'+(nov.length?'• '+nov.length+(nov.length===1?' obra nova':' obras novas')+' (no fim da aba LIBERAÇÃO DE PCTS)\n':'')+(atu.length?'• '+atu.length+(atu.length===1?' obra atualizada':' obras atualizadas')+': '+atu.map(x=>x.of_trecho+' (linha '+x.linha+')').join(', ')+'\n':'')+(out.length?'\n⚠ Já existe em outro lote: '+out.map(x=>x.of_trecho+' → lote '+x.outros_lotes.join('/')).join(', ')+'\n':'')+'\nContinuar?';
+  const ok=await __pergunta(msg,{...tit,icone:'alerta',sim:'Salvar',nao:'Cancelar'});if(!ok){bSalvar.disabled=false;return}
+  let g;try{const x=await fetch('/api/pc/adc_gravar',{method:'POST',headers:{...CAB,'Content-Type':'application/json'},body:JSON.stringify({linhas:L})});g=await x.json()}catch(e){g={ok:false,msg:String(e)}}
+  bSalvar.disabled=false;
+  if(!g.ok)return __avisa(g.msg||'Não consegui gravar na planilha.',{...tit,icone:'alerta'});
+  fecha();const mm=ms=>{const s=Math.max(0,Math.round(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+  __avisa('✅ Lote salvo na planilha com sucesso.\n\n'+(g.novas.length?'Obras novas: '+g.novas.map(x=>x.of_trecho+' (lote '+x.lote+')').join(', ')+'\n':'')+(g.atualizadas.length?'Obras atualizadas: '+g.atualizadas.map(x=>x.of_trecho+' (lote '+x.lote+')').join(', ')+'\n':'')+'\nA Tela inicial já vai mostrar as mudanças.',{...tit,icone:'ok',selo:'⏱ '+mm(Date.now()-t0),seloDica:'Tempo para gravar na planilha'});
+  try{DB.log&&DB.log('pacotes_planilha',null,'adc_lote',{novas:g.novas,atualizadas:g.atualizadas})}catch(e){}
+  try{pkTick(true)}catch(e){}};
+}
 /* V243 — cada janela separada (Blocos de notas, Alteração de LOTE, Arquivos, 3D…) tem o SEU zoom (Ctrl + rodinha / Ctrl + / Ctrl − / Ctrl 0),
    guardado neste PC, sem mexer no zoom da tela principal (e sem herdar o zoom dela). */
 /* V245 — com zoom próprio, tudo que usa a altura/largura da tela (vh/vw) se reajusta junto: lê os estilos da janela/aba e cria a versão "dividida pelo zoom" */
@@ -1289,7 +1382,7 @@ function home(){pkIniciar();const lote=pkLoteAtual(),c=lote?pkContas(lote):{ob:[
  const faixa=PY_LOCAL&&!PK.caminho&&PK.ok?`<div class="pkcfg"><b>Ligar a planilha de pacotes:</b> escolha a <i>PLANILHA DE CONTROLE DE PACOTES ENTREGUES</i> no drive do PPCPM. O sistema lê ela sozinho a cada minuto. <button type="button" class="btn" data-pk="plan">Escolher planilha…</button></div>`
   :`<div class="pkinfo">${PK.erro?`<span class="pkerr">⚠ ${esc(PK.erro)}</span>`:''}${nomeArq?`<span>Planilha: <b>${esc(nomeArq)}</b> · aba LIBERAÇÃO DE PCTS${PK.meta&&PK.meta.em?' · lida '+hm(PK.meta.em):''}</span>`:'<span>Carregando pacotes…</span>'}${PY_LOCAL?'<button type="button" class="pklink" data-pk="plan">trocar planilha</button><button type="button" class="pklink" data-pk="ler">ler agora</button>':''}</div>`;
  return`<div class="prh"><h2 class="up" style="text-align:center">Visão geral do dia</h2><div class="prr"><button type="button" class="pgreset" data-pk="${PY_LOCAL?'zerar':'ler'}" title="${PY_LOCAL?'Zerar a tela inicial para colocar uma planilha nova (novos lotes)':'Ler os pacotes de novo agora'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>Atualizar</button><span class="onl${NET==='ok'?'':' '+NET}" role="status"><i></i>${NETTXT[NET]}</span></div></div><div class="hw">${faixa}<div class="kg pk6">${cardPac}${L}${R}</div>
- <section class="pcc pkpcc"><div class="pch"><h3>Pacote para revisão</h3><span class="pcnt" id="pkCntL">${c.n} ${c.n===1?'obra':'obras'}</span><label class="pkbusca" title="Digite uma ou várias obras (separe por espaço, vírgula ou ;)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="pkBusca" placeholder="Pesquisar obra" autocomplete="off" spellcheck="false" value="${esc(PK.busca||'')}" aria-label="Pesquisar obra"></label><button type="button" class="pkaltb" data-pk="alt" title="Abre numa janela própria (dá para levar para a segunda tela): mudar obras de um pacote para outro lote"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-4-4M17 17H4l4 4"/></svg>Alteração de LOTE</button>${PK.soValidar?`<button type="button" class="pkaltb pknotas" data-pk="notas" title="Abrir o Bloco de notas do sistema (janela própria — dá para levar para a segunda tela)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v2M12 3v2M15 3v2M8.5 10h7M8.5 13.5h7M8.5 17h4.5"/></svg>Blocos de notas</button>`:''}<span class="phint">${lote==='TODOS'?'obras de todos os pacotes':'obras listadas no pacote '+(lote?esc(lote):'')} · marque as impressas e as que precisam de revisão</span></div>
+ <section class="pcc pkpcc"><div class="pch"><h3>Pacote para revisão</h3><span class="pcnt" id="pkCntL">${c.n} ${c.n===1?'obra':'obras'}</span><label class="pkbusca" title="Digite uma ou várias obras (separe por espaço, vírgula ou ;)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="pkBusca" placeholder="Pesquisar obra" autocomplete="off" spellcheck="false" value="${esc(PK.busca||'')}" aria-label="Pesquisar obra"></label><button type="button" class="pkaltb" data-pk="alt" title="Abre numa janela própria (dá para levar para a segunda tela): mudar obras de um pacote para outro lote"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-4-4M17 17H4l4 4"/></svg>Alteração de LOTE</button><button type="button" class="pkaltb" data-pk="adc" title="A.D.C LOTE: adicionar as obras do lote direto pelo sistema (grava na planilha de controle de pacotes; KG PREP / ÑPREP vêm da validação de peso)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/><rect x="3" y="3" width="18" height="18" rx="2"/></svg>A.D.C LOTE</button>${PK.soValidar?`<button type="button" class="pkaltb pknotas" data-pk="notas" title="Abrir o Bloco de notas do sistema (janela própria — dá para levar para a segunda tela)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v2M12 3v2M15 3v2M8.5 10h7M8.5 13.5h7M8.5 17h4.5"/></svg>Blocos de notas</button>`:''}<span class="phint">${lote==='TODOS'?'obras de todos os pacotes':'obras listadas no pacote '+(lote?esc(lote):'')} · marque as impressas e as que precisam de revisão</span></div>
  <div class="pklist" id="pkL"><div class="pkrow pth"><label class="pkall" title="Marcar ou desmarcar todas as obras da lista como impressas"><input type="checkbox" id="pkTodos" aria-label="Selecionar todos">Selecionar todos</label><span>OF-trecho</span><span>Ano - semana</span><span>Peso LIC / lote</span><span>Observação</span><span class="num">Qtd kg prep</span><span class="num">Qtd kg ñprep</span><span>Início Artia</span><span>Status</span><span>Impressão</span><span>Revisão</span></div>${marc}</div></section>
  </div>`}
 (function(){const st=document.createElement('style');st.textContent=`
@@ -1543,6 +1636,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.c
   Object.assign(PK,{linhas:[],base:[],meta:null,sincLido:null,caminho:'',erro:'',lote:null,busca:'',soValidar:false,soValidadas:false,ok:true});try{localStorage.removeItem('ppcpm:home:lote')}catch(_){}
   render();toast('Tela inicial zerada — escolha a planilha nova');return}
  if(b.dataset.pk==='alt'){pkAbrirAlt();return}
+ if(b.dataset.pk==='adc'){pkAbrirAdc();return}
  if(b.dataset.pk==='notas'){ntAbrir();return}
  if(b.dataset.pk==='obs'){const row=b.closest('.pkrow');if(row)pkEditarObs(row.dataset.pklote,row.dataset.pkobra);return}
  if(b.dataset.pk==='revisao'){PK.soRevisao=!PK.soRevisao;if(PK.soRevisao){PK.soValidar=false;PK.soValidadas=false}pkFiltrar();return}
