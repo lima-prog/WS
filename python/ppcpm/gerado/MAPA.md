@@ -1,4 +1,4 @@
-# Mapa do sistema — Versão 385
+# Mapa do sistema — Versão 386
 
 Gerado por `gerar_python.py` a partir do `index.html`. Não edite à mão: rode o gerador de novo.
 
@@ -14,8 +14,8 @@ Gerado por `gerar_python.py` a partir do `index.html`. Não edite à mão: rode 
 | `modulos/pg6.html` | 51 KB |
 | `modulos/pg7.html` | 52 KB |
 | `modulos/pg23.html` | 51 KB |
-| `modulos/pg10.html` | 311 KB |
-| `modulos/pg15.html` | 327 KB |
+| `modulos/pg10.html` | 315 KB |
+| `modulos/pg15.html` | 331 KB |
 | `modulos/pg11.html` | 115 KB |
 | `modulos/pg12.html` | 1.143 KB |
 | `modulos/pg13.html` | 175 KB |

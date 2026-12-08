@@ -398,6 +398,15 @@ select.action-select option{background:#fff;color:#1f2937;font-weight:600}
 .loading-card{display:flex;align-items:center;gap:16px;background:#f2f4f6;border:1px solid #000;border-radius:10px;padding:18px 24px;box-shadow:0 12px 32px rgba(0,0,0,.28)}
 .loading-card b{display:block;font-size:15px;color:#1f2547}
 .loading-card span{display:block;font-size:12px;color:#4b5563;margin-top:2px}
+/* V386 — aviso "Carregando ordens" no estilo do quadro de aviso do sistema (faixa azul, barra de título, corpo) */
+html body .loading-overlay{background:rgba(20,30,50,.45)!important}
+html body .loading-card{display:block!important;padding:0!important;gap:0!important;width:440px;max-width:92vw;background:linear-gradient(#eef1f4,#dde2e8)!important;color:#000;border-radius:6px!important;border:1px solid #6b7280!important;border-top:4px solid #0b3d91!important;box-shadow:0 14px 34px rgba(0,0,0,.3)!important;overflow:hidden;font-family:'Segoe UI',Roboto,Arial,sans-serif}
+html body .loading-card .lc-tit{display:flex;align-items:center;gap:10px;padding:11px 16px;background:linear-gradient(#f3f5f7,#d9dee5);border-bottom:1px solid #aab2bd;font-size:16.5px;font-weight:700;color:#000}
+html body .loading-card .lc-ic{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#0b3d91;flex:none}
+html body .loading-card .lc-corpo{display:flex;align-items:center;gap:16px;padding:18px 18px 20px}
+html body .loading-card .lc-corpo b{display:block;font-size:15px!important;color:#000!important;font-weight:700}
+html body .loading-card .lc-corpo span{display:block;font-size:13px!important;color:#374151!important;margin-top:3px}
+html body .loading-card .spin{flex:none;width:30px!important;height:30px!important;border:3px solid #c5cdd8!important;border-top-color:#0b3d91!important;border-radius:50%!important}
 .spin{width:30px;height:30px;border-radius:50%;border:4px solid #c9d0d9;border-top-color:#0b5cad;animation:giro .8s linear infinite;flex:none}
 @keyframes giro{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.spin{animation-duration:2s}}
@@ -506,6 +515,22 @@ html body .seqtable select.action-select[data-action="E"]{color:#b91c1c!importan
 html body .seqtable select.action-select[data-action="A"]{color:#15803d!important;border-color:#15803d!important;background:#f0fdf4!important}
 html body .seqtable select.target-select:disabled{background:#f1f3f6!important;color:#8a94a3!important;opacity:1!important;border-color:#c5cdd8!important}
 html body .seqtable select:focus{outline:none;border-color:#0b3d91!important;box-shadow:0 0 0 1px #0b3d91!important}
+/* V386 — quadro 3 Pré-visualização no visual de ERP: títulos centralizados, grade, zebra, cabeçalho fixo, selos de ação */
+html body .preview-wrap{border:1px solid #8f9aa7!important;border-radius:2px!important;background:#fff;max-height:62vh;overflow:auto!important}
+html body .preview-table{border-collapse:separate!important;border-spacing:0!important;width:100%}
+html body .preview-table thead th{position:sticky;top:0;z-index:2;background:linear-gradient(#f3f5f7,#d9dee5)!important;color:#000!important;font:700 11.5px 'Segoe UI',Roboto,Arial,sans-serif!important;text-transform:uppercase;letter-spacing:.03em;text-align:center!important;padding:7px 10px!important;border-right:1px solid #c5cdd8!important;border-bottom:2px solid #8f9aa7!important;white-space:nowrap}
+html body .preview-table thead th:last-child{border-right:0!important}
+html body .preview-table tbody td{height:26px;padding:3px 10px!important;text-align:center!important;font:600 12.5px Consolas,'IBM Plex Mono',monospace!important;color:#111827!important;border-bottom:1px solid #e3e7ec!important;border-right:1px solid #eef1f4!important;background:#fff;vertical-align:middle}
+html body .preview-table tbody td:first-child{color:#0b3d91!important;font-weight:700!important}
+html body .preview-table tbody td:last-child{border-right:0!important}
+html body .preview-table tbody tr:nth-child(even) td{background:#f6f8fa}
+html body .preview-table tbody tr:hover td{background:#e8f0fb!important}
+html body .preview-table td.dimcell{color:#9aa3af!important}
+html body .preview-table .tag{display:inline-block;min-width:24px;height:20px;line-height:18px;padding:0 6px;border-radius:2px;font:700 11.5px Consolas,'IBM Plex Mono',monospace!important;text-align:center;border:1px solid}
+html body .preview-table .tag-M{background:#f1f3f6!important;color:#374151!important;border-color:#c5cdd8!important}
+html body .preview-table .tag-S{background:#eff6ff!important;color:#0b3d91!important;border-color:#93b4e6!important}
+html body .preview-table .tag-E{background:#fef2f2!important;color:#b91c1c!important;border-color:#f3a5a5!important}
+html body .preview-table .tag-A{background:#f0fdf4!important;color:#15803d!important;border-color:#86d6a3!important}
 #searchInput{padding-left:34px!important;background:#f1f3f6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f6b7a' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E") no-repeat 11px center/15px!important;border:1px solid #d6dee7!important;border-radius:4px!important}
 .search-row .btn,.search-row label.btn{display:inline-flex;align-items:center;gap:8px;border-radius:4px!important}
 </style>
@@ -657,7 +682,7 @@ html body .seqtable select:focus{outline:none;border-color:#0b3d91!important;box
 
 </div>
 
-<div class="loading-overlay" id="loadingOverlay" role="status" aria-live="polite"><div class="loading-card"><div class="spin"></div><div><b>Carregando ordens…</b><span>aguarde, as ordens estão sendo adicionadas à edição</span></div></div></div>
+<div class="loading-overlay" id="loadingOverlay" role="status" aria-live="polite"><div class="loading-card"><div class="lc-tit"><span class="lc-ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></span>SISTEMA PPCPM - AGUARDE</div><div class="lc-corpo"><div class="spin"></div><div><b>Carregando ordens…</b><span>aguarde, as ordens estão sendo adicionadas à edição</span></div></div></div></div>
 <div class="toast" id="toast"><div class="dot"></div><span id="toastMsg"></span></div>
 
 <script>
@@ -1531,7 +1556,7 @@ function renderPreview() {
     </div>
     <div class="export-bar">
       <div class="export-count"><b>${allRows.length}</b> linhas · <b>${totalOrders}</b> ordens · <b>${previewBatches.length}</b> lote(s)</div>
-      <button class="btn btn-accent" id="downloadBtn">⤓ Baixar modelo_alteracao_roteiro.xlsx</button>
+      <button class="btn btn-accent" id="downloadBtn"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;vertical-align:-2px;margin-right:6px"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>Baixar modelo_alteracao_roteiro.xlsx</button>
     </div>
   `;
   document.getElementById('downloadBtn').addEventListener('click', () => downloadXlsx(allRows));
