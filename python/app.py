@@ -233,6 +233,34 @@ class Sistema(BaseHTTPRequestHandler):
                 return self._json({"ok": False, "erro": "ja_validada", "validacoes": [str(d.get("nome") or "")]})
             except Exception as e:  # noqa: BLE001
                 return self._json({"ok": False, "msg": f"Não consegui gravar na pasta da obra: {e}"})
+        if caminho == "/api/pc/focco_sit_salvar":
+            # V390: Gerenciamento de roteiro - ERP > Buscar relatório — cópia do relatório na pasta Downloads
+            # (mesmo nome do "Gera Excel" do Focco; substitui o anterior, igual ao "Substituir" do Focco)
+            if not self._do_proprio_pc():
+                return self._json({"erro": "Só no próprio computador do sistema."}, 403)
+            import base64
+            import time
+            from ppcpm.caminhos import pasta_downloads
+            conteudo = base64.b64decode(self._corpo_json().get("xlsx") or "")
+            if not conteudo.startswith(b"PK"):
+                return self._json({"ok": False, "msg": "Arquivo inválido."})
+            nome = "05 - RELAÓRIO SITUAÇÃO DAS ORDENS (APONTAMENTOS)"
+            pasta = pasta_downloads()
+            destino = os.path.join(pasta, nome + ".xlsx")
+            try:
+                with open(destino, "wb") as f:
+                    f.write(conteudo)
+                return self._json({"ok": True, "caminho": destino})
+            except PermissionError:   # o anterior está aberto no Excel: grava ao lado, com a hora
+                destino = os.path.join(pasta, nome + time.strftime(" %H-%M-%S") + ".xlsx")
+                try:
+                    with open(destino, "wb") as f:
+                        f.write(conteudo)
+                    return self._json({"ok": True, "caminho": destino, "aberto": True})
+                except OSError as e:
+                    return self._json({"ok": False, "msg": str(e)})
+            except OSError as e:
+                return self._json({"ok": False, "msg": str(e)})
         if caminho == "/api/pc/roteiro_salvar":
             # Gerenciamento de roteiro - ERP: guarda a planilha essencial no local fixo de envio (+ histórico)
             if not self._do_proprio_pc():

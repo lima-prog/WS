@@ -962,12 +962,39 @@ async function handleZcoisUpload(file) {
   }
   async function carregar(reg) {   // .xlsx no mesmo formato do "Gera Excel" do Focco → mesma leitura do "Atualizar base"
     const aoa = [['Relatório Situação das Ordens (Apontamento)'], [], [], COLS];
-    (reg.linhas || []).forEach(l => aoa.push(COLS.map(c => l[c] === undefined ? null : l[c])));
-    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), NOME.slice(0, 31));
+    (reg.linhas || []).forEach(l => aoa.push(COLS.map(c => { const v = l[c] === undefined ? null : l[c]; return c === 'DT APONT' && v && /^\d{4}-\d{2}-\d{2}/.test(v) ? new Date(v.slice(0, 10) + 'T12:00:00') : v; })));
+    const sh = XLSX.utils.aoa_to_sheet(aoa, { cellDates: true, dateNF: 'dd/mm/yyyy' });
+    sh['!cols'] = COLS.map(c => ({ wch: Math.max(8, c.length + 2, c === 'MARCA' || c === 'COD ITEM' || c === 'DESCR OPER' ? 18 : 0) }));
+    sh['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: COLS.length - 1 } }];
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, sh, NOME.slice(0, 31));
     const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
     const f = new File([buf], NOME + ' · pacote ' + reg.sub_trecho + '.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    return await handleZcoisUpload(f);
+    if (!(await handleZcoisUpload(f))) return false;
+    copia = await salvarCopia(buf);
+    return true;
   }
+  /* V390: cópia na pasta Downloads de quem buscou — PPCPM instalado grava direto (substitui o anterior, igual ao
+     "Substituir" do Focco); no navegador / app da rede vai pelo download normal do navegador. */
+  let copia = '';
+  async function salvarCopia(buf) {
+    const local = (() => { try { return /^(127\.0\.0\.1|localhost)$/.test(top.location.hostname); } catch (e) { return false; } })();
+    if (local) {
+      try {
+        const u8 = new Uint8Array(buf); let bin = ''; for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+        const r = await fetch('/api/pc/focco_sit_salvar', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-PPCPM': '1' }, body: JSON.stringify({ xlsx: btoa(bin) }) });
+        const j = await r.json();
+        if (j.ok) return 'Cópia salva na pasta Downloads:\n' + j.caminho + (j.aberto ? '\n(o arquivo anterior estava aberto no Excel, por isso foi salvo com a hora no nome)' : '');
+        return 'Não consegui salvar a cópia na pasta Downloads: ' + (j.msg || j.erro || 'erro');
+      } catch (e) { return 'Não consegui salvar a cópia na pasta Downloads: ' + (e.message || e); }
+    }
+    try {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      a.download = NOME + '.xlsx'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+      return 'Cópia enviada para a pasta Downloads: ' + NOME + '.xlsx';
+    } catch (e) { return ''; }
+  }
+  const resumo = reg => { const n = reg.qtd_linhas || (reg.linhas || []).length, o = ordersByNum.size;
+    return 'Pacote ' + reg.sub_trecho + ' — ' + o + ' ordem(ns), com ' + n + ' operação(ões) (cada linha do relatório é uma operação/SEQ de uma ordem; a ordem com mais de uma operação aparece em mais de uma linha).'; };
   const ov = () => document.getElementById('loadingOverlay');
   let relogio = null, cancelado = 0;
   function aguardeAbrir(pac) {
@@ -995,7 +1022,7 @@ async function handleZcoisUpload(file) {
           aguardeFechar();
           if (reg.status === 'pronto' && reg.linhas) {
             const levou = reg.pedido_em && reg.sincronizado_em ? Math.max(0, new Date(reg.sincronizado_em) - new Date(reg.pedido_em)) : Date.now() - ini;
-            if (await carregar(reg)) avisa('Relatório gerado com sucesso.\n\n' + NOME + '\nPacote ' + pac + ' — ' + (reg.qtd_linhas || reg.linhas.length) + ' linha(s), ' + ordersByNum.size + ' ordem(ns) carregadas como base.', { icone: 'ok', selo: '⏱ ' + mmss(levou), seloDica: 'Tempo para puxar o relatório do Focco' });
+            if (await carregar(reg)) avisa('Relatório gerado com sucesso.\n\n' + NOME + '\n' + resumo(reg) + '\n\n' + copia, { icone: 'ok', selo: '⏱ ' + mmss(levou), seloDica: 'Tempo para puxar o relatório do Focco' });
             return;
           }
           if (reg.status === 'vazio') return avisa('O Focco não tem ordens no pacote ' + pac + '.\nConfira o número do pacote.', { icone: 'alerta' });
@@ -1004,7 +1031,7 @@ async function handleZcoisUpload(file) {
         if (Date.now() - ini > LIM) {
           aguardeFechar();
           if (antigo && antigo.linhas && await pergunta('O relatório do pacote ' + pac + ' ainda não ficou pronto (o PC que puxa do Focco pode estar desligado).\n\nQuer carregar o último que foi puxado, de ' + dt(antigo.sincronizado_em) + '?', { icone: 'info', sim: 'Carregar o último', nao: 'Fechar' })) {
-            if (await carregar(antigo)) avisa('Relatório carregado (puxado em ' + dt(antigo.sincronizado_em) + ').\nPacote ' + pac + ' — ' + ordersByNum.size + ' ordem(ns).', { icone: 'ok' });
+            if (await carregar(antigo)) avisa('Relatório carregado (puxado em ' + dt(antigo.sincronizado_em) + ').\n\n' + NOME + '\n' + resumo(antigo) + '\n\n' + copia, { icone: 'ok' });
             return;
           }
           return avisa('O relatório do pacote ' + pac + ' ainda não ficou pronto.\nO pedido continua salvo: clique em Buscar relatório de novo daqui a pouco.', { icone: 'info' });
@@ -1022,7 +1049,7 @@ async function handleZcoisUpload(file) {
       const reg = await registro(pac);
       if (reg && reg.status === 'pendente') return aguardar(pac, null);
       if (reg && reg.status === 'pronto' && reg.linhas && reg.sincronizado_em && Date.now() - new Date(reg.sincronizado_em) < FRESCO) {
-        if (await carregar(reg)) avisa('Relatório gerado com sucesso.\n\n' + NOME + '\nPacote ' + pac + ' — ' + (reg.qtd_linhas || reg.linhas.length) + ' linha(s), ' + ordersByNum.size + ' ordem(ns) carregadas como base.\nPuxado do Focco em ' + dt(reg.sincronizado_em) + '.', { icone: 'ok' });
+        if (await carregar(reg)) avisa('Relatório gerado com sucesso.\n\n' + NOME + '\n' + resumo(reg) + '\nPuxado do Focco em ' + dt(reg.sincronizado_em) + '.\n\n' + copia, { icone: 'ok' });
         return;
       }
       await pedir(pac, reg); await aguardar(pac, reg && reg.status === 'pronto' ? reg : null);
