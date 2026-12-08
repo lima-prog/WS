@@ -466,6 +466,29 @@ label.gr-upd:hover{background:#f3f5f8!important;border-color:#9aa3b5!important}
 #resultsTable td:last-child,#resultsTable th:last-child{text-align:right}
 #resultsTable .chev{color:#5f6b7a;font-size:9px}
 #resultsTable .add-btn,#resultsTable .btn-sm{display:inline-flex;align-items:center;gap:6px;border-radius:4px!important}
+/* V382 — lista de ordens com visual de ERP: grade, linhas baixas, zebra, cabeçalho fixo, destaque e selos de situação */
+html body .results-scroll{background:#fff!important;border:1px solid #8f9aa7!important;border-radius:2px!important;box-shadow:inset 0 1px 2px rgba(16,24,40,.06)}
+html body #resultsTable{border-collapse:separate!important;border-spacing:0!important;width:100%}
+html body #resultsTable thead th{position:sticky;top:0;z-index:3;background:linear-gradient(#f3f5f7,#d9dee5)!important;color:#000!important;font:700 11.5px 'Segoe UI',Roboto,Arial,sans-serif!important;text-transform:uppercase;letter-spacing:.03em;padding:7px 10px!important;border-right:1px solid #c5cdd8!important;border-bottom:2px solid #8f9aa7!important;white-space:nowrap}
+html body #resultsTable thead th:last-child{border-right:0!important}
+html body #resultsTable tbody td{padding:4px 10px!important;height:26px;font:500 12.5px 'Segoe UI',Roboto,Arial,sans-serif!important;color:#111827!important;border-bottom:1px solid #e3e7ec!important;border-right:1px solid #eef1f4!important;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:520px}
+html body #resultsTable tbody td:last-child{border-right:0!important}
+html body #resultsTable tbody tr.order-row td{background:#fff}
+html body #resultsTable tbody tr.order-row:nth-child(even) td{background:#f6f8fa}
+html body #resultsTable tbody tr.order-row:hover td{background:#e8f0fb!important;cursor:pointer}
+html body #resultsTable tbody tr.order-row.is-added{opacity:1!important}
+html body #resultsTable tbody tr.order-row.is-added td{background:#eef8f1!important;color:#374151!important}
+html body #resultsTable tbody tr.order-row.is-added td:first-child{box-shadow:inset 3px 0 0 #16a34a}
+html body #resultsTable tbody td.mono{font:700 12.5px Consolas,'IBM Plex Mono',monospace!important;color:#0b3d91!important}
+html body #resultsTable tbody tr.order-row.is-added td.mono{color:#15803d!important}
+html body #resultsTable td:nth-last-child(2),html body #resultsTable th:nth-last-child(2){text-align:center!important}
+html body #resultsTable .chev{color:#5f6b7a;font-size:9px}
+html body #resultsTable .add-btn{height:24px;padding:0 10px!important;font:700 12px 'Segoe UI',Arial,sans-serif!important;color:#000!important;background:linear-gradient(#f3f5f7,#d9dee5)!important;border:1px solid #8f9aa7!important;border-radius:3px!important;box-shadow:inset 0 1px 0 #fff!important}
+html body #resultsTable .add-btn:hover{background:linear-gradient(#e3eaf3,#c9d3df)!important;border-color:#5f6b7a!important}
+html body #resultsTable .erp-chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:3px;font:700 11.5px 'Segoe UI',Arial,sans-serif;white-space:nowrap}
+html body #resultsTable .erp-chip.ok{background:#dcfce7;border:1px solid #86d6a3;color:#15803d}
+html body #resultsTable .erp-chip.trava{background:#fff7ed;border:1px solid #fcd9a8;color:#b45309}
+html body #resultsTable .detail-row td{background:#f8fafc!important;white-space:normal;max-width:none}
 #searchInput{padding-left:34px!important;background:#f1f3f6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f6b7a' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E") no-repeat 11px center/15px!important;border:1px solid #d6dee7!important;border-radius:4px!important}
 .search-row .btn,.search-row label.btn{display:inline-flex;align-items:center;gap:8px;border-radius:4px!important}
 </style>
@@ -899,9 +922,9 @@ function renderResults() {
       <td>${escapeHTML(o.desc_item)} <span style="color:var(--text-faint)">(${escapeHTML(o.codigo_item)})</span>${isSepararOrder(o) ? ` <span style="color:var(--yellow);font-weight:600;font-size:11px;">⚠ SEPARAR PEÇAS</span>` : ''}</td>
       <td class="mono">${o.rows.length}</td>
       <td>${isSepararOrder(o)
-        ? `<button class="btn btn-sm btn-ghost" disabled title="Ordem de separar peças — não pode ser alterada em massa">Travada</button>`
+        ? `<span class="erp-chip trava" title="Ordem de separar peças — não pode ser alterada em massa">🔒 Travada</span>`
         : added
-        ? `<button class="btn btn-sm btn-ghost" disabled>Adicionada</button>`
+        ? `<span class="erp-chip ok" title="Já está em Editar alterações">✓ Adicionada</span>`
         : `<button class="btn btn-sm btn-accent add-btn" data-num="${o.num_ordem}">+ Adicionar</button>`}
       </td>
     </tr>`;
