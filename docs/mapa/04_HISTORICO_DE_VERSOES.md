@@ -7,6 +7,7 @@
 
 ## 2026-12-08
 
+- `449c896` V374: abas de Produção — cada aba só mostra o arquivo que ela gerou
 - `233a08d` V373: A.D.C LOTE — obra em outro lote = revisão (só informa)
 - `1715503` V372: A.D.C LOTE — lotes depois do 9999 sobem e a obra repetida sai do 9999 (pacote 95)
 - `d741939` V371: A.D.C LOTE — colunas ajustáveis automaticamente ao maior texto
