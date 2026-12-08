@@ -1,4 +1,4 @@
-# Mapa do sistema — Versão 365
+# Mapa do sistema — Versão 366
 
 Gerado por `gerar_python.py` a partir do `index.html`. Não edite à mão: rode o gerador de novo.
 

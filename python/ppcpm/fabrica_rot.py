@@ -889,6 +889,10 @@ RAIZES_DBF = [
     "G:\\.shortcut-targets-by-id\\" + _ID_ATALHO_LIBERACOES + "\\LIBERACOES\\LIBERAÇÕES FOCCO",
     "\\\\172.25.0.7\\lib-eng\\LIBERAÇÕES ENGENHARIA",
 ]
+# V366: segunda opção (pedido do Wadson em 08/12/2026) — obra antiga que não está nas raízes acima é procurada no backup
+RAIZES_DBF_BACKUP = [
+    "G:\\.shortcut-targets-by-id\\" + _ID_ATALHO_LIBERACOES + "\\LIBERACOES\\BACKUP - LIBERAÇÕES FOCCO",
+]
 _RO_DBF = {"rodando": False, "msg": "", "entries": [], "nao": [], "erro": ""}
 
 
@@ -906,11 +910,11 @@ def _isdir_prazo(caminho: str, prazo: float = 6.0) -> bool:
     return bool(res.get("ok"))
 
 
-def _raizes_dbf() -> list:
+def _raizes_dbf(lista: list = None) -> list:
     """Pastas raiz fixas que este PC enxerga (o Google Drive pode estar em outra letra)."""
     import re
     achadas = []
-    for cam in RAIZES_DBF:
+    for cam in (RAIZES_DBF if lista is None else lista):
         if _isdir_prazo(cam):
             achadas.append(cam)
             continue
@@ -974,13 +978,27 @@ def ro_dbf_buscar(obras: list, completa: bool = False) -> dict:
 
     def f():
         raizes = _raizes_dbf()
-        if not raizes:
-            raise RuntimeError("Este computador não acessa nenhuma das pastas raiz das obras (LIBERAÇÕES FOCCO no Google Drive "
-                               "ou LIBERAÇÕES ENGENHARIA na rede).")
-        achados, nao = _dbf_mod().buscar_dbfs_por_obra_ext(raizes, obras, busca_completa=bool(completa))
-        _RO_DBF["nao"] = list(nao or [])
-        n = _dbf_adicionar(list(achados or []))
-        return f"{len(achados or [])} arquivo(s) encontrado(s), {n} novo(s) na lista." + \
+        if raizes:
+            achados, nao = _dbf_mod().buscar_dbfs_por_obra_ext(raizes, obras, busca_completa=bool(completa))
+            achados, nao = list(achados or []), list(nao or [])
+        else:
+            achados, nao = [], list(obras)
+        # V366: o que não achou nas raízes principais é procurado no BACKUP - LIBERAÇÕES FOCCO (obras antigas)
+        do_backup = []
+        bkp = _raizes_dbf(RAIZES_DBF_BACKUP) if nao else []
+        if bkp:
+            _RO_DBF["msg"] = f"Procurando {len(nao)} obra(s) no BACKUP - LIBERAÇÕES FOCCO…"
+            ach2, nao = _dbf_mod().buscar_dbfs_por_obra_ext(bkp, nao, busca_completa=bool(completa))
+            do_backup = [a for a in (ach2 or []) if a not in achados]
+            achados.extend(do_backup)
+            nao = list(nao or [])
+        if not raizes and not bkp:
+            raise RuntimeError("Este computador não acessa nenhuma das pastas raiz das obras (LIBERAÇÕES FOCCO no Google Drive, "
+                               "LIBERAÇÕES ENGENHARIA na rede ou BACKUP - LIBERAÇÕES FOCCO).")
+        _RO_DBF["nao"] = nao
+        n = _dbf_adicionar(achados)
+        return f"{len(achados)} arquivo(s) encontrado(s), {n} novo(s) na lista." + \
+            (f" Achados no BACKUP - LIBERAÇÕES FOCCO: {len(do_backup)}." if do_backup else "") + \
             (f" Não achei: {', '.join(nao)}" if nao else "")
     _RO_DBF["nao"] = []
     return _dbf_fundo(f, f"Procurando {len(obras)} obra(s) nas pastas raiz…")
