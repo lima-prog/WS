@@ -121,6 +121,47 @@ def achar() -> dict:
     return {"erro": "Não achei o pro-consulta neste PC (Claude Desktop)."}
 
 
+# ---------- V396: mensagens em português + nova tentativa quando a conexão cai ----------
+_PASSAGEIRO = re.compile(r"stream ended|before the remote server answered|ECONNRESET|socket hang up|fetch failed|"
+                         r"timed? ?out|ETIMEDOUT|EPIPE|\b50[234]\b|Bad Gateway|Service Unavailable|Gateway Timeout|"
+                         r"não respondeu a tempo|fechou antes de responder", re.I)
+
+
+def traduzir(msg) -> str:
+    """Troca as mensagens técnicas em inglês (mcp-remote / rede / Oracle) por mensagens em português."""
+    m = str(msg or "").strip()
+    if not m:
+        return "Erro desconhecido ao consultar o Focco."
+    if re.search(r"stream ended|before the remote server answered|ECONNRESET|socket hang up|EPIPE", m, re.I):
+        return "A conexão com o servidor do Focco caiu antes da resposta."
+    if re.search(r"timed? ?out|ETIMEDOUT|Gateway Timeout|\b504\b", m, re.I):
+        return "O servidor do Focco demorou demais para responder."
+    if re.search(r"ECONNREFUSED|ENOTFOUND|EHOSTUNREACH|fetch failed|connect", m, re.I):
+        return "Não consegui conectar ao servidor do Focco (rede da empresa). Confira se o PC está na rede."
+    if re.search(r"\b50[23]\b|Bad Gateway|Service Unavailable", m, re.I):
+        return "O servidor do Focco está indisponível no momento."
+    if re.search(r"\b40[13]\b|unauthori[sz]ed|forbidden|permission denied|access denied", m, re.I):
+        return "Acesso negado no Focco para este usuário. Fale com o TI."
+    o = re.search(r"ORA-\d{5}", m)
+    if o:
+        return "Erro no banco do Focco (%s)." % o.group(0)
+    if re.search(r"[áàâãéêíóôõúç]", m, re.I) or re.search(r"\b(não|nao|erro|consulta|relatório)\b", m, re.I):
+        return m   # já está em português
+    return "Erro na comunicação com o Focco. Tente de novo em instantes."
+
+
+def _chamar_tentando(sql: str, max_linhas: int, tentativas: int = 3) -> str:
+    """Repete a consulta (até 3 vezes) quando a conexão com o Focco cai no meio — erro passageiro de rede."""
+    for n in range(1, tentativas + 1):
+        try:
+            return _chamar(sql, max_linhas)
+        except Exception as e:
+            if n >= tentativas or not _PASSAGEIRO.search(str(e)):
+                raise
+            _log("nova tentativa %d/%d após: %s" % (n + 1, tentativas, e))
+            time.sleep(3 * n)
+
+
 # ---------- cliente MCP (stdio, JSON por linha) ----------
 def _chamar(sql: str, max_linhas: int = 5000, prazo: float = 240.0) -> str:
     c = achar()
@@ -218,17 +259,17 @@ def puxar(obra: str, sub: str) -> dict:
         ini = 0
         while True:
             try:
-                txt = _chamar(SQL.format(obra=obra, sub=sub, ini=ini, lote=LOTE), LOTE + 10)
+                txt = _chamar_tentando(SQL.format(obra=obra, sub=sub, ini=ini, lote=LOTE), LOTE + 10)
             except Exception as e:
-                _ULT.update(quando=time.strftime("%d/%m/%Y %H:%M:%S"), ok=False, msg=str(e))
+                _ULT.update(quando=time.strftime("%d/%m/%Y %H:%M:%S"), ok=False, msg=traduzir(e))
                 _log("ERRO %s/%s: %s" % (obra, sub, e))
-                return {"ok": False, "msg": str(e)}
+                return {"ok": False, "msg": traduzir(e)}
             corpo = txt.strip()
             if not corpo.upper().startswith("OBRA,"):
                 msg = corpo.splitlines()[0][:300] if corpo else "Resposta vazia do pro-consulta."
                 _ULT.update(quando=time.strftime("%d/%m/%Y %H:%M:%S"), ok=False, msg=msg)
                 _log("ERRO %s/%s (a partir da linha %d): %s" % (obra, sub, ini, msg))
-                return {"ok": False, "msg": msg}
+                return {"ok": False, "msg": traduzir(msg)}
             parte = []
             for r in csv.reader(io.StringIO(corpo)):
                 if not r or r[0].upper() == "OBRA":
@@ -288,7 +329,7 @@ def testar() -> dict:
         ok = txt.strip().upper().startswith("N")
         return {"ok": ok, "msg": ("Ponte funcionando: o Focco respondeu em %.1fs." % (time.time() - t0)) if ok else txt.strip()[:300]}
     except Exception as e:
-        return {"ok": False, "msg": str(e)}
+        return {"ok": False, "msg": traduzir(e)}
 
 
 # ---------------------------------------------------------------------------
@@ -317,17 +358,17 @@ def puxar_situacao(pacote: str) -> dict:
         linhas, ini = [], 0
         while True:
             try:
-                txt = _chamar(SQL_SIT.format(pacote=int(pacote), ini=ini, lote=LOTE_SIT), LOTE_SIT + 10)
+                txt = _chamar_tentando(SQL_SIT.format(pacote=int(pacote), ini=ini, lote=LOTE_SIT), LOTE_SIT + 10)
             except Exception as e:
-                _ULT.update(quando=time.strftime("%d/%m/%Y %H:%M:%S"), ok=False, msg=str(e))
+                _ULT.update(quando=time.strftime("%d/%m/%Y %H:%M:%S"), ok=False, msg=traduzir(e))
                 _log("ERRO pacote %s: %s" % (pacote, e))
-                return {"ok": False, "msg": str(e)}
+                return {"ok": False, "msg": traduzir(e)}
             corpo = txt.strip()
             if not corpo.upper().startswith("PACOTE,"):
                 msg = corpo.splitlines()[0][:300] if corpo else "Resposta vazia do pro-consulta."
                 _ULT.update(quando=time.strftime("%d/%m/%Y %H:%M:%S"), ok=False, msg=msg)
                 _log("ERRO pacote %s (a partir da linha %d): %s" % (pacote, ini, msg))
-                return {"ok": False, "msg": msg}
+                return {"ok": False, "msg": traduzir(msg)}
             parte = []
             for r in csv.reader(io.StringIO(corpo)):
                 if not r or r[0].upper() == "PACOTE":

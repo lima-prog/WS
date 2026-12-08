@@ -2411,6 +2411,16 @@ $('#an-focco-btn').onclick = async () => { const f = await escolherArquivos(ACC_
                   (Relatório de Necessidades Líquidas do Pedido de venda - Comprados) e entra no quadro 2 como se fosse o arquivo. */
 (function () {
   const TIT = 'SISTEMA PPCPM - RELATÓRIO DO FOCCO';
+  /* V396: mensagens técnicas em inglês (mcp-remote / rede / Oracle) → português */
+  const ptErro = m => { m = String(m || '').trim(); if (!m) return 'erro desconhecido';
+    if (/stream ended|before the remote server answered|ECONNRESET|socket hang up|EPIPE/i.test(m)) return 'a conexão com o servidor do Focco caiu antes da resposta';
+    if (/timed? ?out|ETIMEDOUT|Gateway Timeout|\b504\b/i.test(m)) return 'o servidor do Focco demorou demais para responder';
+    if (/ECONNREFUSED|ENOTFOUND|EHOSTUNREACH|fetch failed|connect/i.test(m)) return 'não consegui conectar ao servidor do Focco (rede da empresa)';
+    if (/\b50[23]\b|Bad Gateway|Service Unavailable/i.test(m)) return 'o servidor do Focco está indisponível no momento';
+    if (/\b40[13]\b|unauthori[sz]ed|forbidden|permission denied|access denied/i.test(m)) return 'acesso negado no Focco para este usuário (fale com o TI)';
+    const o = /ORA-\d{5}/.exec(m); if (o) return 'erro no banco do Focco (' + o[0] + ')';
+    if (/[áàâãéêíóôõúç]/i.test(m) || /\b(não|nao|erro|consulta|relatório|cancelad)/i.test(m)) return m.replace(/\.$/, '');
+    return 'erro na comunicação com o Focco'; };
   const COLS = ['OBRA', 'SUB TRECHO', 'GRP LIC', 'MARCA', 'CLASS ITEM NIV 3', 'CLASS ITEM NIV 4', 'COD ITEM', 'DESC TECNICA', 'UM', 'QTDE CORRIGIDA', 'G TOTAL GERAL'];
   const avisa = (msg, ic, tit, selo, seloDica) => { try { if (top.__avisa) return top.__avisa(msg, { titulo: tit || TIT, icone: ic || 'info', selo, seloDica }); } catch (e) { } return modal({ titulo: tit || TIT, html: '<p>' + esc(msg).replace(/\n/g, '<br>') + '</p>' }); };
   const pergunta = (msg, op) => { try { if (top.__pergunta) return top.__pergunta(msg, Object.assign({ titulo: TIT }, op)); } catch (e) { } return Promise.resolve(confirm(msg)); };
@@ -2509,7 +2519,7 @@ $('#an-focco-btn').onclick = async () => { const f = await escolherArquivos(ACC_
             return avisa('✅ Relatório do Focco carregado com sucesso: obra ' + reg.obra + ' / ' + reg.sub_trecho + ' — ' + (reg.qtd_linhas || reg.linhas.length) + ' linha(s).', 'ok', 'Concluído', '⏱ ' + mmss(levou), 'Tempo para puxar o relatório do Focco (do clique em Sincronizar até chegar no banco)');
           }
           esconderSinc();
-          return avisa(reg.status === 'vazio' ? 'O Focco não tem linhas para a obra ' + o.obra + ' / ' + o.sub + '.\nConfira a obra e o sub-trecho.' : 'A sincronização de ' + o.obra + ' / ' + o.sub + ' deu erro: ' + (reg.mensagem || ''), 'alerta');
+          return avisa(reg.status === 'vazio' ? 'O Focco não tem linhas para a obra ' + o.obra + ' / ' + o.sub + '.\nConfira a obra e o sub-trecho.' : 'A sincronização de ' + o.obra + ' / ' + o.sub + ' deu erro: ' + ptErro(reg.mensagem) + '.', 'alerta');
         }
         cxSn.textContent = min < 1 ? 'puxando o relatório…' : 'aguardando o Focco…';
         if (Date.now() - ini > LIM) { esconderSinc(); return avisa('O relatório ' + o.obra + ' / ' + o.sub + ' ainda não ficou pronto.\nO pedido continua salvo: quando sincronizar, é só clicar em Buscar relatório.', 'info'); }
@@ -2525,7 +2535,7 @@ $('#an-focco-btn').onclick = async () => { const f = await escolherArquivos(ACC_
         return avisa('✅ Relatório do Focco carregado: obra ' + reg.obra + ' / ' + reg.sub_trecho + ' — ' + (reg.qtd_linhas || reg.linhas.length) + ' linha(s).\nSincronizado em ' + dt(reg.sincronizado_em) + '.' + (reg.status === 'pendente' ? '\n\nJá existe um pedido de atualização aguardando o administrador.' : ''), 'ok', 'Concluído');
       }
       if (reg && reg.status === 'vazio') return avisa('O Focco não tem linhas para a obra ' + o.obra + ' / ' + o.sub + ' (verificado em ' + dt(reg.sincronizado_em) + ').\nConfira a obra e o sub-trecho.', 'alerta');
-      if (reg && reg.status === 'erro') return avisa('A última sincronização de ' + o.obra + ' / ' + o.sub + ' deu erro: ' + (reg.mensagem || '') + '\nUse Sincronizar para pedir de novo.', 'alerta');
+      if (reg && reg.status === 'erro') return avisa('A última sincronização de ' + o.obra + ' / ' + o.sub + ' deu erro: ' + ptErro(reg.mensagem) + '.\nUse Sincronizar para pedir de novo.', 'alerta');
       if (reg && reg.status === 'pendente') return avisa('O relatório ' + o.obra + ' / ' + o.sub + ' ainda está aguardando a sincronização (pedido em ' + dt(reg.pedido_em) + (reg.pedido_por ? ' por ' + reg.pedido_por : '') + ').\nAssim que o administrador sincronizar, é só buscar de novo.', 'info');
       if (await pergunta('Falta sincronizar o relatório ' + o.obra + ' / ' + o.sub + ' com o Focco.\n\nClique em Sincronizar para puxar agora.', { icone: 'refresh', sim: 'Sincronizar', nao: 'Cancelar' })) {
         await pedir(o, null); await aguardar(o);

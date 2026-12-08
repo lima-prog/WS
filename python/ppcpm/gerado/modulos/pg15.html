@@ -978,6 +978,16 @@ async function handleZcoisUpload(file) {
 (function () {
   const TIT = 'SISTEMA PPCPM - RELATÓRIO DO FOCCO';
   const NOME = '05 - RELAÓRIO SITUAÇÃO DAS ORDENS (APONTAMENTOS)';
+  /* V396: mensagens técnicas em inglês (mcp-remote / rede / Oracle) → português */
+  const ptErro = m => { m = String(m || '').trim(); if (!m) return 'erro desconhecido';
+    if (/stream ended|before the remote server answered|ECONNRESET|socket hang up|EPIPE/i.test(m)) return 'a conexão com o servidor do Focco caiu antes da resposta';
+    if (/timed? ?out|ETIMEDOUT|Gateway Timeout|\b504\b/i.test(m)) return 'o servidor do Focco demorou demais para responder';
+    if (/ECONNREFUSED|ENOTFOUND|EHOSTUNREACH|fetch failed|connect/i.test(m)) return 'não consegui conectar ao servidor do Focco (rede da empresa)';
+    if (/\b50[23]\b|Bad Gateway|Service Unavailable/i.test(m)) return 'o servidor do Focco está indisponível no momento';
+    if (/\b40[13]\b|unauthori[sz]ed|forbidden|permission denied|access denied/i.test(m)) return 'acesso negado no Focco para este usuário (fale com o TI)';
+    const o = /ORA-\d{5}/.exec(m); if (o) return 'erro no banco do Focco (' + o[0] + ')';
+    if (/[áàâãéêíóôõúç]/i.test(m) || /\b(não|nao|erro|consulta|relatório|cancelad)/i.test(m)) return m.replace(/\.$/, '');
+    return 'erro na comunicação com o Focco'; };
   const COLS = ['PACOTE', 'TP ORD', 'OBRA', 'SUB TRECHO', 'MARCA', 'NUM ORDEM', 'DESENHO', 'COD ITEM', 'ID', 'SEQ', 'COD OPER', 'DESCR OPER', 'QTDE OF', 'QTDE APONT', 'DT APONT', 'PESO UNIT', 'PESO APONT', 'FINAL', 'G TOTAL GERAL'];
   const FRESCO = 3 * 60000;   // relatório puxado há menos de 3 min: usa direto, sem pedir de novo
   const avisa = (msg, op) => { try { if (top.__avisa) return top.__avisa(msg, Object.assign({ titulo: TIT }, op || {})); } catch (e) { } alert(msg); };
@@ -1100,7 +1110,7 @@ async function handleZcoisUpload(file) {
           }
           aguardeFechar();
           if (reg.status === 'vazio') return avisa('O Focco não tem ordens no pacote ' + pac + '.\nConfira o número do pacote.', { icone: 'alerta' });
-          return avisa('Não consegui puxar o relatório do pacote ' + pac + ': ' + (reg.mensagem || 'erro') + '\nTente de novo em instantes.', { icone: 'alerta' });
+          return avisa('Não consegui puxar o relatório do pacote ' + pac + ': ' + ptErro(reg.mensagem) + '.\nTente de novo em instantes.', { icone: 'alerta' });
         }
         cxN.textContent = Date.now() - ini < 60000 ? 'puxando o relatório…' : 'aguardando o Focco…';
         if (Date.now() - ini > LIM) {
