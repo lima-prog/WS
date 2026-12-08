@@ -7,6 +7,7 @@
 
 ## 2026-12-08
 
+- `b9eaee3` V368: Tela inicial — botão A.D.C LOTE (grava as obras do lote direto na planilha de pacotes; PREP/ÑPREP pela validação) — pacote 93
 - `ec2cbda` V365: Histórico — títulos das colunas centralizados
 - `d588cd9` V364: janelas ajustáveis pelas bordas + duplo clique no título expande; Histórico sem rolagem lateral
 - `823476e` V363: Análise DBF x Focco — botão Histórico das validações
