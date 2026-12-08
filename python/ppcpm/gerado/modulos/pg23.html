@@ -255,6 +255,7 @@ window.PR_ABA = 'csc';
   function agendar(ms) { clearTimeout(timer); timer = setTimeout(estado, ms); }
   async function chamar(metodo, args) {
     minhaAcao = Date.now();
+    if (/_limpar_arvore$/.test(metodo || '')) esconderSaida();   /* V377: Limpar do quadro 3 também tira a barra do arquivo salvo */
     const r = await api('chamar', { aba: ABA, metodo: metodo || '', args: args || [], valores: valores(), desde, msg: msgId });
     aplicar(r);
     return r;
@@ -533,6 +534,7 @@ window.PR_ABA = 'csc';
 
   // ---------------------------------------------------------------- arquivo gerado
   let saidaAtual = '';
+  function esconderSaida() { saidaAtual = ''; $$('.saida').forEach(s => { s.classList.remove('on'); const n = $('.n', s); if (n) { n.textContent = ''; n.title = ''; } }); }
   function mostrarSaida(c) {
     if (c === saidaAtual) return;
     saidaAtual = c;
