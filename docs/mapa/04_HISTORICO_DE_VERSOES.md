@@ -7,6 +7,7 @@
 
 ## 2026-12-08
 
+- `e23eacb` V377: Limpar do quadro 3 (Centro de Serviço / Grupo LIC) também tira a barra do arquivo salvo
 - `eee6181` V376: Fluxo 04 — campo Nome do arquivo de saída (pacote 97)
 - `bf16641` V375: Centro de Serviço — campo Nome do arquivo de saída (pacote 96)
 - `449c896` V374: abas de Produção — cada aba só mostra o arquivo que ela gerou
