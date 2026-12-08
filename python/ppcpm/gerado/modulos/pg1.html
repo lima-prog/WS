@@ -195,6 +195,11 @@ html body .rtabs{align-items:center}
 html body .rtabs #an-hist{margin:6px 14px 6px auto!important;padding:7px 16px!important;display:inline-flex;align-items:center;gap:8px;font:700 14px "Segoe UI",Roboto,Arial,sans-serif!important;color:#000!important;background:linear-gradient(#e3e8ee,#cdd4de)!important;border:1px solid #98a3b3!important;border-radius:4px!important;box-shadow:0 1px 1px rgba(16,24,40,.08)!important}
 html body .rtabs #an-hist:hover{background:linear-gradient(#d6dde5,#bfc8d4)!important}
 html body .rtabs #an-hist span{color:#000!important}
+/* V381: abas Por Grupo LIC / Por Marca no mesmo tema do botão Histórico (selecionada = botão apertado) */
+html body .rtabs{gap:8px;padding-left:12px!important}
+html body .rtabs button:not(#an-hist){margin:6px 0 6px 12px!important;padding:7px 16px!important;font:700 14px "Segoe UI",Roboto,Arial,sans-serif!important;color:#000!important;background:linear-gradient(#e3e8ee,#cdd4de)!important;border:1px solid #98a3b3!important;border-radius:4px!important;box-shadow:0 1px 1px rgba(16,24,40,.08)!important;cursor:pointer}
+html body .rtabs button:not(#an-hist):hover{background:linear-gradient(#d6dde5,#bfc8d4)!important}
+html body .rtabs button.on:not(#an-hist){background:linear-gradient(#bfc8d4,#d6dde5)!important;border-color:#5f6b7a!important;box-shadow:inset 0 2px 3px rgba(16,24,40,.22)!important;color:#000!important}
 .cx.res .tabwrap{border:0;border-radius:0;margin:0;min-height:150px}
 @media(max-width:900px){.grid2{grid-template-columns:1fr}.cx.out .linha{flex-wrap:wrap}}
 input[type=text]:focus,input[type=text]:active,#an-nome:focus,#an-nome:active{border-color:#000!important;outline:none!important;box-shadow:0 0 0 1px #000!important}
