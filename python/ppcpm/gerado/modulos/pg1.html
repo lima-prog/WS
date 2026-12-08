@@ -2636,14 +2636,14 @@ const anVal = (() => {
     const S2 = T.__SB && T.__SB(), U = (T.__USER && T.__USER()) || {};
     const fundo = d.createElement('div'); fundo.setAttribute('role', 'dialog'); fundo.setAttribute('aria-modal', 'true');
     fundo.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(20,30,50,.45);display:flex;align-items:center;justify-content:center;padding:16px;font-family:"Segoe UI",Roboto,Arial,sans-serif';
-    const c = d.createElement('div'); c.style.cssText = (UI.caixa || '') + ';max-width:1180px;width:96vw;display:flex;flex-direction:column;max-height:88vh'; try { UI.entrar(c); } catch (e) { }
+    const c = d.createElement('div'); c.style.cssText = (UI.caixa || '') + ';max-width:min(1320px,96vw);width:96vw;display:flex;flex-direction:column;max-height:88vh'; try { UI.entrar(c); } catch (e) { }
     const t = UI.titulo(d, 'SISTEMA PPCPM - HISTÓRICO DE VALIDAÇÕES', 'refresh');
     const cont = d.createElement('span'); cont.style.cssText = 'margin-left:auto;flex:none;padding:4px 10px;border-radius:6px;background:#fff;border:1px solid #98a3b3;color:#000;font:700 12.5px/1 "Segoe UI",Arial,sans-serif;cursor:default'; t.appendChild(cont);
     const barra = d.createElement('div'); barra.style.cssText = 'display:flex;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid #c5cdd8;background:#eef1f4';
     barra.innerHTML = '<input type="search" placeholder="Pesquisar obra, nome da obra ou usuário…" style="flex:1;min-width:200px;padding:8px 10px;border:1px solid #98a3b3;border-radius:4px;font:14px \'Segoe UI\',Arial,sans-serif;background:#fff;color:#000">'
       + (U.adm ? '<select style="padding:8px 10px;border:1px solid #98a3b3;border-radius:4px;font:600 13.5px \'Segoe UI\',Arial,sans-serif;background:#fff;color:#000"><option value="meus">Só as minhas validações</option><option value="todos">Todos os usuários</option></select>' : '');
     const q = barra.querySelector('input'), sel = barra.querySelector('select');
-    const corpo = d.createElement('div'); corpo.style.cssText = 'overflow:auto;flex:1;min-height:180px;background:#fff';
+    const corpo = d.createElement('div'); corpo.style.cssText = 'overflow-y:auto;overflow-x:hidden;flex:1;min-height:180px;background:#fff';
     const r = d.createElement('div'); r.style.cssText = UI.rodape;
     const nota = d.createElement('span'); nota.style.cssText = 'margin-right:auto;align-self:center;font:12.5px "Segoe UI",Arial,sans-serif;color:#4b5563';
     nota.textContent = U.adm ? 'Cada usuário vê as próprias validações. Como administrador, você pode ver todos.' : 'Aqui ficam as validações salvas por você.';
@@ -2673,12 +2673,12 @@ const anVal = (() => {
           return '<tr style="background:' + (i % 2 ? '#f7f9fb' : '#fff') + '">'
             + '<td style="' + TD + ';white-space:nowrap">' + esc(dt(x.criado_em)) + '</td>'
             + '<td style="' + TD + ';white-space:nowrap;font-weight:700">' + esc(x.of_trecho) + '</td>'
-            + '<td style="' + TD + '">' + esc(x.obra_nome || '—') + '</td>'
+            + '<td style="' + TD + ';white-space:normal!important;word-break:break-word;min-width:180px">' + esc(x.obra_nome || '—') + '</td>'
             + '<td style="' + TD + ';white-space:nowrap">' + esc(x.usuario_nome || '—') + '</td>'
             + '<td style="' + TD + ';text-align:right!important;white-space:nowrap">' + kg(x.peso_dbf) + '</td>'
             + '<td style="' + TD + ';text-align:right!important;white-space:nowrap">' + kg(x.peso_focco) + '</td>'
             + '<td style="' + TD + ';text-align:right;white-space:nowrap"><span style="display:inline-block;padding:2px 8px;border-radius:5px;font-weight:700;' + (ok ? 'background:#ecfdf5;border:1px solid #a7e3c4;color:#15803d' : 'background:#fff7ed;border:1px solid #fcd9a8;color:#b45309') + '" title="' + (ok ? 'Sem marcas com mais de 1% de divergência' : (x.divergencias + ' marca(s) com mais de 1% de divergência')) + '">' + (x.delta == null ? '—' : (x.delta > 0 ? '+' : '') + Number(x.delta).toFixed(3)) + '</span></td>'
-            + '<td style="' + TD + ';font-size:12.5px;color:#374151" title="' + esc((x.pasta ? x.pasta + '\\' : '') + (x.arquivo || '')) + '">' + (x.destino === 'downloads' ? 'Downloads' : esc(x.pasta || '—')) + '</td></tr>'; }).join('')
+            + '<td style="' + TD + ';white-space:normal!important;word-break:break-word;min-width:180px;font-size:12.5px!important;color:#374151!important" title="' + esc((x.pasta ? x.pasta + '\\' : '') + (x.arquivo || '')) + '">' + (x.destino === 'downloads' ? 'Downloads' : esc(x.pasta || '—')) + '</td></tr>'; }).join('')
         + '</tbody></table>';
     }
     async function carrega() {

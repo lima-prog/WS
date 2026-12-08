@@ -2,13 +2,37 @@
 /* SISTEMA PPCPM - AVISA: janela de aviso própria no lugar do "Essa página diz" do navegador */
 (function(){var nativo=window.alert.bind(window);
 /* V148: a janela de aviso pode ser arrastada pelo título para qualquer lado (abre sempre no centro; duplo clique no título volta ao centro) */
-function arrastavel(card,alca){var dx=0,dy=0,x0,y0,b0;alca.style.cursor='move';alca.style.userSelect='none';alca.title='Arraste para mover · duplo clique volta ao centro';
- function pos(){card.style.transform='translate('+dx+'px,'+dy+'px)'}
- alca.addEventListener('pointerdown',function(e){if(e.button!==0)return;x0=e.clientX-dx;y0=e.clientY-dy;b0=card.getBoundingClientRect();b0={l:b0.left-dx,t:b0.top-dy,w:b0.width,h:b0.height};alca.setPointerCapture(e.pointerId);e.preventDefault()});
+function arrastavel(card,alca){var dx=0,dy=0,x0,y0,b0;alca.style.cursor='move';alca.style.userSelect='none';alca.title='Arraste para mover · duplo clique expande / volta ao tamanho padrão · puxe as bordas para aumentar';
+ function pos(){card.style.transform=(dx||dy)?'translate('+dx+'px,'+dy+'px)':''}
+ alca.addEventListener('pointerdown',function(e){if(e.button!==0||card.__max)return;if(e.target.closest&&e.target.closest('button,input,select,a'))return;x0=e.clientX-dx;y0=e.clientY-dy;b0=card.getBoundingClientRect();b0={l:b0.left-dx,t:b0.top-dy,w:b0.width,h:b0.height};alca.setPointerCapture(e.pointerId);e.preventDefault()});
  alca.addEventListener('pointermove',function(e){if(!alca.hasPointerCapture||!alca.hasPointerCapture(e.pointerId))return;var W=innerWidth,H=innerHeight;
   dx=Math.min(Math.max(e.clientX-x0,-b0.l),W-b0.l-b0.w);dy=Math.min(Math.max(e.clientY-y0,-b0.t),H-b0.t-40);pos()});
  alca.addEventListener('pointerup',function(e){try{alca.releasePointerCapture(e.pointerId)}catch(_){}});
- alca.addEventListener('dblclick',function(){dx=dy=0;pos()})}
+ /* V364: janelas ajustáveis (igual aos programas do Windows / ERP) — puxar as bordas e os cantos aumenta para os lados, para cima
+    ou para baixo; duplo clique na barra do título expande a janela inteira e, de novo, volta ao tamanho padrão do sistema. */
+ if(card.__rz)return;card.__rz=1;var doc=card.ownerDocument||document,win=doc.defaultView||window;
+ if(win.getComputedStyle(card).position==='static')card.style.position='relative';
+ var padrao=null;function guarda(){if(!padrao)padrao={w:card.style.width,h:card.style.height,mw:card.style.maxWidth,mh:card.style.maxHeight,d:card.style.display,fd:card.style.flexDirection}}
+ function flexivel(){/* o miolo (parte com conteúdo) cresce junto; título e rodapé ficam do tamanho deles */
+  card.style.display='flex';card.style.flexDirection='column';var filhos=[].slice.call(card.children).filter(function(x){return !x.__alca}),maior=null,mh=-1;
+  var meio=filhos.length>2?filhos.slice(1,-1):filhos.slice(1);filhos.forEach(function(x){x.style.flexShrink='0'});meio.forEach(function(x){if(x.scrollHeight>mh){mh=x.scrollHeight;maior=x}});
+  if(!maior)maior=filhos[Math.min(1,filhos.length-1)];if(maior){maior.style.flex='1 1 auto';maior.style.minHeight='0';maior.style.maxHeight='none';if(win.getComputedStyle(maior).overflowY==='visible')maior.style.overflowY='auto'}}
+ function tam(w,h){guarda();var W=win.innerWidth-16,H=win.innerHeight-16;card.style.maxWidth='none';card.style.maxHeight='none';
+  if(w!=null)card.style.width=Math.round(Math.min(Math.max(w,300),W))+'px';if(h!=null)card.style.height=Math.round(Math.min(Math.max(h,150),H))+'px';flexivel()}
+ ['n','s','e','w','ne','nw','se','sw'].forEach(function(dir){var h=doc.createElement('div');h.__alca=1;h.setAttribute('aria-hidden','true');var c=dir.length===2,t=8;
+  h.style.cssText='position:absolute;z-index:5;touch-action:none;background:transparent;'+(c?'width:14px;height:14px;':'')+
+   (dir.indexOf('n')>=0?'top:0;':'')+(dir.indexOf('s')>=0?'bottom:0;':'')+(dir.indexOf('w')>=0?'left:0;':'')+(dir.indexOf('e')>=0?'right:0;':'')+
+   (dir==='n'||dir==='s'?'left:10px;right:10px;height:'+t+'px;':'')+(dir==='e'||dir==='w'?'top:10px;bottom:10px;width:'+t+'px;':'')+
+   'cursor:'+(dir==='n'||dir==='s'?'ns':dir==='e'||dir==='w'?'ew':dir==='ne'||dir==='sw'?'nesw':'nwse')+'-resize';
+  var r0,sx,sy;h.addEventListener('pointerdown',function(e){if(e.button!==0||card.__max)return;e.preventDefault();e.stopPropagation();r0=card.getBoundingClientRect();sx=e.clientX;sy=e.clientY;h.setPointerCapture(e.pointerId)});
+  h.addEventListener('pointermove',function(e){if(!h.hasPointerCapture||!h.hasPointerCapture(e.pointerId))return;var mx=e.clientX-sx,my=e.clientY-sy,w=null,hh=null;
+   if(dir.indexOf('e')>=0)w=r0.width+mx;if(dir.indexOf('w')>=0)w=r0.width-mx;if(dir.indexOf('s')>=0)hh=r0.height+my;if(dir.indexOf('n')>=0)hh=r0.height-my;tam(w,hh);
+   var r=card.getBoundingClientRect();/* mantém parada a borda do lado oposto */
+   if(dir.indexOf('e')>=0)dx+=r0.left-r.left;if(dir.indexOf('w')>=0)dx+=r0.right-r.right;if(dir.indexOf('s')>=0)dy+=r0.top-r.top;if(dir.indexOf('n')>=0)dy+=r0.bottom-r.bottom;pos()});
+  h.addEventListener('pointerup',function(e){try{h.releasePointerCapture(e.pointerId)}catch(_){}});card.appendChild(h)});
+ alca.addEventListener('dblclick',function(e){if(e.target.closest&&e.target.closest('button,input,select,a'))return;
+  if(!card.__max){guarda();card.__max={dx:dx,dy:dy,w:card.style.width,h:card.style.height};dx=dy=0;pos();tam(win.innerWidth-16,win.innerHeight-16)}
+  else{var m=card.__max;card.__max=null;if(m.w||m.h){card.style.width=m.w;card.style.height=m.h;dx=m.dx;dy=m.dy;pos()}else{card.style.width=padrao.w;card.style.height=padrao.h;card.style.maxWidth=padrao.mw;card.style.maxHeight=padrao.mh;dx=dy=0;pos()}}})}
 window.__arrastavel=arrastavel;
 /* V157: quadros de aviso no modelo "Modal Azul Projeart" — branco, borda preta, faixa azul em cima, ícone azul */
 /* V333: modelo padrão do sistema (igual ao "Impressão enviada"): fundo cinza, faixa do título cinza com ícone num círculo, rodapé cinza */
