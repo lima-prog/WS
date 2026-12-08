@@ -512,6 +512,23 @@ html body .seqtable tbody tr:hover td{background:#e8f0fb!important}
 html body .seqtable tbody td:first-child{text-align:center}
 html body .seqtable .row-dim td{opacity:1!important;color:#4b5563!important}
 html body .seqtable .row-dim .op-pill,html body .seqtable .row-dim .seq-badge{opacity:.8}
+/* V385 — linhas da tabela de cada ordem no visual de ERP (SEQ., operação/CT, ação, nova operação) */
+html body .seqtable tbody td{height:34px}
+html body .seqtable .seq-badge{background:none!important;border:0!important;padding:0!important;font:700 13px Consolas,'IBM Plex Mono',monospace!important;color:#111827!important;opacity:1!important}
+html body .seqtable .op-pill{display:block;line-height:1.3;opacity:1!important;white-space:nowrap}
+html body .seqtable .op-pill .op-cod{display:inline-block;min-width:42px;font:700 12.5px Consolas,'IBM Plex Mono',monospace;color:#0b3d91;margin-right:8px}
+html body .seqtable .op-pill .op-desc{font:600 12.5px 'Segoe UI',Roboto,Arial,sans-serif;color:#111827}
+html body .seqtable .op-pill small{display:block;font:500 11.5px 'Segoe UI',Roboto,Arial,sans-serif!important;color:#5f6b7a!important}
+html body .seqtable .op-pill small b{display:inline-block;min-width:42px;margin-right:8px;font:700 11.5px Consolas,'IBM Plex Mono',monospace;color:#374151}
+html body .seqtable .row-dim td{color:#111827!important}
+html body .seqtable select.action-select,html body .seqtable select.target-select{height:26px!important;padding:0 8px!important;font:600 12.5px 'Segoe UI',Roboto,Arial,sans-serif!important;color:#000!important;background-color:#fff!important;border:1px solid #8f9aa7!important;border-radius:2px!important;box-shadow:inset 0 1px 2px rgba(16,24,40,.06)}
+html body .seqtable select.action-select{width:100%;font-weight:700!important}
+html body .seqtable select.action-select[data-action="M"]{color:#374151!important}
+html body .seqtable select.action-select[data-action="S"]{color:#0b3d91!important;border-color:#0b3d91!important;background:#eff6ff!important}
+html body .seqtable select.action-select[data-action="E"]{color:#b91c1c!important;border-color:#b91c1c!important;background:#fef2f2!important}
+html body .seqtable select.action-select[data-action="A"]{color:#15803d!important;border-color:#15803d!important;background:#f0fdf4!important}
+html body .seqtable select.target-select:disabled{background:#f1f3f6!important;color:#8a94a3!important;opacity:1!important;border-color:#c5cdd8!important}
+html body .seqtable select:focus{outline:none;border-color:#0b3d91!important;box-shadow:0 0 0 1px #0b3d91!important}
 #searchInput{padding-left:34px!important;background:#f1f3f6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f6b7a' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E") no-repeat 11px center/15px!important;border:1px solid #d6dee7!important;border-radius:4px!important}
 .search-row .btn,.search-row label.btn{display:inline-flex;align-items:center;gap:8px;border-radius:4px!important}
 </style>
@@ -1074,7 +1091,7 @@ function renderSeqRow(num, r) {
 
   const currentInfo = r.isNew
     ? `<div class="op-pill" style="color:var(--text-faint)">nova sequência</div>`
-    : `<div class="op-pill">${r.cod_op_ant} · ${escapeHTML(r.desc_op_ant)}<small>CT ${r.cod_ct_ant} · ${escapeHTML(r.desc_ct_ant)}</small></div>`;
+    : `<div class="op-pill"><b class="op-cod">${r.cod_op_ant}</b><span class="op-desc">${escapeHTML(r.desc_op_ant)}</span><small><b>CT ${r.cod_ct_ant}</b>${escapeHTML(r.desc_ct_ant)}</small></div>`;
 
   return `<tr class="${dim ? 'row-dim' : ''}" data-num="${num}" data-seq="${r.seq}">
     <td><span class="seq-badge">${r.seq}</span></td>
