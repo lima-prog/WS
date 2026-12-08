@@ -7,6 +7,7 @@
 
 ## 2026-12-08
 
+- `eee6181` V376: Fluxo 04 — campo Nome do arquivo de saída (pacote 97)
 - `bf16641` V375: Centro de Serviço — campo Nome do arquivo de saída (pacote 96)
 - `449c896` V374: abas de Produção — cada aba só mostra o arquivo que ela gerou
 - `233a08d` V373: A.D.C LOTE — obra em outro lote = revisão (só informa)
