@@ -228,7 +228,7 @@ window.PR_ABA = 'f4';
     return;
   }
 
-  let desde = 0, msgId = 0, ocupado = false, pedidoVisto = 0, timer = null, saidaInicial = null, emModal = false;
+  let desde = 0, msgId = 0, ocupado = false, pedidoVisto = 0, timer = null, saidaInicial = null, emModal = false, minhaAcao = 0;   /* V374: minhaAcao = esta aba pediu algo ao motor */
   const sujos = new Set();
   const filaMsgs = [];
   const arvAbertos = {};          // widget -> {caminho: true/false}
@@ -255,6 +255,7 @@ window.PR_ABA = 'f4';
   }
   function agendar(ms) { clearTimeout(timer); timer = setTimeout(estado, ms); }
   async function chamar(metodo, args) {
+    minhaAcao = Date.now();
     const r = await api('chamar', { aba: ABA, metodo: metodo || '', args: args || [], valores: valores(), desde, msg: msgId });
     aplicar(r);
     return r;
@@ -281,7 +282,10 @@ window.PR_ABA = 'f4';
     ocupado = !!e.ocupado;
     $$('.status[data-w]').forEach(s => s.classList.toggle('rodando', ocupado));
     if (saidaInicial === null) saidaInicial = e.saida || '';
-    else if (e.saida && e.saida !== saidaInicial) mostrarSaida(e.saida);
+    /* V374: as abas de Produção usam o MESMO motor — só mostra o arquivo gerado se foi ESTA aba que pediu
+       (antes, o PDF do Fluxo 04 aparecia também na aba do Centro de Serviço) */
+    else if (e.saida && e.saida !== saidaInicial) { if (minhaAcao) mostrarSaida(e.saida); else saidaInicial = e.saida; }
+    if (minhaAcao && !e.ocupado && !e.pedido && Date.now() - minhaAcao > 4000) minhaAcao = 0;
     if (e.pasta_dados !== undefined && window.PR_pastaDados) window.PR_pastaDados(e.pasta_dados);
     proximaJanela(e.pedido);
     agendar(ocupado || e.pedido ? 450 : 2500);
