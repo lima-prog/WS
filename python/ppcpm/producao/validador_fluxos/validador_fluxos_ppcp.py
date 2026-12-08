@@ -5101,6 +5101,13 @@ class MainWindow(QWidget):
         self.impm_lst_cnc.clear()
         self.impm_lst_cnc.addItems([os.path.basename(p) for p in self.impm_caminhos_cnc])
 
+    def _impm_limpar_arvore(self):
+        """V379: Limpar do quadro 7 (Resultado) — limpa a árvore e os números (a tela também tira o arquivo salvo)."""
+        self.impm_tree_resultado.clear()
+        for k in ('obras', 'conjuntos', 'ordens', 'pendentes', 'paginas'):
+            self.impm_kpis.definir(k, '—')
+        self.impm_lbl_status.setText('Aguardando arquivos...')
+
     def _impm_limpar_cnc(self):
         self.impm_caminhos_cnc = []
         self.impm_lst_cnc.clear()
