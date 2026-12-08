@@ -5823,6 +5823,16 @@ class MainWindow(QWidget):
         self.f4_caminho_pacote_lido = None
         self.f4_ultimo_resultado = None
 
+    def _f4_limpar_arvore(self):
+        """V378: Limpar do quadro 3 (OF / Situação) — limpa o resultado do fluxo (a tela também tira o arquivo salvo)."""
+        self.f4_tree.clear()
+        self.f4_ultimo_resultado = None
+        self.f4_ordens_cache = None
+        self.f4_pos_para_ordem_cache = None
+        self.f4_caminho_pacote_lido = None
+        self.f4_btn_gerar_pdf.setEnabled(False)
+        self.f4_lbl_status.setText('Aguardando arquivos...')
+
     def _f4_escolher_pacote(self):
         path, _ = QFileDialog.getOpenFileName(self, 'Selecionar PDF do Pacote', '', 'PDF (*.pdf)')
         if not path:
