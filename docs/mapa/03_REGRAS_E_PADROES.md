@@ -139,3 +139,5 @@ Código: bloco "V275 — REGRAS FIXAS" em `validador_fluxos_ppcp.py`; resumo em 
 - **(V391/V393) Toda busca demorada no Focco tem Cancelar — dentro da barra de sincronização, à direita (nunca no título do quadro):** o cancelamento só mexe no pedido se ele ainda estiver "pendente" (o focco_entregar também só grava em pendente), então cancelar e a ponte terminando ao mesmo tempo não se atropelam.
 
 - **(V392) Padrão visual de busca no Focco:** toda tela que puxa relatório do Focco usa a barra inline `an-busca` (Sincronizando com o Focco + código + relógio/estimativa + status + Cancelar) e, no fim, a linha verde com o nome do arquivo e o selo "Carregado com sucesso" — não usar janela de aguarde para isso.
+
+- **(V394) Avisos sem caminho de arquivo:** quando o sistema salva uma cópia na pasta Downloads, o aviso diz só "Cópia salva na pasta Downloads." — não mostrar o caminho completo (C:\Users\...).
