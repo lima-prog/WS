@@ -7,6 +7,7 @@
 
 ## 2026-12-08
 
+- `d755a23` V384: Roteiros — ícones de linha no lugar dos emojis
 - `2f685d4` V383: Roteiros — títulos centralizados + quadro 2 Editar alterações estilo ERP
 - `fea0346` V382: Roteiros — lista de ordens com visual de ERP
 - `dfeb4bb` V381: Análise DBF x Focco — abas Por Grupo LIC / Por Marca no tema do botão Histórico
