@@ -141,3 +141,5 @@ Código: bloco "V275 — REGRAS FIXAS" em `validador_fluxos_ppcp.py`; resumo em 
 - **(V392) Padrão visual de busca no Focco:** toda tela que puxa relatório do Focco usa a barra inline `an-busca` (Sincronizando com o Focco + código + relógio/estimativa + status + Cancelar) e, no fim, a linha verde com o nome do arquivo e o selo "Carregado com sucesso" — não usar janela de aguarde para isso.
 
 - **(V394) Avisos sem caminho de arquivo:** quando o sistema salva uma cópia na pasta Downloads, o aviso diz só "Cópia salva na pasta Downloads." — não mostrar o caminho completo (C:\Users\...).
+
+- **(V395) Gerenciamento de roteiro - ERP:** barra de sincronização e linha "Carregado com sucesso" ficam no quadro do título (`.gr-linha`, à esquerda do `#statRow`), nunca dentro da `.databar` dos botões.
