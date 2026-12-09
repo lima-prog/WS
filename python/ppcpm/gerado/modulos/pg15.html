@@ -1910,9 +1910,16 @@ let compareNoRoutingOrders = [];
 let compareResults = [];
 
 function findSheetByNameFuzzy(wb, must) {
-  let name = wb.SheetNames.find(n => n.trim().toUpperCase() === must);
+  const norm = s => String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase();
+  const alvo = norm(must);
+  // 1) casa exato (ignora acento, caixa e espaços)
+  let name = wb.SheetNames.find(n => norm(n) === alvo);
   if (name) return name;
-  name = wb.SheetNames.find(n => n.toUpperCase().includes('ROTEIRIZ'));
+  // 2) aba que tem ROTEIRIZ + FOCCO e NÃO é a de AVISOS (ex.: "AVISOS ROTEIRIZAÇÃO" na frente)
+  name = wb.SheetNames.find(n => { const u = norm(n); return u.includes('ROTEIRIZ') && u.includes('FOCCO') && !u.includes('AVISO'); });
+  if (name) return name;
+  // 3) qualquer aba com ROTEIRIZ que não seja de AVISOS
+  name = wb.SheetNames.find(n => { const u = norm(n); return u.includes('ROTEIRIZ') && !u.includes('AVISO'); });
   return name || null;
 }
 
