@@ -149,3 +149,5 @@ Código: bloco "V275 — REGRAS FIXAS" em `validador_fluxos_ppcp.py`; resumo em 
 - **(V397) Formato obra + sub-trecho:** sempre `OBRA-SUB` com traço (ex.: 2141-106-22) em toda mensagem, barra e exemplo — nunca com espaço ou barra.
 
 - **(V398) Relatório puxado do Focco é sempre conferido:** contar no Focco (COUNT com as mesmas ligações do relatório) e comparar com o recebido e com o carregado na tela; mostrar a conferência no aviso. Nunca dar "sucesso" sem a conferência bater.
+
+- **(V399) Marcadores da fila focco_relatorios:** obra='PCT' → Situação das Ordens (Gerenciamento de roteiro - ERP); obra='LIB' → Ordens Liberadas x Demandas (Gerar relatórios das ordens); demais → Necessidades (Análise). Cópia em Downloads só com nomes da lista permitida em /api/pc/focco_sit_salvar.
