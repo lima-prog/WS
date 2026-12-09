@@ -434,3 +434,104 @@ def puxar_situacao(pacote: str) -> dict:
     return {"ok": False, "conferencia": ult,
             "msg": "O relatório veio incompleto: %d de %d operações e %d de %d ordens do pacote. Tente de novo em instantes." % (
                 ult["operacoes"], ult["operacoes_focco"], ult["ordens"], ult["ordens_focco"])}
+
+
+# ---------------------------------------------------------------------------
+# V399 — "Relatório de Ordens Liberadas x Demandas" (relatório dinâmico 7002 do Focco) por PACOTE,
+# SEM os filtros que vêm preenchidos no Focco (FINAL = 0,1 e UM = KG). Mesmos blocos, ligações e campos;
+# usado na aba Gerar relatórios das ordens > Buscar relatório. NOME TRECHO sai vazio (no Focco também sai
+# vazio e a função F3IGI_RET_DESC_TRECHO não é liberada para o usuário de consulta).
+COLS_LIB = ['PLANEJADOR', 'PACOTE', 'OBRA', 'NOME TRECHO', 'SUB TRECHO', 'POSICAO', 'GRP LIC', 'MARCA', 'ESP', 'LARG', 'COMP',
+            'DESENHO', 'NOME PERFIL', 'ORDEM', 'COD ITEM', 'MASCARA', 'QTDE OF', 'COD ITEM DEMANDA', 'DESC TECNICA DEMANDA',
+            'COD ALMOX DEM', 'QTDE DEM UNIT', 'QTDE DEMANDA', 'UM', 'ALMOX CONSUMO', 'TCAD EST ITE ID', 'DEMANDA ID']
+_FROM_LIB = """FROM TORDENS o, TITENS_PLANEJAMENTO pl, TITENS_EMPR e, TITENS t, TDEMANDAS d, TITENS_PLANEJAMENTO pl1, TITENS_EMPR e1, TITENS t1, TALMOXARIFADOS a, TITENS_ESTOQUE ie, TITENS_ESTOQUE ie1, TALMOXARIFADOS a1, TITENS_ENGENHARIA en, TITENS_ENGENHARIA en1, TFUNCIONARIOS f, TMASC_ITEM m, TCAD_EST_ITE ce, TUNID_MED u, TITENS_SUPRIMENTOS s, TITENS_SUPRIMENTOS_ESP se
+WHERE o.EMPR_ID = 1 AND o.NUM_LOTE_PRO = {pacote}
+AND m.ID(+) = o.TMASC_ITEM_ID AND f.ID(+) = o.FUNC_ID AND pl.ID = o.ITPL_ID AND e.ID = pl.ITEMPR_ID AND t.ID = e.ITEM_ID
+AND ce.ID(+) = d.TCAD_EST_ITE_ID AND o.ID = d.ORDEM_ID AND pl1.ID = d.ITPL_ID AND a.ID = d.ALMOX_ID AND e1.ID = pl1.ITEMPR_ID AND t1.ID = e1.ITEM_ID
+AND e.ID = ie.ITEMPR_ID AND u.ID = ie1.UNID_MED_ID AND e1.ID = ie1.ITEMPR_ID AND a1.ID = ie1.ALMOX_ID
+AND e.ID = en.ITEMPR_ID AND e1.ID = en1.ITEMPR_ID AND e1.ID = s.ITEMPR_ID AND s.ID = se.ESPECIAL_ID(+)"""
+SQL_LIB = """SELECT f.COD_FUNC||'-'||f.NOME PLANEJADOR, o.NUM_LOTE_PRO PACOTE, F3IGI_RET_CONF(m.ID,'OBRA') OBRA, NULL NOME_TRECHO, REPLACE(F3IGI_RET_CONF(m.ID,'SUB_TRECHO'),'-','_') SUB_TRECHO, F3IGI_RET_CONF(m.ID,'POSICAO') POSICAO, F3IGI_RET_CONF(o.TMASC_ITEM_ID,'GRP_LIC') GRP_LIC, F3IGI_RET_CONF(m.ID,'MARCA') MARCA, F3IGI_RET_CONF(m.ID,'ESP') ESP, F3IGI_RET_CONF(m.ID,'LARG') LARG, F3IGI_RET_CONF(m.ID,'COMP') COMP, PROJEART_COM_CONF_EXPEDICAO.GET_COD_DESENHO(F3IGI_RET_CONF(m.ID,'DESENHO')) DESENHO, F3IGI_RET_CONF(m.ID,'NOME_PERFIL') NOME_PERFIL, o.NUM_ORDEM ORDEM, t.COD_ITEM, m.MASCARA, o.QTDE QTDE_OF, t1.COD_ITEM COD_ITEM_DEMANDA, t1.DESC_TECNICA DESC_TECNICA_DEMANDA, a.COD_ALMOX COD_ALMOX_DEM, ce.QTDE QTDE_DEM_UNIT, d.QTDE QTDE_DEMANDA, u.COD_UNID_MED UM, se.ALMOX_CONSUMO, d.TCAD_EST_ITE_ID, d.ID DEMANDA_ID
+""" + _FROM_LIB + """
+ORDER BY d.ID, ie.ID, ie1.ID, se.ID OFFSET {ini} ROWS FETCH NEXT {lote} ROWS ONLY"""
+SQL_LIB_CONTA = "SELECT COUNT(*) LINHAS, COUNT(DISTINCT o.NUM_ORDEM) ORDENS\n" + _FROM_LIB
+LOTE_LIB = 50   # a MASCARA é longa (~250 caracteres) — partes menores para caber no limite de cada consulta
+_RE_NUM_FOCCO = re.compile(r"^-?(0|[1-9]\d*)(\.\d+)?$")
+
+
+def _como_focco(v):
+    """O "Gera Excel" do Focco grava como número o que tem cara de número (1017, 12.7, -273); o resto fica texto."""
+    if v is None or v == "":
+        return None
+    if _RE_NUM_FOCCO.match(v) and len(v) < 16:
+        f = float(v)
+        return int(f) if f.is_integer() and "." not in v else f
+    return v
+
+
+def _puxar_liberadas_uma(pacote: str) -> dict:
+    with _lock:
+        t0 = time.time()
+        linhas, ini = [], 0
+        while True:
+            try:
+                txt = _chamar_tentando(SQL_LIB.format(pacote=int(pacote), ini=ini, lote=LOTE_LIB), LOTE_LIB + 10)
+            except Exception as e:
+                _ULT.update(quando=time.strftime("%d/%m/%Y %H:%M:%S"), ok=False, msg=traduzir(e))
+                _log("ERRO liberadas pacote %s: %s" % (pacote, e))
+                return {"ok": False, "msg": traduzir(e)}
+            corpo = txt.strip()
+            if not corpo.upper().startswith("PLANEJADOR,"):
+                msg = corpo.splitlines()[0][:300] if corpo else "Resposta vazia do pro-consulta."
+                _log("ERRO liberadas pacote %s (a partir da linha %d): %s" % (pacote, ini, msg))
+                return {"ok": False, "msg": traduzir(msg)}
+            parte = []
+            for r in csv.reader(io.StringIO(corpo)):
+                if not r or r[0].upper() == "PLANEJADOR":
+                    continue
+                if len(r) != len(COLS_LIB) or not r[1].strip().isdigit():
+                    break   # rodapé / aviso
+                parte.append(dict(zip(COLS_LIB, [_como_focco(c) for c in r])))
+            linhas += parte
+            if len(parte) < LOTE_LIB or ini > 60000:
+                break
+            ini += LOTE_LIB
+        seg = round(time.time() - t0, 1)
+        _ULT.update(quando=time.strftime("%d/%m/%Y %H:%M:%S"), ok=True, msg="liberadas pacote %s: %d linhas em %ss" % (pacote, len(linhas), seg))
+        _log("OK pacote %s (Ordens Liberadas x Demandas): %d linhas em %ss" % (pacote, len(linhas), seg))
+        return {"ok": True, "linhas": linhas, "n": len(linhas), "segundos": seg}
+
+
+def puxar_liberadas(pacote: str) -> dict:
+    """Relatório de Ordens Liberadas x Demandas do pacote, conferido contra a contagem do próprio Focco."""
+    pacote = str(pacote or "").strip()
+    if not _RE_PACOTE.match(pacote):
+        return {"ok": False, "msg": "Pacote inválido."}
+    ult = None
+    for tentativa in (1, 2):
+        r = _puxar_liberadas_uma(pacote)
+        if not r.get("ok"):
+            return r
+        try:
+            with _lock:
+                txt = _chamar_tentando(SQL_LIB_CONTA.format(pacote=int(pacote)), 5)
+            tot = next(((int(x[0]), int(x[1])) for x in csv.reader(io.StringIO(txt.strip())) if len(x) >= 2 and x[0].strip().isdigit()), None)
+            if not tot:
+                raise RuntimeError("Não consegui conferir o total de linhas do pacote no Focco.")
+        except Exception as e:
+            _log("ERRO conferência liberadas pacote %s: %s" % (pacote, e))
+            return {"ok": False, "msg": traduzir(e)}
+        linhas = r["linhas"]
+        ordens = {l.get("ORDEM") for l in linhas}
+        ids = {l.get("DEMANDA ID") for l in linhas}
+        conf = {"linhas_focco": tot[0], "ordens_focco": tot[1], "linhas": len(linhas), "ordens": len(ordens),
+                "repetidas": len(linhas) - len(ids)}
+        conf["ok"] = tot[0] == len(linhas) and tot[1] == len(ordens) and conf["repetidas"] == 0
+        _log("conferência liberadas pacote %s: %d/%d linhas, %d/%d ordens, %d repetidas" % (
+            pacote, len(linhas), tot[0], len(ordens), tot[1], conf["repetidas"]))
+        r["conferencia"] = conf
+        if conf["ok"]:
+            return r
+        ult = conf
+    return {"ok": False, "conferencia": ult,
+            "msg": "O relatório veio incompleto: %d de %d linhas e %d de %d ordens do pacote. Tente de novo em instantes." % (
+                ult["linhas"], ult["linhas_focco"], ult["ordens"], ult["ordens_focco"])}

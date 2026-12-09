@@ -1015,7 +1015,7 @@ async function handleZcoisUpload(file) {
     sh['!cols'] = COLS.map(c => ({ wch: Math.max(8, c.length + 2, c === 'MARCA' || c === 'COD ITEM' || c === 'DESCR OPER' ? 18 : 0) }));
     sh['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: COLS.length - 1 } }];
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, sh, NOME.slice(0, 31));
-    const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+    const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array', compression: true });
     const f = new File([buf], NOME + ' · pacote ' + reg.sub_trecho + '.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     if (!(await handleZcoisUpload(f))) return false;
     copia = await salvarCopia(buf);

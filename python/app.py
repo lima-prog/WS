@@ -241,10 +241,14 @@ class Sistema(BaseHTTPRequestHandler):
             import base64
             import time
             from ppcpm.caminhos import pasta_downloads
-            conteudo = base64.b64decode(self._corpo_json().get("xlsx") or "")
+            corpo = self._corpo_json()
+            conteudo = base64.b64decode(corpo.get("xlsx") or "")
             if not conteudo.startswith(b"PK"):
                 return self._json({"ok": False, "msg": "Arquivo inválido."})
-            nome = "05 - RELAÓRIO SITUAÇÃO DAS ORDENS (APONTAMENTOS)"
+            permitidos = ("05 - RELAÓRIO SITUAÇÃO DAS ORDENS (APONTAMENTOS)", "RELATÓRIO DE ORDENS LIBERADAS X DEMANDAS")
+            nome = corpo.get("nome") or permitidos[0]   # V399: só nomes conhecidos (nada de caminho vindo da tela)
+            if nome not in permitidos:
+                return self._json({"ok": False, "msg": "Nome de arquivo não permitido."})
             pasta = pasta_downloads()
             destino = os.path.join(pasta, nome + ".xlsx")
             try:
@@ -268,7 +272,8 @@ class Sistema(BaseHTTPRequestHandler):
             import base64
             from ppcpm import roteiro_envio
             try:
-                conteudo = base64.b64decode(self._corpo_json().get("xlsx") or "")
+                corpo = self._corpo_json()
+            conteudo = base64.b64decode(corpo.get("xlsx") or "")
                 return self._json(roteiro_envio.salvar(conteudo))
             except Exception as e:  # noqa: BLE001
                 return self._json({"erro": f"Não consegui gravar a planilha: {e}"}, 500)
@@ -444,6 +449,8 @@ class Sistema(BaseHTTPRequestHandler):
                 if acao == "focco_puxar":
                     if q.get("tipo") == "situacao":   # V389: Relatório Situação das Ordens (Apontamento) por pacote
                         return self._json(ponte_focco.puxar_situacao(q.get("pacote", "")))
+                    if q.get("tipo") == "liberadas":  # V399: Relatório de Ordens Liberadas x Demandas por pacote
+                        return self._json(ponte_focco.puxar_liberadas(q.get("pacote", "")))
                     return self._json(ponte_focco.puxar(q.get("obra", ""), q.get("sub", "")))
                 if acao == "focco_testar":
                     return self._json(ponte_focco.testar())

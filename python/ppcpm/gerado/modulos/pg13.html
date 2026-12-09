@@ -94,6 +94,30 @@
   .dbf-msg { margin-top:8px; font-size:12.5px; color:#4b5563; min-height:18px; }
   .dbf-msg.ok { color:#1e7b45; } .dbf-msg.erro { color:#b42318; }
   .pastas li.erro { background:#fdf3f2; border:1px solid #f1c9c4; border-left:3px solid #b42318; border-radius:3px; }
+  /* V399: Buscar relatório (Relatório de Ordens Liberadas x Demandas) — mesma barra da Análise / Gerenciamento */
+  .ch .btn-limpar.lib-busca { margin-left:auto; } .ch .lib-busca + .btn-limpar { margin-left:8px; }
+  .btn-limpar.lib-busca:disabled { opacity:.55; cursor:default; }
+  .an-busca{margin-top:10px;border:1px solid #9fb3d6;border-left:4px solid #0b3d91;border-radius:5px;background:linear-gradient(#f4f7fb,#e6ecf5);padding:8px 10px 9px;font-family:"Segoe UI",Roboto,Arial,sans-serif;color:#000}
+  .an-busca[hidden]{display:none!important}
+  .an-busca-l{display:flex;align-items:center;flex-wrap:wrap;gap:6px;row-gap:7px;font-size:13.5px;min-width:0}
+  .an-busca-l b{white-space:nowrap;flex:none}
+  .an-busca-l code{flex:none;white-space:nowrap;font:700 13px Consolas,"Courier New",monospace;letter-spacing:.04em;color:#0b3d91;background:none;border:0;padding:0}
+  .an-busca-n{flex:1 1 auto;min-width:0;margin-left:4px;font-size:12px;color:#4b5563;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .an-busca-n.ok{color:#15803d}
+  .an-tempo{flex:none;margin-left:4px;display:inline-flex;align-items:center;gap:4px;font:700 12px/1 ui-monospace,Consolas,monospace;color:#0b3d91;background:#eef4ff;border:1px solid #c7d7f5;border-radius:6px;padding:4px 8px;white-space:nowrap}
+  .an-tempo small{font-size:11px;font-weight:600;line-height:1;color:#64748b}
+  .an-tempo.passou{color:#b45309;background:#fff7ed;border-color:#fcd9a8}
+  .an-tempo.ok{color:#15803d;background:#ecfdf5;border-color:#a7e3c4}
+  .an-gira{flex:none;width:14px;height:14px;border:2px solid #b7c6df;border-top-color:#0b3d91;border-radius:50%;animation:anGira .8s linear infinite}
+  @keyframes anGira{to{transform:rotate(360deg)}}
+  .an-busca-barra{position:relative;height:4px;margin-top:7px;background:#d6deea;border-radius:3px;overflow:hidden}
+  .an-busca-barra i{position:absolute;top:0;bottom:0;left:-40%;width:40%;background:#0b3d91;border-radius:3px;animation:anBarra 1.3s ease-in-out infinite}
+  .an-busca.fim .an-busca-barra i{left:0;width:100%;animation:none;background:#16a34a}
+  .an-busca.fim .an-gira{animation:none;border-color:#16a34a}
+  @keyframes anBarra{0%{left:-40%}100%{left:100%}}
+  button.lib-cancelar{flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:5px;background:#b42318;color:#fff;border:1px solid #b42318;border-radius:4px;padding:4px 9px;font:700 12px 'Segoe UI',Roboto,Arial,sans-serif;cursor:pointer}
+  button.lib-cancelar:hover{background:#912018}
+  button.lib-cancelar[hidden]{display:none}
   @media (max-width: 820px) { .dbf-grade { grid-template-columns:1fr; } }
 </style>
 </head>
@@ -105,6 +129,7 @@
 <div class="duo">
   <div class="card">
     <div class="ch"><span class="nb">1</span><h2>Relatório do Focco</h2>
+      <button type="button" class="btn-limpar lib-busca" id="lib-buscar" title="Puxa do Focco o Relatório de Ordens Liberadas x Demandas do pacote, sem os filtros de FINAL (0,1) e UM (KG), e carrega aqui"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Buscar relatório</span></button>
       <button type="button" class="btn-limpar" id="limpar-focco"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg><span>Limpar</span></button></div>
     <p class="obs">(no Focco: Relatório de Ordens Liberadas x Demandas)</p>
     <div class="drop-zone" id="dz-focco">
@@ -114,6 +139,7 @@
       <div class="ou">ou</div>
       <span class="btn-sel"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>Selecionar arquivo</span>
     </div>
+    <div class="an-busca" id="lib-sinc" hidden><div class="an-busca-l"><span class="an-gira"></span><b>Sincronizando com o Focco</b><code id="lib-sinc-p"></code><span class="an-tempo" id="lib-sinc-t" title="Tempo desde o pedido · estimativa pela média das últimas sincronizações">⏱ 00:00</span><span class="an-busca-n" id="lib-sinc-n">puxando o relatório…</span><button type="button" class="lib-cancelar" id="lib-cancelar" title="Para a busca no Focco (ex.: pacote digitado errado)"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/></svg>Cancelar</button></div><div class="an-busca-barra"><i></i></div></div>
     <ul class="pastas" id="lista-focco"><li class="vazio">Nenhum arquivo escolhido</li></ul>
   </div>
 
@@ -1806,6 +1832,183 @@ RO.LOGO_PNG_B64 = "iVBORw0KGgoAAAANSUhEUgAAAi8AAAB8CAIAAAAuM8djAABayElEQVR42u19f
   $("lista-focco").addEventListener("click", e => { if (e.target.closest("button[data-f]")) limparFocco(); });
   $("in-focco").addEventListener("change", e => { escolherFocco(e.target.files[0]); });
   $("limpar-focco").addEventListener("click", limparFocco);
+
+  /* V399: Buscar relatório — "Relatório de Ordens Liberadas x Demandas" do Focco por PACOTE, sem os filtros que vêm
+     preenchidos no Focco (FINAL 0,1 e UM KG). Mesma lógica da Análise / Gerenciamento de roteiro: pedido em
+     focco_relatorios (obra 'LIB' + pacote), a ponte do PC do administrador puxa pelo pro-consulta, confere com a
+     contagem do próprio Focco e entrega; aqui monta o .xlsx igual ao "Gera Excel" (Pasta de Trabalho do Excel),
+     carrega no quadro 1 e deixa uma cópia na pasta Downloads. */
+  (function () {
+    const TIT = 'SISTEMA PPCPM - RELATÓRIO DO FOCCO';
+    const NOME = 'RELATÓRIO DE ORDENS LIBERADAS X DEMANDAS';
+    const COLS = ['PLANEJADOR', 'PACOTE', 'OBRA', 'NOME TRECHO', 'SUB TRECHO', 'POSICAO', 'GRP LIC', 'MARCA', 'ESP', 'LARG', 'COMP', 'DESENHO', 'NOME PERFIL', 'ORDEM', 'COD ITEM', 'MASCARA', 'QTDE OF', 'COD ITEM DEMANDA', 'DESC TECNICA DEMANDA', 'COD ALMOX DEM', 'QTDE DEM UNIT', 'QTDE DEMANDA', 'UM', 'ALMOX CONSUMO', 'TCAD EST ITE ID', 'DEMANDA ID'];
+    const FRESCO = 3 * 60000;
+    const ptErro = m => { m = String(m || '').trim(); if (!m) return 'erro desconhecido';
+      if (/stream ended|before the remote server answered|ECONNRESET|socket hang up|EPIPE/i.test(m)) return 'a conexão com o servidor do Focco caiu antes da resposta';
+      if (/timed? ?out|ETIMEDOUT|Gateway Timeout|\b504\b/i.test(m)) return 'o servidor do Focco demorou demais para responder';
+      if (/ECONNREFUSED|ENOTFOUND|EHOSTUNREACH|fetch failed|connect/i.test(m)) return 'não consegui conectar ao servidor do Focco (rede da empresa)';
+      if (/\b50[23]\b|Bad Gateway|Service Unavailable/i.test(m)) return 'o servidor do Focco está indisponível no momento';
+      if (/\b40[13]\b|unauthori[sz]ed|forbidden|permission denied|access denied/i.test(m)) return 'acesso negado no Focco para este usuário (fale com o TI)';
+      const o = /ORA-\d{5}/.exec(m); if (o) return 'erro no banco do Focco (' + o[0] + ')';
+      if (/[áàâãéêíóôõúç]/i.test(m) || /\b(não|nao|erro|consulta|relatório|cancelad)/i.test(m)) return m.replace(/\.$/, '');
+      return 'erro na comunicação com o Focco'; };
+    const avisa = (msg, op) => { try { if (top.__avisa) return top.__avisa(msg, Object.assign({ titulo: TIT }, op || {})); } catch (e) { } alert(msg); };
+    const pergunta = async (msg, op) => { try { if (top.__pergunta) return await top.__pergunta(msg, Object.assign({ titulo: TIT }, op || {})); } catch (e) { } return confirm(msg) ? (op && op.campo ? (prompt(op.campo.rotulo, '') || '') : true) : false; };
+    const sb = () => { try { return top.__SB && top.__SB(); } catch (e) { return null; } };
+    const quem = () => { try { const u = top.__USER && top.__USER(); return u ? String(u.n || u.nome || u.l || u.email || u.id || '') : ''; } catch (e) { return ''; } };
+    const dt = v => { try { return new Date(v).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return String(v || ''); } };
+    const mmss = ms => { const t = Math.max(0, Math.round(ms / 1000)); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
+    const bt = $('lib-buscar'), cxS = $('lib-sinc'), cxP = $('lib-sinc-p'), cxT = $('lib-sinc-t'), cxN = $('lib-sinc-n'), btC = $('lib-cancelar'), ul = $('lista-focco');
+    async function registro(pac) {
+      const S = sb(); if (!S) throw new Error('Sem conexão com o banco do sistema. Entre no sistema (login) e tente de novo.');
+      const r = await S.from('focco_relatorios').select('*').eq('obra', 'LIB').eq('sub_trecho', pac).maybeSingle();
+      if (r.error) throw new Error(r.error.message); return r.data;
+    }
+    async function pedir(pac, existente) {
+      const S = sb(); const dados = { obra: 'LIB', sub_trecho: pac, status: 'pendente', pedido_por: quem(), pedido_em: new Date().toISOString(), mensagem: null };
+      const r = existente ? await S.from('focco_relatorios').update(dados).eq('id', existente.id) : await S.from('focco_relatorios').insert(dados);
+      if (r.error) throw new Error(r.error.message);
+      try { if (top.__ponteTique) top.__ponteTique(); } catch (e) { }
+    }
+    let copia = '', confOk = true;
+    async function salvarCopia(buf) {
+      const local = (() => { try { return /^(127\.0\.0\.1|localhost)$/.test(top.location.hostname); } catch (e) { return false; } })();
+      if (local) {
+        try {
+          const u8 = new Uint8Array(buf); let bin = ''; for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+          const r = await fetch('/api/pc/focco_sit_salvar', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-PPCPM': '1' }, body: JSON.stringify({ xlsx: btoa(bin), nome: NOME }) });
+          const j = await r.json();
+          if (j.ok) return 'Cópia salva na pasta Downloads.' + (j.aberto ? '\n(o arquivo anterior estava aberto no Excel, por isso foi salvo com a hora no nome)' : '');
+          return 'Não consegui salvar a cópia na pasta Downloads: ' + (j.msg || j.erro || 'erro');
+        } catch (e) { return 'Não consegui salvar a cópia na pasta Downloads: ' + (e.message || e); }
+      }
+      try {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+        a.download = NOME + '.xlsx'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+        return 'Cópia enviada para a pasta Downloads.';
+      } catch (e) { return ''; }
+    }
+    async function carregar(reg) {   // .xlsx no mesmo formato do "Gera Excel" do Focco (título na linha 1, cabeçalho na 4)
+      const aoa = [['Relatório de Ordens Liberadas x Demandas'], [], [], COLS];
+      (reg.linhas || []).forEach(l => aoa.push(COLS.map(c => l[c] === undefined ? null : l[c])));
+      const sh = XLSX.utils.aoa_to_sheet(aoa);
+      sh['!cols'] = COLS.map(c => ({ wch: c === 'MASCARA' ? 60 : c === 'DESC TECNICA DEMANDA' ? 34 : c === 'PLANEJADOR' ? 30 : Math.max(8, c.length + 2) }));
+      sh['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: COLS.length - 1 } }];
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, sh, NOME.slice(0, 31));
+      const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array', compression: true });
+      const f = new File([buf], NOME + ' - pacote ' + reg.sub_trecho + ' (sincronizado).xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      await escolherFocco(f);
+      copia = await salvarCopia(buf);
+      return true;
+    }
+    function resumo(reg) {   // detalhes + conferência com o Focco (contagem feita no próprio Focco x o que chegou)
+      const L = reg.linhas || [], n = L.length, ords = new Set(L.map(l => String(l['ORDEM']))).size;
+      const trechos = new Set(L.map(l => (l['OBRA'] || '') + '-' + String(l['SUB TRECHO'] || '').replace(/_/g, '-'))).size;
+      const um = {}; L.forEach(l => { const k = l['UM'] || '(sem UM)'; um[k] = (um[k] || 0) + 1; });
+      const ums = Object.keys(um).sort((a, b) => um[b] - um[a]).map(k => k + ' ' + um[k]).join(' · ');
+      let t = 'Pacote ' + reg.sub_trecho + ' — ' + ords + ' ordem(ns), com ' + n + ' demanda(s) (cada linha do relatório é uma demanda de uma ordem), em ' + trechos + ' obra(s)/trecho(s).' +
+        '\nUnidades: ' + ums + ' (sem filtro de KG e de FINAL).';
+      const m = /conferido (\d+)\/(\d+) linhas, (\d+)\/(\d+) ordens/.exec(reg.mensagem || '');
+      if (m) {
+        const fl = +m[2], fo = +m[4];
+        confOk = n === fl && ords === fo;
+        t += '\n\nConferência com o Focco:\n' + (n === fl ? '• OK — ' : '• DIFERENTE — ') + n + ' de ' + fl + ' linhas do pacote no Focco\n' +
+          (ords === fo ? '• OK — ' : '• DIFERENTE — ') + ords + ' de ' + fo + ' ordens do pacote no Focco\n' +
+          (confOk ? 'Relatório 100% completo.' : 'ATENÇÃO: o relatório não bateu com o Focco. Clique em Buscar relatório de novo.');
+      } else { confOk = true; t += '\n\nConferência: ' + n + ' linhas recebidas.\n(puxado antes da conferência com o Focco; clique em Buscar relatório de novo para conferir)'; }
+      return t;
+    }
+    async function estimativa() {
+      try {
+        const r = await sb().from('focco_relatorios').select('pedido_em,sincronizado_em').eq('obra', 'LIB').eq('status', 'pronto').not('sincronizado_em', 'is', null).order('sincronizado_em', { ascending: false }).limit(10);
+        const d = (r.data || []).map(x => new Date(x.sincronizado_em) - new Date(x.pedido_em)).filter(v => v > 0 && v < 15 * 60000);
+        if (d.length) return Math.max(30000, Math.round(d.reduce((a, b) => a + b, 0) / d.length / 15000) * 15000);
+      } catch (_) {}
+      return 60000;
+    }
+    let relogio = null, cancelado = 0, emCurso = null;
+    function aguardeAbrir(pac, ini, est) {
+      cxS.classList.remove('fim'); cxP.textContent = 'pacote ' + pac; cxN.className = 'an-busca-n'; cxN.textContent = 'puxando o relatório…';
+      cxS.hidden = false; ul.style.display = 'none'; bt.disabled = true; btC.hidden = false;
+      clearInterval(relogio); cxT.className = 'an-tempo';
+      const tic = () => { const dec = Date.now() - ini; cxT.classList.toggle('passou', dec > est); cxT.innerHTML = '⏱ ' + mmss(dec) + ' <small>' + (dec > est ? '· passou da estimativa' : 'de ~' + mmss(est)) + '</small>'; };
+      tic(); relogio = setInterval(tic, 1000);
+    }
+    function aguardeFechar() { clearInterval(relogio); cxS.hidden = true; ul.style.display = ''; bt.disabled = false; emCurso = null; }
+    btC.addEventListener('click', async () => {
+      const pac = emCurso; if (!pac) return;
+      if (!(await pergunta('Cancelar a busca do relatório do pacote ' + pac + ' no Focco?', { icone: 'alerta', sim: 'Cancelar a busca', nao: 'Continuar buscando' }))) return;
+      if (emCurso !== pac) return;
+      cancelado++; aguardeFechar();
+      try {
+        const reg = await registro(pac);
+        if (reg && reg.status === 'pendente') {
+          const volta = reg.linhas && reg.sincronizado_em ? { status: 'pronto', mensagem: 'Atualização cancelada por ' + quem() } : { status: 'erro', mensagem: 'Busca cancelada por ' + quem() };
+          const r = await sb().from('focco_relatorios').update(volta).eq('id', reg.id).eq('status', 'pendente');
+          if (r.error) throw new Error(r.error.message);
+        }
+        avisa('Busca cancelada: pacote ' + pac + '.\nO Focco não vai mais ser consultado para esse pedido.', { icone: 'info' });
+      } catch (e) { avisa('A tela parou de esperar, mas não consegui cancelar o pedido no banco: ' + (e && e.message || e), { icone: 'alerta' }); }
+    });
+    async function aguardar(pac, antigo) {
+      const meu = ++cancelado, ini = Date.now(), LIM = 10 * 60000;
+      emCurso = pac;
+      const [r0, est] = await Promise.all([registro(pac).catch(() => null), estimativa()]);
+      const t0 = r0 && r0.status === 'pendente' && r0.pedido_em ? Math.min(Date.now(), new Date(r0.pedido_em).getTime()) : ini;
+      if (meu !== cancelado) return;
+      aguardeAbrir(pac, t0, est);
+      try {
+        while (meu === cancelado) {
+          await new Promise(r => setTimeout(r, 2500));
+          if (meu !== cancelado) return;
+          const reg = await registro(pac);
+          if (meu !== cancelado) return;
+          if (reg && reg.status !== 'pendente') {
+            if (reg.status === 'pronto' && reg.linhas) {
+              clearInterval(relogio); btC.hidden = true; cxT.className = 'an-tempo ok'; cxT.innerHTML = '⏱ ' + mmss(Date.now() - t0) + ' <small>concluído</small>';
+              cxS.classList.add('fim'); cxN.className = 'an-busca-n ok'; cxN.textContent = (reg.qtd_linhas || reg.linhas.length) + ' linhas';
+              await new Promise(r => setTimeout(r, 900));
+              const ok = await carregar(reg); aguardeFechar();
+              if (ok) {
+                const levou = reg.pedido_em && reg.sincronizado_em ? Math.max(0, new Date(reg.sincronizado_em) - new Date(reg.pedido_em)) : Date.now() - ini;
+                const txt = resumo(reg);
+                avisa('Relatório gerado com sucesso.\n\n' + NOME + '\n' + txt + '\n\n' + copia, { icone: confOk ? 'ok' : 'alerta', selo: '⏱ ' + mmss(levou), seloDica: 'Tempo para puxar o relatório do Focco' });
+              }
+              return;
+            }
+            aguardeFechar();
+            if (reg.status === 'vazio') return avisa('O Focco não tem ordens com demandas no pacote ' + pac + '.\nConfira o número do pacote.', { icone: 'alerta' });
+            return avisa('Não consegui puxar o relatório do pacote ' + pac + ': ' + ptErro(reg.mensagem) + '.\nTente de novo em instantes.', { icone: 'alerta' });
+          }
+          cxN.textContent = Date.now() - ini < 60000 ? 'puxando o relatório…' : 'aguardando o Focco…';
+          if (Date.now() - ini > LIM) {
+            aguardeFechar();
+            if (antigo && antigo.linhas && await pergunta('O relatório do pacote ' + pac + ' ainda não ficou pronto (o PC que puxa do Focco pode estar desligado).\n\nQuer carregar o último que foi puxado, de ' + dt(antigo.sincronizado_em) + '?', { icone: 'info', sim: 'Carregar o último', nao: 'Fechar' })) {
+              if (await carregar(antigo)) { const txt = resumo(antigo); avisa('Relatório carregado (puxado em ' + dt(antigo.sincronizado_em) + ').\n\n' + NOME + '\n' + txt + '\n\n' + copia, { icone: confOk ? 'ok' : 'alerta' }); }
+              return;
+            }
+            return avisa('O relatório do pacote ' + pac + ' ainda não ficou pronto.\nO pedido continua salvo: clique em Buscar relatório de novo daqui a pouco.', { icone: 'info' });
+          }
+        }
+      } catch (e) { aguardeFechar(); avisa(String(e && e.message || e), { icone: 'alerta' }); }
+    }
+    bt.addEventListener('click', async () => {
+      try {
+        const v = await pergunta('Digite o número do pacote.\n\nO sistema puxa do Focco o Relatório de Ordens Liberadas x Demandas com PACOTE = o número digitado, sem os filtros de FINAL (0,1) e UM (KG) — 100% das demandas do pacote.',
+          { icone: 'info', sim: 'Buscar', nao: 'Cancelar', campo: { rotulo: 'Pacote', placeholder: 'ex.: 724', linha: true, obrigatorio: true, max: 6, erro: 'Digite o número do pacote (ex.: 724).' } });
+        if (!v || typeof v !== 'string') return;
+        const pac = v.trim().replace(/^0+(?=\d)/, '');
+        if (!/^\d{1,6}$/.test(pac)) return avisa('Não entendi "' + v + '".\nDigite só o número do pacote, por exemplo: 724', { icone: 'alerta' });
+        const reg = await registro(pac);
+        if (reg && reg.status === 'pendente') return aguardar(pac, null);
+        if (reg && reg.status === 'pronto' && reg.linhas && reg.sincronizado_em && Date.now() - new Date(reg.sincronizado_em) < FRESCO) {
+          if (await carregar(reg)) { const txt = resumo(reg); avisa('Relatório gerado com sucesso.\n\n' + NOME + '\nPuxado do Focco em ' + dt(reg.sincronizado_em) + '.\n' + txt + '\n\n' + copia, { icone: confOk ? 'ok' : 'alerta' }); }
+          return;
+        }
+        await pedir(pac, reg); await aguardar(pac, reg && reg.status === 'pronto' ? reg : null);
+      } catch (e) { aguardeFechar(); avisa(String(e && e.message || e), { icone: 'alerta' }); }
+    });
+  })();
 
   // ---------------- 2. pastas dos DXF
   const ehDxf = n => /\.dxf$/i.test(n);
