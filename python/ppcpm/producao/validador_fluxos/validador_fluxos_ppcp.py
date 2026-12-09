@@ -10401,6 +10401,7 @@ def _linhas_do_relatorio_de_ordens(planilhas):
         i_maq, i_setor, i_qtd = col('CORTE', 'MÁQUINA'), col('SETOR'), col('QTDE (ORDEM)')
         i_marca, i_desc = col('MARCA'), col('DESCRIÇÃO DO ITEM')
         i_grp = col('GRUPO LIC', 'GRP LIC')
+        i_of_desc = col('DESCRIÇÃO')   # V405: aba por SETOR (ex.: Não Preparação) — OF-TRECHO traz o setor e a obra-trecho fica aqui
 
         def pega(r, i):
             return r[i] if (i is not None and i < len(r)) else None
@@ -10413,6 +10414,17 @@ def _linhas_do_relatorio_de_ordens(planilhas):
                 continue
             vistos.add((ordem, posicao))
             of = str(pega(r, i_of) or '').strip()
+            setor = str(pega(r, i_setor) or '').strip()
+            # V405: quando a aba é organizada por SETOR, o OF-TRECHO vem como "CENTRO DE SERVIÇO"/"LAMINADOS"…
+            # e a obra-trecho real (2142-3-70) fica na coluna DESCRIÇÃO — então troca os dois.
+            if i_of_desc is not None and of and not of[:1].isdigit():
+                desc = str(pega(r, i_of_desc) or '').strip()
+                if desc[:1].isdigit():
+                    if not setor:
+                        setor = of
+                    of = desc
+            if not setor:
+                setor = setor_padrao
             fluxo = str(pega(r, i_fx) or '').strip()
             if not rotulo_fluxo(fluxo):
                 fluxo = fluxo_base.get(ordem, '')
@@ -10422,7 +10434,7 @@ def _linhas_do_relatorio_de_ordens(planilhas):
                 'posicao': posicao, 'fluxo': fluxo,
                 'material': pega(r, i_mat), 'espessura': pega(r, i_esp),
                 'maquina': pega(r, i_maq),
-                'setor': str(pega(r, i_setor) or setor_padrao).strip(), 'aba': nome_aba,
+                'setor': setor, 'aba': nome_aba,
                 'qtde': pega(r, i_qtd), 'marca': pega(r, i_marca), 'descricao': pega(r, i_desc),
                 'grupo_lic': str(pega(r, i_grp) or '').strip(),
             })
