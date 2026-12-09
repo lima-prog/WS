@@ -7,6 +7,11 @@
 
 ## 2026-12-09
 
+### Versão 411 — Abas internas da Comparação PCT idênticas aos botões .rtabs
+- Ajusta as abas (`.gr-abas`) para ficarem **exatamente iguais** aos botões "Por Grupo LIC"/"Por Marca" (`.rtabs`): gradiente claro `#e3e8ee→#cdd4de`, borda `#98a3b3`, cantos 4px, fonte 14px Segoe UI; hover `#d6dde5→#bfc8d4`; aba ativa (`.on`) com aparência "apertada" (gradiente invertido + `inset 0 2px 3px`). Substitui o visual mais escuro da V410.
+- Somente HTML.
+
+
 ### Versão 410 — Abas internas da Comparação PCT no tema dos botões
 - As abas internas (`.gr-abas`: Comparação PCT / Selecionar ordens / Editar alterações / Pré-visualização) estavam fora do `TEMA_BOT` (visual de aba cinza). Agora usam o **mesmo tema dos botões do sistema**: gradiente `#e3e8ee→#cdd4de`, borda `#98a3b3`, texto preto, cantos 4px e sombra; hover/active iguais aos botões; a aba ativa (`.on`) fica com gradiente mais escuro + barra de seleção no topo.
 - Somente HTML.
