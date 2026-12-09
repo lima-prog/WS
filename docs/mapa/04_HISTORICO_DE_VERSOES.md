@@ -7,6 +7,13 @@
 
 ## 2026-12-09
 
+### Versão 409 — Comparação PCT lê o cabeçalho real da aba ROTEIRIZAÇÃO FOCCO
+- A aba "ROTEIRIZAÇÃO FOCCO" do relatório tem o **cabeçalho na linha 6** e as colunas **SEQUÊNCIA DE ROTEIRO | OBRA E TRECHO | POSIÇÃO | ORDEM | FLUXO | DESC TÉCNICA DEMANDA | PLANEJADOR** — ou seja, **ORDEM é a 4ª coluna**, não a 2ª.
+- O leitor antigo procurava ORDEM na 2ª coluna e o cabeçalho na 1ª linha → nunca achava → "Não encontrei o cabeçalho da tabela" (mesmo depois do V408).
+- Agora o leitor **localiza o cabeçalho e resolve as colunas pelo NOME** (SEQUÊNCIA DE ROTEIRO, ORDEM, OBRA E TRECHO, POSIÇÃO, DESC TÉCNICA DEMANDA), em qualquer linha/posição. O roteiro completo continua vindo da coluna SEQUÊNCIA DE ROTEIRO (separado por ">"). Compatível com o formato antigo.
+- Verificado no `Relatorio_Ordens_Fluxos_LOTE_724.xlsx`: 19 ordens lidas. Somente HTML.
+
+
 ### Versão 408 — Comparação PCT ignora a aba "AVISOS ROTEIRIZAÇÃO"
 - Na aba **Gerenciamento de roteiro - ERP → Comparação PCT**, a planilha enviada passou a ter uma aba **"AVISOS ROTEIRIZAÇÃO"** como primeira aba. O leitor caía nessa aba e dava **"Não encontrei o cabeçalho da tabela"**.
 - Correção em `findSheetByNameFuzzy`: normaliza acento/caixa/espaços no casamento exato e, no fallback, **prefere a aba que contém ROTEIRIZ + FOCCO e exclui a de AVISOS**. Agora lê corretamente a aba "ROTEIRIZAÇÃO FOCCO" mesmo com outras abas na frente.

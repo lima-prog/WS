@@ -167,3 +167,5 @@ Código: bloco "V275 — REGRAS FIXAS" em `validador_fluxos_ppcp.py`; resumo em 
 - **Avisos das abas de Produção** (função `janela()` → `.pr-modal`): são ajustáveis via gancho `window.PR_janelaAberta(f)`, que o painel principal liga ao `arrastavel()` por meio de `window.__pjInstalarJanela(w)` injetado em cada iframe. Para um aviso de aba ser ajustável basta a aba chamar `window.PR_janelaAberta(f)` ao final de `janela()` (já padrão). (V406)
 
 - **Leitura de planilha PCT (Comparação PCT, pg15)**: a aba de dados é escolhida por `findSheetByNameFuzzy`, que normaliza acento/caixa/espaços, prefere a aba com `ROTEIRIZ` + `FOCCO` e **exclui** abas de `AVISO`. Isso permite que a planilha tenha abas extras na frente (ex.: "AVISOS ROTEIRIZAÇÃO") sem quebrar a leitura. (V408)
+
+- **Leitura da aba ROTEIRIZAÇÃO FOCCO (Comparação PCT, pg15)**: o cabeçalho pode não estar na 1ª linha (fica na linha 6) e as colunas podem mudar de posição. O leitor (`handleTargetUpload`) acha o cabeçalho pela linha que tem uma célula `SEQU…ROTEIRO` **e** uma célula exatamente `ORDEM`, e resolve ORDEM/OBRA E TRECHO/POSIÇÃO/DESC pelo nome. Nunca fixar índice de coluna. (V409)
