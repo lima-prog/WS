@@ -7,6 +7,11 @@
 
 ## 2026-12-09
 
+### Versão 410 — Abas internas da Comparação PCT no tema dos botões
+- As abas internas (`.gr-abas`: Comparação PCT / Selecionar ordens / Editar alterações / Pré-visualização) estavam fora do `TEMA_BOT` (visual de aba cinza). Agora usam o **mesmo tema dos botões do sistema**: gradiente `#e3e8ee→#cdd4de`, borda `#98a3b3`, texto preto, cantos 4px e sombra; hover/active iguais aos botões; a aba ativa (`.on`) fica com gradiente mais escuro + barra de seleção no topo.
+- Somente HTML.
+
+
 ### Versão 409 — Comparação PCT lê o cabeçalho real da aba ROTEIRIZAÇÃO FOCCO
 - A aba "ROTEIRIZAÇÃO FOCCO" do relatório tem o **cabeçalho na linha 6** e as colunas **SEQUÊNCIA DE ROTEIRO | OBRA E TRECHO | POSIÇÃO | ORDEM | FLUXO | DESC TÉCNICA DEMANDA | PLANEJADOR** — ou seja, **ORDEM é a 4ª coluna**, não a 2ª.
 - O leitor antigo procurava ORDEM na 2ª coluna e o cabeçalho na 1ª linha → nunca achava → "Não encontrei o cabeçalho da tabela" (mesmo depois do V408).
