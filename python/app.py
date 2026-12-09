@@ -272,8 +272,7 @@ class Sistema(BaseHTTPRequestHandler):
             import base64
             from ppcpm import roteiro_envio
             try:
-                corpo = self._corpo_json()
-            conteudo = base64.b64decode(corpo.get("xlsx") or "")
+                conteudo = base64.b64decode(self._corpo_json().get("xlsx") or "")
                 return self._json(roteiro_envio.salvar(conteudo))
             except Exception as e:  # noqa: BLE001
                 return self._json({"erro": f"Não consegui gravar a planilha: {e}"}, 500)

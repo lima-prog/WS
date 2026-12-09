@@ -26966,7 +26966,7 @@ function pop(on){const p=$('#gp'),b=$('#gb'),v=on===undefined?p.classList.contai
 
 const $=(s,e=document)=>e.querySelector(s),KEY='projeart_pcp_ops_v1',PROC=['Corte','Dobra','Solda','Pintura','Montagem'],CAP={Corte:6000,Dobra:5000,Solda:4500,Pintura:4000,Montagem:3500},STS=['Em aberto','Em produção','Concluída'];
 const COL={'Em produção':'#2b8cff','Concluída':'#22c55e','Atrasada':'#ef4444','Em aberto':'#8fa6cf','Em risco':'#f5b301'};
-const VERSAO='Versão 399';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
+const VERSAO='Versão 400';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addD=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)},today=()=>iso(new Date());
 const fd=s=>s.split('-').reverse().slice(0,2).join('/'),sum=(a,k)=>a.reduce((s,o)=>s+(+o[k]||0),0),nf=n=>Math.round(n).toLocaleString(LOC[LANG],{useGrouping:'always'});
@@ -27256,6 +27256,55 @@ window.__net=n=>{netSet(n)};window.__irEnvioRoteiro=()=>go('pg11');
 (function(){
   if(!/^https?:$/.test(location.protocol))return;
   const ATUAL=VERSAO;let avisada='',ocupado=false;
+  /* V400 — fim da tela "Não é possível acessar esse site / 127.0.0.1 recusou a conexão".
+     Ela aparecia quando a tela recarregava (Atualizar agora, F5) justamente nos segundos em que o PPCPM instalado
+     reinicia para pôr a versão nova. Agora: (1) nunca recarrega sem antes confirmar que o servidor do PC respondeu;
+     (2) se o servidor sair do ar com a tela aberta, aparece "SISTEMA PPCPM - AGUARDE · Reiniciando o sistema" e some
+     sozinho quando ele volta; (3) F5 / Ctrl+R (na tela principal e dentro das abas) passam pelo mesmo cuidado. */
+  (function(){
+    const local=location.protocol==='http:'&&/^(127\.0\.0\.1|localhost|\d+\.\d+\.\d+\.\d+)$/.test(location.hostname);
+    const esp=ms=>new Promise(r=>setTimeout(r,ms));
+    async function vivo(){const c=new AbortController();const t=setTimeout(()=>c.abort(),2500);
+      try{await fetch('/api/status?t='+Date.now(),{cache:'no-store',signal:c.signal});return true}catch(e){return false}finally{clearTimeout(t)}}
+    let card=null,ini=0,rel=null;
+    function mostrar(txt){if(!card){cssRein();card=document.createElement('div');card.id='reinAviso';card.className='rein-fundo';
+        card.innerHTML='<div class="rein-card" role="alertdialog" aria-live="assertive"><div class="rein-tit"><span class="rein-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11A8 8 0 0 0 5.6 6.3L4 8M4 4v4h4M4 13a8 8 0 0 0 14.4 4.7L20 16m0 4v-4h-4"/></svg></span>SISTEMA PPCPM - AGUARDE</div>'
+          +'<div class="rein-corpo"><span class="rein-gira"></span><div><b data-t>Reiniciando o sistema…</b><span>a versão nova está sendo instalada. Não feche o sistema — a tela volta sozinha e nada do que você fez é perdido.</span><i data-r>⏱ 00:00</i></div></div></div>';
+        document.body.appendChild(card);ini=Date.now();rel=setInterval(()=>{const s=Math.round((Date.now()-ini)/1000);const r=card&&card.querySelector('[data-r]');if(r)r.textContent='⏱ '+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},1000)}
+      if(txt)card.querySelector('[data-t]').textContent=txt}
+    function esconder(){if(card){card.remove();card=null;clearInterval(rel)}}
+    function cssRein(){if(document.getElementById('reinCss'))return;const st=document.createElement('style');st.id='reinCss';st.textContent=`
+.rein-fundo{position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;font-family:'Segoe UI',Roboto,Arial,sans-serif}
+.rein-card{width:440px;max-width:calc(100vw - 32px);background:linear-gradient(180deg,#eef1f4,#dfe4ea);border:1px solid #000;border-top:4px solid #0b3d91;border-radius:6px;box-shadow:0 14px 34px rgba(0,0,0,.38);color:#000;overflow:hidden}
+.rein-tit{display:flex;align-items:center;gap:10px;padding:11px 14px;font-weight:700;font-size:15px;background:linear-gradient(180deg,#f6f7f9,#e3e7ec);border-bottom:1px solid #b6bec8}
+.rein-ic{width:26px;height:26px;border-radius:50%;background:#0b3d91;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.rein-corpo{display:flex;gap:14px;align-items:flex-start;padding:16px 16px 18px;font-size:13px;line-height:1.45}
+.rein-corpo b{display:block;font-size:14px;margin-bottom:2px}.rein-corpo span{display:block;color:#3b4450}
+.rein-corpo i{display:inline-block;margin-top:8px;font:700 12px Consolas,monospace;color:#0b3d91;background:#e8eef8;border:1px solid #b9c7de;border-radius:3px;padding:1px 7px;font-style:normal}
+.rein-gira{flex:none;width:22px;height:22px;margin-top:2px;border:3px solid #b7c6df;border-top-color:#0b3d91;border-radius:50%;animation:reinGira .8s linear infinite}
+@keyframes reinGira{to{transform:rotate(360deg)}}`;document.head.appendChild(st)}
+    /* recarrega só quando o servidor do PC estiver respondendo (2 respostas seguidas) */
+    window.__recarregarSeguro=async function(txt){
+      if(!local){location.reload();return}
+      await esp(1200);                                   /* dá tempo de o reinício começar, se for o caso */
+      let ok=0;const t0=Date.now();
+      while(Date.now()-t0<300000){
+        if(await vivo()){if(++ok>=2){window.__semPerguntaSair=1;location.reload();return}}
+        else{ok=0;mostrar(txt||'Reiniciando o sistema…')}
+        await esp(1000)}
+      mostrar('O sistema está demorando para voltar…');
+    };
+    if(!local)return;
+    /* vigia: servidor caiu com a tela aberta → aviso; voltou → some */
+    let caido=0;
+    setInterval(async()=>{if(document.hidden&&!card)return;
+      if(await vivo()){caido=0;if(card&&!window.__reinRecarregando)esconder()}
+      else if(++caido>=1)mostrar()},4000);
+    /* F5 / Ctrl+R / Ctrl+F5: passam pelo recarregar seguro (tela principal e abas) */
+    function tecla(e){const k=e.key;if(k==='F5'||((e.ctrlKey||e.metaKey)&&(k==='r'||k==='R'))){e.preventDefault();e.stopPropagation();window.__reinRecarregando=1;window.__recarregarSeguro()}}
+    window.addEventListener('keydown',tecla,true);
+    setInterval(()=>{document.querySelectorAll('iframe').forEach(f=>{try{const d=f.contentDocument;if(d&&!d.__reinTecla){d.__reinTecla=1;d.addEventListener('keydown',tecla,true)}}catch(e){}})},2000);
+  })();
   /* V227 — aviso "Atualização obrigatória" (tema Projeart): Agora / 1 / 2 / 3 minutos, padrão = Agora.
      Se ignorar, agenda sozinho (3 min). No fim: salva a tela (aba aberta + campos) e atualiza; depois restaura. */
   const CHAVE_ATU='ppcpm_trabalho_antes_atualizar';
@@ -27319,7 +27368,7 @@ window.__net=n=>{netSet(n)};window.__irEnvioRoteiro=()=>go('pg11');
       const passo=(n,e)=>q('[data-p="'+n+'"]').className=e,esp=ms=>new Promise(r=>setTimeout(r,ms));
       try{passo(1,'agora');salvarTela();await esp(500);passo(1,'feito');
         passo(2,'agora');try{await fetch('index.html?t='+Date.now(),{cache:'reload'})}catch(e){}passo(2,'feito');
-        passo(3,'agora');await esp(500);window.__semPerguntaSair=1;location.reload()}
+        passo(3,'agora');await esp(500);window.__semPerguntaSair=1;if(window.__recarregarSeguro)await window.__recarregarSeguro();else location.reload()}
       catch(e){console.error('[PPCPM] falha ao atualizar:',e);emAndamento=false;d.remove()}}
     d.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;if(a.dataset.a==='agora')executar();else contar(Number(q('#atuQuando').value))});
   }
