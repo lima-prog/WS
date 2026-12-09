@@ -163,3 +163,5 @@ Código: bloco "V275 — REGRAS FIXAS" em `validador_fluxos_ppcp.py`; resumo em 
 - **(V404) Nota informativa no padrão do sistema:** para avisar algo que já aconteceu (sem exigir ação), usar `avisoInfo(msg)` — mesmo visual do `__avisa` (via `__pjUI`), mas sem OK e fechando sozinha. Não usar o toast simples para isso.
 
 - **(V405) Relatório de Ordens x Fluxos, aba por setor:** nas abas agrupadas por setor (Não Preparação), o SETOR fica na coluna OF-TRECHO e a obra-trecho na coluna DESCRIÇÃO — o leitor do Centro de Serviço troca os dois quando OF-TRECHO é texto e DESCRIÇÃO começa com dígito.
+
+- **Avisos das abas de Produção** (função `janela()` → `.pr-modal`): são ajustáveis via gancho `window.PR_janelaAberta(f)`, que o painel principal liga ao `arrastavel()` por meio de `window.__pjInstalarJanela(w)` injetado em cada iframe. Para um aviso de aba ser ajustável basta a aba chamar `window.PR_janelaAberta(f)` ao final de `janela()` (já padrão). (V406)
