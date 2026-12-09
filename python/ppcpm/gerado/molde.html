@@ -34,6 +34,14 @@ function arrastavel(card,alca){var dx=0,dy=0,x0,y0,b0;alca.style.cursor='move';a
   if(!card.__max){guarda();card.__max={dx:dx,dy:dy,w:card.style.width,h:card.style.height};dx=dy=0;pos();tam(win.innerWidth-16,win.innerHeight-16)}
   else{var m=card.__max;card.__max=null;if(m.w||m.h){card.style.width=m.w;card.style.height=m.h;dx=m.dx;dy=m.dy;pos()}else{card.style.width=padrao.w;card.style.height=padrao.h;card.style.maxWidth=padrao.mw;card.style.maxHeight=padrao.mh;dx=dy=0;pos()}}})}
 window.__arrastavel=arrastavel;
+/* V406: avisos das abas de Produção (função janela → .pr-modal) ficam ajustáveis igual aos avisos do sistema:
+   arrastar pelo título, puxar as bordas para redimensionar, duplo clique no título para expandir/voltar. */
+window.__pjInstalarJanela=function(w){try{w.PR_janelaAberta=function(f){try{
+  if(!f||f.__pjAjust)return;f.__pjAjust=1;
+  var card=f.querySelector&&(f.querySelector('.pr-modal')||f.firstElementChild);
+  var tit=card&&(card.querySelector('h3')||card.firstElementChild);
+  if(card&&tit)arrastavel(card,tit);
+}catch(e){}}}catch(e){}};
 /* V157: quadros de aviso no modelo "Modal Azul Projeart" — branco, borda preta, faixa azul em cima, ícone azul */
 /* V333: modelo padrão do sistema (igual ao "Impressão enviada"): fundo cinza, faixa do título cinza com ícone num círculo, rodapé cinza */
 var __pjCaixa='background:linear-gradient(#eef1f4,#dde2e8);color:#000;border-radius:6px;border:1px solid #6b7280;border-top:4px solid #0b3d91;box-shadow:0 14px 34px rgba(0,0,0,.3);max-width:440px;width:100%;overflow:hidden;font-family:"Segoe UI",Roboto,Arial,sans-serif';
