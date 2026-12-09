@@ -7,6 +7,15 @@
 
 ## 2026-12-09
 
+### Versão 408 — Comparação PCT ignora a aba "AVISOS ROTEIRIZAÇÃO"
+- Na aba **Gerenciamento de roteiro - ERP → Comparação PCT**, a planilha enviada passou a ter uma aba **"AVISOS ROTEIRIZAÇÃO"** como primeira aba. O leitor caía nessa aba e dava **"Não encontrei o cabeçalho da tabela"**.
+- Correção em `findSheetByNameFuzzy`: normaliza acento/caixa/espaços no casamento exato e, no fallback, **prefere a aba que contém ROTEIRIZ + FOCCO e exclui a de AVISOS**. Agora lê corretamente a aba "ROTEIRIZAÇÃO FOCCO" mesmo com outras abas na frente.
+- Somente HTML (pacote Python 110 inalterado).
+
+### Versão 407 — (do app da rede) Visualizador/Verificador DXF + avisos por OF-TRECHO
+- Publicada por outra sessão (app da rede), pacote **110**: Visualizador DXF abre NC1 (DSTV); Verificador "Somente DXF (sem planilha)"; avisos da roteirização acham peça sem ordem por OF-TRECHO + POSIÇÃO. (Registro resumido; detalhes no commit 7e67428.)
+
+
 ### Versão 406 — Avisos das abas de Produção ajustáveis
 - Os avisos que aparecem nas abas de Produção (Centro de Serviço e demais), gerados pelo Python através da função `janela()`, agora podem ser **movidos pelo título, redimensionados pelas bordas e expandidos/restaurados com duplo clique no título** — igual aos avisos do próprio sistema.
 - Como: definido `window.__pjInstalarJanela(w)` no painel principal, injetado em cada iframe de aba de Produção; ele liga o gancho `PR_janelaAberta` (já chamado por `janela()`) ao `arrastavel()`.
