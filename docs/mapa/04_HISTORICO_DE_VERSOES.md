@@ -5,6 +5,9 @@
 > "pacote N" = versão do Python instalado nos PCs. Versões antes da V110 ficaram no projeto antigo (não estão aqui).
 
 
+## 2026-12-09
+- **V397** — Análise DBF x Focco: obra e sub-trecho aparecem sempre com traço — "2141-106-22" (antes "2141 106-22" na barra Sincronizando e "2141 / 106-22" nos avisos). Vale para barra de sincronização, avisos de buscar/sincronizar/cancelar/erro e exemplos dos campos.
+
 ## 2026-12-08
 - **V396** (pacote Python 102) — Ponte Focco: mensagens técnicas em inglês viram português (ex.: "the response stream ended before the remote server answered" → "a conexão com o servidor do Focco caiu antes da resposta"; timeout, sem rede, 502/503, acesso negado, ORA-xxxxx). Tradução no Python (`ponte_focco.traduzir`, o log guarda o original) e na tela (`ptErro`, para mensagens antigas gravadas no banco). Quando a conexão cai no meio, cada parte da consulta é repetida até 3 vezes (`_chamar_tentando`, espera 3 s e 6 s) antes de dar erro.
 - **V395** — Gerenciamento de roteiro - ERP: a barra "Sincronizando com o Focco" e a linha verde "Carregado com sucesso" saíram da barra do relatório (encavalavam nos botões Buscar relatório / Atualizar base) e foram para o quadro de cima, à esquerda dos contadores (ordens carregadas, centros, operações, na edição). O nome do arquivo volta a aparecer normalmente na barra do relatório.
