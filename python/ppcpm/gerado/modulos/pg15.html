@@ -411,10 +411,13 @@ html body .loading-card .spin{flex:none;width:30px!important;height:30px!importa
 @keyframes giro{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.spin{animation-duration:2s}}
 /* V189 — Gerenciamento de roteiro - ERP */
-.gr-abas{display:flex;gap:4px;flex-wrap:wrap;margin:14px 0 0;border-bottom:2px solid #d6dee7}
-.gr-abas button{display:inline-flex;align-items:center;gap:7px;border:1px solid #d6dee7;border-bottom:0;background:#e9edf2;color:#4b5563;font:700 13px 'Segoe UI',Arial,sans-serif;padding:10px 16px;border-radius:6px 6px 0 0;cursor:pointer;margin-bottom:-2px}
-.gr-abas button:hover{background:#f3f5f8;color:#111827}
-.gr-abas button.on{background:#fff;color:#111827;border-color:#d6dee7;border-bottom:2px solid #fff;box-shadow:inset 0 3px 0 #5f6b7a}
+.gr-abas{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 0;border:0}
+/* V410 — abas internas no tema dos botões do sistema (gradiente, borda, cantos 4px) */
+.gr-abas button{display:inline-flex;align-items:center;gap:7px;background:linear-gradient(#e3e8ee,#cdd4de);border:1px solid #98a3b3;color:#000;font:700 13px 'Segoe UI',Arial,sans-serif;padding:9px 16px;border-radius:4px;cursor:pointer;box-shadow:0 1px 1px rgba(16,24,40,.08)}
+.gr-abas button svg{stroke:#000}
+.gr-abas button:hover{background:linear-gradient(#d9dfe7,#c2cad5);border-color:#808c9e;color:#000}
+.gr-abas button:active{background:#c2cad5}
+.gr-abas button.on{background:linear-gradient(#cdd4de,#b7bfcb);color:#000;border-color:#808c9e;box-shadow:inset 0 2px 0 #5f6b7a,0 1px 1px rgba(16,24,40,.08)}
 .gr-n{display:inline-block;min-width:18px;padding:0 6px;border-radius:9px;background:#5f6b7a;color:#fff;font-size:11px;line-height:18px;text-align:center}
 .step[data-aba]{display:none}.step[data-aba].gr-on{display:block}
 input.gr-sel,#grSelTodos{width:16px;height:16px;accent-color:#0b3d91;vertical-align:middle;cursor:pointer}
