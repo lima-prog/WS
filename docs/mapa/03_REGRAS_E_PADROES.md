@@ -153,3 +153,5 @@ Código: bloco "V275 — REGRAS FIXAS" em `validador_fluxos_ppcp.py`; resumo em 
 - **(V399) Marcadores da fila focco_relatorios:** obra='PCT' → Situação das Ordens (Gerenciamento de roteiro - ERP); obra='LIB' → Ordens Liberadas x Demandas (Gerar relatórios das ordens); demais → Necessidades (Análise). Cópia em Downloads só com nomes da lista permitida em /api/pc/focco_sit_salvar.
 
 - **(V400) Antes de publicar mudança em Python:** `python3 -m pytest -q` tem que passar com o `test_compila_tudo.py` (compila tudo e importa o app.py). Troca de texto em código: conferir que o trecho aparece UMA vez só (assert count==1) — nunca replace solto. E a tela nunca recarrega sem confirmar que o servidor local respondeu (`__recarregarSeguro`).
+
+- **(V401) Nome de quem pede relatório do Focco é privado:** nunca gravar o nome na fila compartilhada `focco_relatorios` (lida por todos). Quem pediu vai só em `focco_auditoria` (RLS cada-um-vê-o-seu + admin vê tudo). O log das consultas em si é do servidor do pro-consulta (TI), não dá para esconder do lado do app e não se deve tentar contornar.
