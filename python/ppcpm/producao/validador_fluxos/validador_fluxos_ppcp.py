@@ -6191,6 +6191,8 @@ class MainWindow(QWidget):
         self.csc_ordens_cache = None
         self.csc_caminho_pacote_lido = None
         self.csc_ultimo_resultado = None
+        self.csc_pasta_destino = None      # V402: pasta do LOTE (achada em Buscar Pasta) onde o PDF é salvo
+        self.csc_lote = None
 
     def _csc_escolher_pacote(self):
         path, _ = QFileDialog.getOpenFileName(self, 'Selecionar PDF do Pacote', '', 'PDF (*.pdf)')
@@ -6217,9 +6219,99 @@ class MainWindow(QWidget):
 
     def _csc_limpar_relatorios(self):
         self.csc_caminhos_relatorio = []
+        self.csc_pasta_destino = None
+        self.csc_lote = None
         self.csc_lbl_relatorio.setText('nenhum relatório carregado')
 
     # V343: botões Limpar — quadro 1 (PDF do Pacote) e quadro 3 (árvore Desenho / Espessura / OF) do Centro de Serviço
+    # V402: Buscar Pasta — digita o lote, acha a pasta do LOTE na Programação Lantek do X: e carrega o relatório.
+    #       Ao gerar, o PDF do Centro de Serviço (e os por obra) é salvo direto nessa pasta, para qualquer usuário.
+    _CSC_LANTEK_REL = os.path.join('10. Programação Fábrica', '16. Programação- Maquina -Lantek- %d')
+    _CSC_RAIZES = ('X:\\10. Programação Fábrica', '\\\\172.25.0.7\\fileserver\\10. Programação Fábrica')
+
+    def _csc_lantek_base(self):
+        ano = datetime.now().year
+        rel = self._CSC_LANTEK_REL % ano
+        for pref in ('X:\\', '\\\\172.25.0.7\\fileserver\\'):
+            c = pref + rel
+            try:
+                if os.path.isdir(c):
+                    return c
+            except OSError:
+                pass
+        for raiz in self._CSC_RAIZES:                 # nome do mês/ano pode variar: acha por aproximação
+            try:
+                for d in os.listdir(raiz):
+                    if 'lantek' in d.lower() and str(ano) in d:
+                        return os.path.join(raiz, d)
+            except OSError:
+                pass
+        return None
+
+    def _csc_achar_pasta_lote(self, base, lote):
+        alvo = 'LOTE %s' % lote
+        cand = [os.path.join(base, alvo)]             # LOTE direto na raiz (ex.: LOTE 9999)
+        try:
+            for d in sorted(os.listdir(base), reverse=True):   # meses mais novos primeiro
+                p = os.path.join(base, d)
+                if os.path.isdir(p):
+                    cand.append(os.path.join(p, alvo))
+        except OSError:
+            pass
+        for c in cand:
+            try:
+                if os.path.isdir(c):
+                    return c
+            except OSError:
+                pass
+        return None
+
+    def _csc_achar_relatorio(self, pasta, lote):
+        p = os.path.join(pasta, 'Relatorio_Ordens_Fluxos_LOTE_%s.xlsx' % lote)
+        if os.path.isfile(p):
+            return p
+        try:                                          # qualquer "Relatorio ... Ordens ... Fluxos ....xlsx" na pasta
+            achados = [f for f in os.listdir(pasta)
+                       if f.lower().endswith(('.xlsx', '.xlsm', '.xlsb'))
+                       and 'ordens' in f.lower() and 'fluxo' in f.lower() and not f.startswith('~$')]
+            if achados:
+                return os.path.join(pasta, sorted(achados)[0])
+        except OSError:
+            pass
+        return None
+
+    def _csc_buscar_pasta(self, lote=''):
+        lote = re.sub(r'\D', '', str(lote or ''))
+        if not lote:
+            QMessageBox.warning(self, 'Centro de Serviço', 'Digite o número do lote (ex.: 724).')
+            return
+        base = self._csc_lantek_base()
+        if not base:
+            QMessageBox.warning(self, 'Centro de Serviço',
+                'Não achei a pasta da Lantek deste ano em "10. Programação Fábrica".\n'
+                'Confira se o drive X: (\\\\172.25.0.7\\fileserver) está conectado neste PC.')
+            return
+        pasta = self._csc_achar_pasta_lote(base, lote)
+        if not pasta:
+            QMessageBox.warning(self, 'Centro de Serviço',
+                'Não achei a pasta do LOTE %s em:\n%s\n\nConfira o número do lote.' % (lote, base))
+            return
+        rel = self._csc_achar_relatorio(pasta, lote)
+        if not rel:
+            QMessageBox.warning(self, 'Centro de Serviço',
+                'Achei a pasta do LOTE %s, mas não o relatório (Relatorio_Ordens_Fluxos_LOTE_%s.xlsx) dentro dela:\n%s'
+                % (lote, lote, pasta))
+            return
+        self.csc_caminhos_relatorio = [rel]
+        self.csc_pasta_destino = pasta
+        self.csc_lote = lote
+        self.csc_lbl_relatorio.setText('LOTE %s: %s' % (lote, os.path.basename(rel)))
+        if not (self.csc_edt_nome.text() or '').strip():
+            self.csc_edt_nome.setText('Centro-de-Servico___ SISTEMA - PPCPM__LOTE_%s_%s' % (lote, date_tag()))
+        QMessageBox.information(self, 'Centro de Serviço',
+            'Relatório do LOTE %s carregado.\n\nQuando você gerar, o PDF será salvo automaticamente nesta pasta:\n%s'
+            % (lote, pasta))
+
     def _csc_limpar_pacote(self):
         self.csc_caminho_pacote = None
         self.csc_lbl_pacote.setText('nenhum arquivo carregado (ou use o já lido na aba Grupo LIC)')
@@ -6332,15 +6424,24 @@ class MainWindow(QWidget):
         if not ofs:
             QMessageBox.warning(self, 'Aviso', 'Nenhuma ordem marcada na árvore.')
             return
-        pasta = os.path.dirname(r['caminho_pacote'])
         nome = RE_NOME_ARQUIVO_INVALIDO.sub('_', (self.csc_edt_nome.text() or '').strip()).strip(' ._')
         if nome.lower().endswith('.pdf'):
             nome = nome[:-4].rstrip(' ._')
         nome = nome or f'Centro-de-Servico___ SISTEMA - PPCPM__{date_tag()}'
-        caminho_saida, _ = QFileDialog.getSaveFileName(self, 'Salvar PDF do Centro de Serviço',
-                                                         os.path.join(pasta, nome + '.pdf'), 'PDF (*.pdf)')
-        if not caminho_saida:
-            return
+        destino = getattr(self, 'csc_pasta_destino', None)   # V402: pasta do LOTE achada em Buscar Pasta
+        if destino:
+            if not os.path.isdir(destino):
+                QMessageBox.warning(self, 'Centro de Serviço',
+                    'A pasta do LOTE %s não existe mais (ou o drive X: caiu agora):\n%s\n\n'
+                    'Crie a pasta do lote ou use Buscar Pasta de novo.' % (getattr(self, 'csc_lote', '?'), destino))
+                return
+            caminho_saida = os.path.join(destino, nome + '.pdf')
+        else:
+            pasta = os.path.dirname(r['caminho_pacote'])
+            caminho_saida, _ = QFileDialog.getSaveFileName(self, 'Salvar PDF do Centro de Serviço',
+                                                             os.path.join(pasta, nome + '.pdf'), 'PDF (*.pdf)')
+            if not caminho_saida:
+                return
         botoes = [self.csc_btn_processar, self.csc_btn_gerar_pdf]
         if self.csc_chk_pdf_por_obra.isChecked() and self.csc_chk_pdf_por_obra.isEnabled():
             self._iniciar_trabalho_em_fundo(
@@ -6357,15 +6458,16 @@ class MainWindow(QWidget):
 
     def _csc_pdfs_por_obra_concluidos(self, saidas):
         total = sum(s['paginas'] for s in saidas)
+        onde = os.path.dirname(saidas[0]['caminho']) if saidas else ''
         msg = (f"✅ {len(saidas)} PDFs (um por obra): {total} página(s) — "
                + ' · '.join(f"{s['obra']}: {os.path.basename(s['caminho'])} ({s['paginas']} págs)" for s in saidas))
         self.csc_lbl_status.setText(msg)
-        QMessageBox.information(self, 'Concluído', msg)
+        QMessageBox.information(self, 'Concluído', msg + (f"\n\nSalvos em:\n{onde}" if onde else ''))
 
     def _csc_pdf_concluido(self, total_paginas, caminho_saida):
         msg = f'✅ PDF do Centro de Serviço gerado: {total_paginas} página(s) — {os.path.basename(caminho_saida)}'
         self.csc_lbl_status.setText(msg)
-        QMessageBox.information(self, 'Concluído', msg)
+        QMessageBox.information(self, 'Concluído', msg + f"\n\nSalvo em:\n{os.path.dirname(caminho_saida)}")
 
     def an_adicionar_dbfs(self):
         paths, _ = QFileDialog.getOpenFileNames(
