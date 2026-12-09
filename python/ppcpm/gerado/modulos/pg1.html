@@ -2427,16 +2427,16 @@ $('#an-focco-btn').onclick = async () => { const f = await escolherArquivos(ACC_
   const sb = () => { try { return top.__SB && top.__SB(); } catch (e) { return null; } };
   const quem = () => { try { const u = top.__USER && top.__USER(); return u ? String(u.n || u.nome || u.l || u.email || u.id || '') : ''; } catch (e) { return ''; } };
   const dt = v => { try { return new Date(v).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return String(v || ''); } };
-  function ler(txt) {   // "1923 14-01", "1923-14-01", "1923/14_01" → { obra:'1923', sub:'14-01' }
+  function ler(txt) {   // "1923-14-01", "1923-14-01", "1923/14_01" → { obra:'1923', sub:'14-01' }
     const m = String(txt || '').trim().toUpperCase().match(/^(\d{3,6})\s*[-\/\s_]\s*([0-9A-Z]+(?:[-_][0-9A-Z]+)*)$/);
     return m ? { obra: m[1], sub: m[2].replace(/_/g, '-') } : null;
   }
   async function pedirObra(acao) {
     const v = await pergunta(acao === 'buscar' ? 'Digite a obra e o sub-trecho do relatório do Focco que quer carregar.' : 'Digite a obra e o sub-trecho para pedir a sincronização com o Focco.\nO relatório fica disponível para todos os usuários depois que o administrador sincronizar.',
       { icone: acao === 'buscar' ? 'info' : 'refresh', sim: acao === 'buscar' ? 'Buscar' : 'Sincronizar', nao: 'Cancelar',
-        campo: { rotulo: 'Obra / sub-trecho', placeholder: 'ex.: 1923 14-01', linha: true, obrigatorio: true, max: 40, erro: 'Digite a obra e o sub-trecho (ex.: 1923 14-01).' } });
+        campo: { rotulo: 'Obra / sub-trecho', placeholder: 'ex.: 1923-14-01', linha: true, obrigatorio: true, max: 40, erro: 'Digite a obra e o sub-trecho (ex.: 1923-14-01).' } });
     if (!v || typeof v !== 'string') return null;
-    const o = ler(v); if (!o) { avisa('Não entendi "' + v + '".\nDigite a obra e o sub-trecho, por exemplo: 1923 14-01', 'alerta'); return null; }
+    const o = ler(v); if (!o) { avisa('Não entendi "' + v + '".\nDigite a obra e o sub-trecho, por exemplo: 1923-14-01', 'alerta'); return null; }
     return o;
   }
   async function registro(o) {
@@ -2467,7 +2467,7 @@ $('#an-focco-btn').onclick = async () => { const f = await escolherArquivos(ACC_
   function esconderSinc() { esperando++; clearInterval(relogio); cxS.hidden = true; btS.disabled = false; btB.disabled = false; emCurso = null; }
   btC.onclick = async () => {
     const o = emCurso; if (!o) return;
-    if (!(await pergunta('Cancelar a busca do relatório ' + o.obra + ' / ' + o.sub + ' no Focco?', { icone: 'alerta', sim: 'Cancelar a busca', nao: 'Continuar buscando' }))) return;
+    if (!(await pergunta('Cancelar a busca do relatório ' + o.obra + '-' + o.sub + ' no Focco?', { icone: 'alerta', sim: 'Cancelar a busca', nao: 'Continuar buscando' }))) return;
     if (emCurso !== o) return;   // terminou enquanto perguntava
     esconderSinc();
     try {
@@ -2477,7 +2477,7 @@ $('#an-focco-btn').onclick = async () => { const f = await escolherArquivos(ACC_
         const r = await sb().from('focco_relatorios').update(volta).eq('id', reg.id).eq('status', 'pendente');
         if (r.error) throw new Error(r.error.message);
       }
-      avisa('Busca cancelada: obra ' + o.obra + ' / ' + o.sub + '.\nO Focco não vai mais ser consultado para esse pedido.', 'info', 'Cancelado');
+      avisa('Busca cancelada: obra ' + o.obra + '-' + o.sub + '.\nO Focco não vai mais ser consultado para esse pedido.', 'info', 'Cancelado');
     } catch (e) { avisa('A tela parou de esperar, mas não consegui cancelar o pedido no banco: ' + (e && e.message || e), 'alerta'); }
   };
   /* V356: temporizador — conta desde o pedido (pedido_em) e mostra a estimativa (média das últimas sincronizações, padrão 3 min) */
@@ -2498,7 +2498,7 @@ $('#an-focco-btn').onclick = async () => { const f = await escolherArquivos(ACC_
   async function aguardar(o) {
     const meu = ++esperando, ini = Date.now(), LIM = 20 * 60 * 1000;
     emCurso = o; btC.hidden = false;
-    cxS.classList.remove('fim'); cxSo.textContent = o.obra + ' ' + o.sub; cxSn.classList.remove('ok'); cxSn.textContent = 'puxando o relatório…'; cxS.hidden = false;
+    cxS.classList.remove('fim'); cxSo.textContent = o.obra + '-' + o.sub; cxSn.classList.remove('ok'); cxSn.textContent = 'puxando o relatório…'; cxS.hidden = false;
     btS.disabled = true; btB.disabled = true;
     cxT.className = 'an-tempo'; cxT.textContent = '⏱ 00:00';
     try {
@@ -2516,13 +2516,13 @@ $('#an-focco-btn').onclick = async () => { const f = await escolherArquivos(ACC_
             btC.hidden = true; cxS.classList.add('fim'); cxSn.classList.add('ok'); cxSn.textContent = (reg.qtd_linhas || reg.linhas.length) + ' linhas';
             await carregar(reg); await new Promise(r => setTimeout(r, 900)); esconderSinc();
             const levou = reg.pedido_em && reg.sincronizado_em ? Math.max(0, new Date(reg.sincronizado_em) - new Date(reg.pedido_em)) : Date.now() - t0;   /* V359: do clique em Sincronizar até o relatório chegar no banco */
-            return avisa('✅ Relatório do Focco carregado com sucesso: obra ' + reg.obra + ' / ' + reg.sub_trecho + ' — ' + (reg.qtd_linhas || reg.linhas.length) + ' linha(s).', 'ok', 'Concluído', '⏱ ' + mmss(levou), 'Tempo para puxar o relatório do Focco (do clique em Sincronizar até chegar no banco)');
+            return avisa('✅ Relatório do Focco carregado com sucesso: obra ' + reg.obra + '-' + reg.sub_trecho + ' — ' + (reg.qtd_linhas || reg.linhas.length) + ' linha(s).', 'ok', 'Concluído', '⏱ ' + mmss(levou), 'Tempo para puxar o relatório do Focco (do clique em Sincronizar até chegar no banco)');
           }
           esconderSinc();
-          return avisa(reg.status === 'vazio' ? 'O Focco não tem linhas para a obra ' + o.obra + ' / ' + o.sub + '.\nConfira a obra e o sub-trecho.' : 'A sincronização de ' + o.obra + ' / ' + o.sub + ' deu erro: ' + ptErro(reg.mensagem) + '.', 'alerta');
+          return avisa(reg.status === 'vazio' ? 'O Focco não tem linhas para a obra ' + o.obra + '-' + o.sub + '.\nConfira a obra e o sub-trecho.' : 'A sincronização de ' + o.obra + '-' + o.sub + ' deu erro: ' + ptErro(reg.mensagem) + '.', 'alerta');
         }
         cxSn.textContent = min < 1 ? 'puxando o relatório…' : 'aguardando o Focco…';
-        if (Date.now() - ini > LIM) { esconderSinc(); return avisa('O relatório ' + o.obra + ' / ' + o.sub + ' ainda não ficou pronto.\nO pedido continua salvo: quando sincronizar, é só clicar em Buscar relatório.', 'info'); }
+        if (Date.now() - ini > LIM) { esconderSinc(); return avisa('O relatório ' + o.obra + '-' + o.sub + ' ainda não ficou pronto.\nO pedido continua salvo: quando sincronizar, é só clicar em Buscar relatório.', 'info'); }
       }
     } catch (e) { esconderSinc(); avisa(String(e && e.message || e), 'alerta'); }
   }
@@ -2532,12 +2532,12 @@ $('#an-focco-btn').onclick = async () => { const f = await escolherArquivos(ACC_
       const reg = await registro(o);
       if (reg && reg.linhas && (reg.status === 'pronto' || reg.status === 'pendente')) {
         await carregar(reg);
-        return avisa('✅ Relatório do Focco carregado: obra ' + reg.obra + ' / ' + reg.sub_trecho + ' — ' + (reg.qtd_linhas || reg.linhas.length) + ' linha(s).\nSincronizado em ' + dt(reg.sincronizado_em) + '.' + (reg.status === 'pendente' ? '\n\nJá existe um pedido de atualização aguardando o administrador.' : ''), 'ok', 'Concluído');
+        return avisa('✅ Relatório do Focco carregado: obra ' + reg.obra + '-' + reg.sub_trecho + ' — ' + (reg.qtd_linhas || reg.linhas.length) + ' linha(s).\nSincronizado em ' + dt(reg.sincronizado_em) + '.' + (reg.status === 'pendente' ? '\n\nJá existe um pedido de atualização aguardando o administrador.' : ''), 'ok', 'Concluído');
       }
-      if (reg && reg.status === 'vazio') return avisa('O Focco não tem linhas para a obra ' + o.obra + ' / ' + o.sub + ' (verificado em ' + dt(reg.sincronizado_em) + ').\nConfira a obra e o sub-trecho.', 'alerta');
-      if (reg && reg.status === 'erro') return avisa('A última sincronização de ' + o.obra + ' / ' + o.sub + ' deu erro: ' + ptErro(reg.mensagem) + '.\nUse Sincronizar para pedir de novo.', 'alerta');
-      if (reg && reg.status === 'pendente') return avisa('O relatório ' + o.obra + ' / ' + o.sub + ' ainda está aguardando a sincronização (pedido em ' + dt(reg.pedido_em) + (reg.pedido_por ? ' por ' + reg.pedido_por : '') + ').\nAssim que o administrador sincronizar, é só buscar de novo.', 'info');
-      if (await pergunta('Falta sincronizar o relatório ' + o.obra + ' / ' + o.sub + ' com o Focco.\n\nClique em Sincronizar para puxar agora.', { icone: 'refresh', sim: 'Sincronizar', nao: 'Cancelar' })) {
+      if (reg && reg.status === 'vazio') return avisa('O Focco não tem linhas para a obra ' + o.obra + '-' + o.sub + ' (verificado em ' + dt(reg.sincronizado_em) + ').\nConfira a obra e o sub-trecho.', 'alerta');
+      if (reg && reg.status === 'erro') return avisa('A última sincronização de ' + o.obra + '-' + o.sub + ' deu erro: ' + ptErro(reg.mensagem) + '.\nUse Sincronizar para pedir de novo.', 'alerta');
+      if (reg && reg.status === 'pendente') return avisa('O relatório ' + o.obra + '-' + o.sub + ' ainda está aguardando a sincronização (pedido em ' + dt(reg.pedido_em) + (reg.pedido_por ? ' por ' + reg.pedido_por : '') + ').\nAssim que o administrador sincronizar, é só buscar de novo.', 'info');
+      if (await pergunta('Falta sincronizar o relatório ' + o.obra + '-' + o.sub + ' com o Focco.\n\nClique em Sincronizar para puxar agora.', { icone: 'refresh', sim: 'Sincronizar', nao: 'Cancelar' })) {
         await pedir(o, null); await aguardar(o);
       }
     } catch (e) { avisa(String(e && e.message || e), 'alerta'); }
@@ -2547,7 +2547,7 @@ $('#an-focco-btn').onclick = async () => { const f = await escolherArquivos(ACC_
       const o = await pedirObra('sinc'); if (!o) return;
       const reg = await registro(o);
       if (reg && reg.status === 'pendente') return aguardar(o);
-      if (reg && reg.status === 'pronto' && !(await pergunta('O relatório ' + o.obra + ' / ' + o.sub + ' já está sincronizado (' + dt(reg.sincronizado_em) + ').\n\nQuer pedir uma atualização com os dados de agora do Focco?\nAté lá, o Buscar relatório continua trazendo o que já está salvo.', { icone: 'refresh', sim: 'Pedir atualização', nao: 'Cancelar' }))) return;
+      if (reg && reg.status === 'pronto' && !(await pergunta('O relatório ' + o.obra + '-' + o.sub + ' já está sincronizado (' + dt(reg.sincronizado_em) + ').\n\nQuer pedir uma atualização com os dados de agora do Focco?\nAté lá, o Buscar relatório continua trazendo o que já está salvo.', { icone: 'refresh', sim: 'Pedir atualização', nao: 'Cancelar' }))) return;
       await pedir(o, reg); await aguardar(o);
     } catch (e) { esconderSinc(); avisa(String(e && e.message || e), 'alerta'); }
   };
