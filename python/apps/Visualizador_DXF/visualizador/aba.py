@@ -19,6 +19,7 @@ from PyQt5 import QtWidgets, QtCore, QtGui
 from visualizador.estilo import STYLE, make_btn_style, COR_TELA, COR_BORDA, COR_DESTAQUE
 from visualizador.navegador_pastas import FolderNavigatorDialog
 from visualizador.atalhos import ShortcutConfigDialog
+from visualizador.nc1 import eh_nc1, nc1_para_doc, resumo as resumo_nc1
 
 
 def _sem_borda_nos_rotulos(frame):
@@ -849,7 +850,7 @@ class AbaVisualizador(QtWidgets.QWidget):
 
     def load_folder(self):
         # seletor NÃO modal (antes bloqueava todas as janelas até escolher a pasta)
-        dlg = QtWidgets.QFileDialog(self, "Selecione a pasta com arquivos DXF", self.folder_path)
+        dlg = QtWidgets.QFileDialog(self, "Selecione a pasta com arquivos DXF / NC1", self.folder_path)
         dlg.setFileMode(QtWidgets.QFileDialog.Directory)
         dlg.setOption(QtWidgets.QFileDialog.ShowDirsOnly, True)
         dlg.setWindowModality(QtCore.Qt.NonModal)
@@ -870,7 +871,7 @@ class AbaVisualizador(QtWidgets.QWidget):
             else:
                 self.show_empty_state()
                 QtWidgets.QMessageBox.warning(self, "Pasta vazia",
-                    "A pasta não contém arquivos DXF válidos.")
+                    "A pasta não contém arquivos DXF ou NC1 válidos.")
             self.btn_open_current_folder.setEnabled(True)
             self.btn_refresh_folders.setEnabled(True)
             self.update_move_buttons_state()
@@ -897,7 +898,7 @@ class AbaVisualizador(QtWidgets.QWidget):
         if not os.path.isdir(self.folder_path):
             return []
         return sorted([f for f in os.listdir(self.folder_path)
-                       if f.lower().endswith('.dxf') and
+                       if f.lower().endswith(('.dxf', '.nc1')) and
                        os.path.isfile(os.path.join(self.folder_path, f))])
 
     # ── DXF: LEITURA E ANÁLISE ────────────────────────────────────────────────
@@ -1194,12 +1195,20 @@ class AbaVisualizador(QtWidgets.QWidget):
             self.current_file_folders = [f1, f2]
             self.update_current_folders_display()
 
-            doc = ezdxf.readfile(file_path)
+            rotulo_nc1 = ""
+            if eh_nc1(file_path):
+                # NC1 (DSTV): vira um documento em memória (contorno + furos) e segue o mesmo caminho do DXF
+                doc, meta_nc1 = nc1_para_doc(file_path)
+                rotulo_nc1 = "  [NC1]  " + resumo_nc1(meta_nc1)
+                if meta_nc1.get("aviso"):
+                    rotulo_nc1 += "  ⚠ " + "; ".join(meta_nc1["aviso"])
+            else:
+                doc = ezdxf.readfile(file_path)
             self.drawing_units = self._get_dxf_units(doc)
             piece_info = self._analyze_piece(doc)
             self.display_piece_info(piece_info)
 
-            self.file_name_label.setText(f"  {filename}")
+            self.file_name_label.setText(f"  {filename}{rotulo_nc1}")
             self.file_name_label.setStyleSheet(
                 "font-weight: bold; font-size: 13px; color: #1D1D1B; background: transparent;")
 

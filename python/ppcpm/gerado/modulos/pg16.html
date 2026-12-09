@@ -460,7 +460,7 @@ input.campo-in.er,input[data-ao-mudar].er{background:#fdf6f6;border-color:#f3c7c
       var er = $('#vi-tela .vi-erro'); if (er) er.remove();
       if (p.vazio) return vazio();
       $('#vi-vazio').style.display = 'none';
-      $('#vi-nome').textContent = '  ' + p.nome; $('#vi-nome').className = 'vi-nome';
+      $('#vi-nome').textContent = '  ' + p.nome + (p.rotulo ? '  ' + p.rotulo : ''); $('#vi-nome').className = 'vi-nome';
       if (p.erro_arquivo) { P = null; $('#vi-svg').innerHTML = ''; $('#vi-tela').insertAdjacentHTML('beforeend', '<div class="vi-erro">' + esc(p.erro_arquivo) + '</div>'); status('Erro ao carregar arquivo'); return; }
       P = p;
       var f1 = p.pastas[0], f2 = p.pastas[1];
@@ -528,7 +528,7 @@ input.campo-in.er,input[data-ao-mudar].er{background:#fdf6f6;border-color:#f3c7c
       if (!c) return;
       api('carregar', { caminho: c, raiz: true }).then(function (r) {
         aplicar(r);
-        if (r.vazia) F.info('Pasta vazia', 'A pasta não contém arquivos DXF válidos.', 'aviso');
+        if (r.vazia) F.info('Pasta vazia', 'A pasta não contém arquivos DXF ou NC1 válidos.', 'aviso');
         else if (r.ok !== false) status(Object.keys(r.mover).filter(function (k) { return r.mover[k]; }).length + ' pastas disponíveis para mover arquivos', 2000);
       });
     });

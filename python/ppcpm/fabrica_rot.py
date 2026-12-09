@@ -643,7 +643,7 @@ def ver_salvar(chaves: list, motivos: dict) -> dict:
     return {**verificador(), "feitos": feitos}
 
 
-def vr_conferir(planilha: str, caminho_campo: str = "") -> dict:
+def vr_conferir(planilha: str, caminho_campo: str = "", so_dxf: bool = False) -> dict:
     d = disponivel()
     if not d["ok"]:
         return d
@@ -657,6 +657,13 @@ def vr_conferir(planilha: str, caminho_campo: str = "") -> dict:
     pastas = [p["caminho"] for p in _V["pastas"]]
     if not pastas:
         return {"ok": False, "titulo": "Nenhuma pasta", "erro": "Adicione (campo acima) a pasta dos DXF que você quer conferir."}
+    if so_dxf:
+        # V397 (do app da rede): "Somente DXF (sem planilha)" — espessura pelo nome da pasta, medidas/furos pelo desenho
+        _VR.update(rodando=True, status_tipo="aviso",
+                   status="🔎 Lendo só os DXF das pastas (somente leitura)… pode levar alguns minutos em pasta de rede.")
+        _VR["id"] += 1
+        threading.Thread(target=_vr_trabalho, args=(None, pastas), daemon=True).start()
+        return verificador()
     pl = mod._normalizar_caminho(planilha) or mod._normalizar_caminho(_S["planilha"])
     if not pl or not os.path.isfile(pl):
         return {"ok": False, "titulo": "Planilha necessária",
@@ -671,18 +678,24 @@ def vr_conferir(planilha: str, caminho_campo: str = "") -> dict:
 
 def _vr_trabalho(planilha, pastas):
     mod = _modulo()
-    saida = {"linhas": [], "total": 0, "pastas_ok": 0}
+    saida = {"linhas": [], "total": 0, "pastas_ok": 0, "nao_verif": []}
     buf: list = []
     tid = threading.get_ident()
     _ROT.destinos[tid] = buf          # o processar em modo simulação imprime muito: não vai para o terminal
     try:
-        df = mod.carregar_planilha(planilha)
-        essenciais = ['OF_N', 'POS_N', 'ID_N', 'DEF_N', 'ESP_N', 'LARGURA_N', 'DESENV_N', 'COMPR_N', 'QTD_N']
-        if len([c for c in essenciais if c in df.columns]) < 5:
-            raise RuntimeError("Colunas essenciais não encontradas na planilha selecionada.")
+        df = None
+        if planilha:
+            df = mod.carregar_planilha(planilha)
+            essenciais = ['OF_N', 'POS_N', 'ID_N', 'DEF_N', 'ESP_N', 'LARGURA_N', 'DESENV_N', 'COMPR_N', 'QTD_N']
+            if len([c for c in essenciais if c in df.columns]) < 5:
+                raise RuntimeError("Colunas essenciais não encontradas na planilha selecionada.")
         mod.inicializar_memoria()
         for p in pastas:
-            sim, total = mod.conferir_pasta_com_regras(df, p)
+            if df is None:                                   # V397: Somente DXF (sem planilha)
+                sim, total, nv = mod.conferir_pasta_so_dxf(p)
+                saida["nao_verif"].extend(nv)
+            else:
+                sim, total = mod.conferir_pasta_com_regras(df, p)
             saida["linhas"].extend(sim)
             saida["total"] += total
             saida["pastas_ok"] += 1
@@ -707,7 +720,11 @@ def _vr_trabalho(planilha, pastas):
             _VR["status"] = (f"✅ {saida['total']} DXF conferido(s) em {saida['pastas_ok']} pasta(s): todos estão na "
                              "pasta que a regra manda.")
             _VR["status_tipo"] = "ok"
-        _log(f"🔎 Verificador (somente leitura): {n} fora da regra / {saida['total']} conferidos")
+        nv = saida["nao_verif"]
+        if nv:
+            _VR["status"] += f"  ({len(nv)} DXF não verificável(is) sem planilha — ex.: {nv[0][0]}: {nv[0][1]})"
+        _log(f"🔎 Verificador (somente leitura): {n} fora da regra / {saida['total']} conferidos"
+             + (f" / {len(nv)} não verificáveis" if df is None else ""))
     except Exception as ex:  # noqa: BLE001
         _VR["status"], _VR["status_tipo"] = f"❌ Não consegui conferir: {ex}", "erro"
     finally:
@@ -1063,7 +1080,7 @@ def post(acao: str, d: dict) -> dict:
     if acao == "ver_salvar":
         return ver_salvar(d.get("chaves") or [], d.get("motivos") or {})
     if acao == "vr_conferir":
-        return vr_conferir(str(d.get("planilha") or ""), str(d.get("caminho") or ""))
+        return vr_conferir(str(d.get("planilha") or ""), str(d.get("caminho") or ""), bool(d.get("so_dxf")))
     if acao == "vr_salvar":
         return vr_salvar(d.get("itens") or [])
     if acao == "ro_dbf_buscar":

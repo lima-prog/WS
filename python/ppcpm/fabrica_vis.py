@@ -15,7 +15,7 @@ import shutil
 from . import fabrica, fabrica_apps as FA
 
 PASTA = "Visualizador_DXF"
-MODS = ["visualizador.aba"]
+MODS = ["visualizador.aba", "visualizador.nc1"]   # V397: nc1 = leitor de NC1 (DSTV) do app da rede
 ARQ_PREF = fabrica.PASTA_DADOS_PRODUCAO / "visualizador_dxf.json"
 TIPOS = ["Fluxo 1", "Fluxo 2", "Fluxo 3", "Fluxo 4", "LASER", "Acessórios Padrão", "Perfiladeira U E C", "Perfiladeira L",
          "Joist", "Terça Z"]
@@ -61,7 +61,7 @@ def _arquivos():
     fp = _S["folder_path"]
     if not fp or not os.path.isdir(fp):
         return []
-    return sorted(f for f in os.listdir(fp) if f.lower().endswith(".dxf") and os.path.isfile(os.path.join(fp, f)))
+    return sorted(f for f in os.listdir(fp) if f.lower().endswith((".dxf", ".nc1")) and os.path.isfile(os.path.join(fp, f)))
 
 
 def _base():
@@ -129,7 +129,16 @@ def peca() -> dict:
     c = _calc()
     try:
         f1, f2 = c.extract_folder_structure(cam)
-        doc = ezdxf.readfile(cam)
+        rotulo = ""
+        nc1 = FA.carregar(PASTA, MODS)["visualizador.nc1"]
+        if nc1.eh_nc1(cam):
+            # V397: NC1 (DSTV) vira um documento em memória (contorno + furos) e segue o mesmo caminho do DXF
+            doc, meta_nc1 = nc1.nc1_para_doc(cam)
+            rotulo = "[NC1]  " + nc1.resumo(meta_nc1)
+            if meta_nc1.get("aviso"):
+                rotulo += "  ⚠ " + "; ".join(meta_nc1["aviso"])
+        else:
+            doc = ezdxf.readfile(cam)
         c.drawing_units = c._get_dxf_units(doc)
         info = c._analyze_piece(doc)
         scale, centro = c._calculate_normalization(doc)
@@ -171,7 +180,7 @@ def peca() -> dict:
             except Exception:  # noqa: BLE001
                 pass
         mx = (0.9 * c.base_scale / scale) if scale else 1.0          # meia-janela do zoom 100% (mesma conta do app)
-        return FA.limpo({"ok": True, "nome": nome, "pastas": [f1, f2], "info": info, "geo": g,
+        return FA.limpo({"ok": True, "nome": nome, "rotulo": rotulo, "pastas": [f1, f2], "info": info, "geo": g,
                          "centro": [float(centro[0]), float(centro[1])], "meia": float(mx) / 0.9,
                          "indice": _S["current_index"], "total": len(_S["dxf_files"])})
     except Exception as ex:  # noqa: BLE001
@@ -288,7 +297,7 @@ def arvore() -> dict:
 
     def conta(p):
         try:
-            return sum(1 for f in os.listdir(p) if os.path.isfile(os.path.join(p, f)) and f.lower().endswith(".dxf"))
+            return sum(1 for f in os.listdir(p) if os.path.isfile(os.path.join(p, f)) and f.lower().endswith((".dxf", ".nc1")))
         except OSError:
             return 0
 

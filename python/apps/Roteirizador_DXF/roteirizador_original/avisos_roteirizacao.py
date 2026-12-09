@@ -229,7 +229,7 @@ def _nao_prep(wb, par):
         ws.cell(r, 22, f'=IF(LEFT(B{r},12)<>"PERFILADEIRA","",TRIM({corpo}))')
         ws.cell(r, 22).fill = _CINZA
         ws.cell(r, 22).font = Font(color="7F7F7F")
-        f = (f'=IF(LEFT(B{r},12)<>"PERFILADEIRA","—",IF(COUNTIFS({_AVR}$C:$C,D{r},{_AVR}$H:$H,"<>")>0,'
+        f = (f'=IF(LEFT(B{r},12)<>"PERFILADEIRA","—",IF(IF(ISNUMBER(D{r}),COUNTIFS({_AVR}$C:$C,D{r},{_AVR}$H:$H,"<>"),COUNTIFS({_AVR}$B:$B,E{r},{_AVR}$D:$D,C{r},{_AVR}$H:$H,"<>"))>0,'
              f'"✔ ajustado na aba AVISOS (esta linha sai daqui ao gerar de novo)",IF(V{r}="","✔ OK","Aba Não Preparação, posição "&E{r}&": "&V{r})))')
         ws.cell(r, cS, f)
         # --- achado estático (mesmo critério, valores atuais) para a lista da FOCCO ---
@@ -271,6 +271,7 @@ def _ordens_dxf(wb, par):
     g = lambda n: get_column_letter(cab[n])  # noqa: E731
     cO, cI, cB, cS, cAD = g("LARGURA (mm)"), g("FLUXO"), g("NUM ORDEM"), g("POSIÇÃO"), g("SETOR")
     cA, cX = g("ALTURA (mm)"), g("DESCRIÇÃO DO ITEM")
+    cF = g("OF-TRECHO")
     cT = g("STATUS") if "STATUS" in cab else cI
 
     def listas(ws_n, col_ord):
@@ -282,19 +283,35 @@ def _ordens_dxf(wb, par):
         ids |= listas(wb["PS PREP"], 4)
     if "ORDENS PARA DESCONSIDERAR" in wb.sheetnames:
         ids |= listas(wb["ORDENS PARA DESCONSIDERAR"], 3)
+    pares = set()                                                     # DXF sem ordem: aparece nas listas como "ORDEM MANUAL" -> acha por OF-TRECHO|POSIÇÃO
+    for n_ in ("Preparação", "Não Preparação", "PS PREP", "ORDENS PARA DESCONSIDERAR"):
+        if n_ in wb.sheetnames:
+            pares |= _pares(wb[n_])
+
+    def _cols_lista(n_):
+        w_ = wb[n_]
+        for hr in range(1, 9):
+            c_ = {str(c.value): get_column_letter(c.column) for c in w_[hr] if c.value}
+            if "POSIÇÃO" in c_ and "OF-TRECHO" in c_:
+                return c_["OF-TRECHO"], c_["POSIÇÃO"]
+        return None
     achados = []
     for r in range(2, ws.max_row + 1):
         if ws.cell(r, cab["NUM ORDEM"]).value in (None, ""):
             continue
         mx = f"MAX(N({cO}{r}),N({cA}{r}))"
         est = _esticador_xl(f"{cS}{r}", f"{cX}{r}")
-        orf = (f'IF(COUNTIF(Preparação!$E:$E,{cB}{r})+COUNTIF(\'Não Preparação\'!$D:$D,{cB}{r})'
-               f'+COUNTIF(\'PS PREP\'!$D:$D,{cB}{r})+COUNTIF(\'ORDENS PARA DESCONSIDERAR\'!$C:$C,{cB}{r})=0,'
+        em_lista_xl = (f'IF(ISNUMBER({cB}{r}),COUNTIF(Preparação!$E:$E,{cB}{r})+COUNTIF(\'Não Preparação\'!$D:$D,{cB}{r})'
+                       f'+COUNTIF(\'PS PREP\'!$D:$D,{cB}{r})+COUNTIF(\'ORDENS PARA DESCONSIDERAR\'!$C:$C,{cB}{r}),'
+                       + "+".join(f"COUNTIFS('{n_}'!${_cols_lista(n_)[0]}:${_cols_lista(n_)[0]},{cF}{r},'{n_}'!${_cols_lista(n_)[1]}:${_cols_lista(n_)[1]},{cS}{r})"
+                                  for n_ in ("Preparação", "Não Preparação", "PS PREP", "ORDENS PARA DESCONSIDERAR") if n_ in wb.sheetnames and _cols_lista(n_))
+                       + ')')
+        orf = (f'IF({em_lista_xl}=0,'
                f'IF(OR({cI}{r}="-",{cI}{r}=""),"⚠ SEM ROTEIRO (setor "&{cAD}{r}&", status "&{cT}{r}&"): ordem sem fluxo/pasta, '
                f'não aparece em nenhuma lista e NÃO será impressa. ","⚠ FORA DE LISTA (setor "&{cAD}{r}&", fluxo "&{cI}{r}&"): não aparece em Preparação nem Não Preparação. "),"")')
         es = (f'IF(AND({_c_ativa("R1")}="SIM",LEFT({cI}{r},18)="Perfiladeira U e C",{est},{mx}>0,{mx}<={_c_valor("R1")}),'
               f'"⚠ Esticador de "&{mx}&" mm (≤ "&{_c_valor("R1")}&") em "&{cI}{r}&": deveria ser Fluxo 2. ","")')
-        ws.cell(r, col, f'=IF(AND(OR({cI}{r}="-",{cI}{r}=""),{cAD}{r}<>"PREPARAÇÃO"),"",IF(COUNTIFS({_AVR}$C:$C,{cB}{r},{_AVR}$H:$H,"<>")>0,"",'
+        ws.cell(r, col, f'=IF(AND(OR({cI}{r}="-",{cI}{r}=""),{cAD}{r}<>"PREPARAÇÃO"),"",IF(IF(ISNUMBER({cB}{r}),COUNTIFS({_AVR}$C:$C,{cB}{r},{_AVR}$H:$H,"<>"),COUNTIFS({_AVR}$B:$B,{cS}{r},{_AVR}$D:$D,{cF}{r},{_AVR}$H:$H,"<>"))>0,"",'
                         f'IF(TRIM(IF({_c_ativa("R5")}="SIM",{orf},"")&{es})="","","Aba Ordens x DXF, posição "&{cS}{r}&": "&'
                         f'IF({_c_ativa("R5")}="SIM",{orf},"")&{es})))')
         # estático
@@ -303,7 +320,9 @@ def _ordens_dxf(wb, par):
         if sem_fluxo and str(ws.cell(r, cab["SETOR"]).value or "").strip().upper() != "PREPARAÇÃO":
             continue
         msg = []
-        if par["R5"][0] and str(ws.cell(r, cab["NUM ORDEM"]).value) not in ids:
+        _o, _of, _ps = ws.cell(r, cab["NUM ORDEM"]).value, ws.cell(r, cab["OF-TRECHO"]).value, ws.cell(r, cab["POSIÇÃO"]).value
+        _fora = (str(_o) not in ids) if _real(_o) else (f"{_of}|{_ps}" not in pares)
+        if par["R5"][0] and _fora:
             st = ws.cell(r, cab["STATUS"]).value if "STATUS" in cab else ""
             if sem_fluxo:
                 msg.append(f"SEM ROTEIRO (setor {ws.cell(r, cab['SETOR']).value}, status {st}): ordem sem fluxo/pasta, "
@@ -408,7 +427,8 @@ def _aba_avisos(wb, achados, ws_od, cab_od):
     dv = DataValidation(type="list", formula1=f'"{_FLUXOS}"', allow_blank=True)
     ws.add_data_validation(dv)
     primeira = {}
-    mapa0 = {str(ws_od.cell(r, cab_od["NUM ORDEM"]).value): r for r in range(2, ws_od.max_row + 1)}
+    mapa0 = {_k(ws_od.cell(r, cab_od["NUM ORDEM"]).value, ws_od.cell(r, cab_od["OF-TRECHO"]).value, ws_od.cell(r, cab_od["POSIÇÃO"]).value): r
+             for r in range(2, ws_od.max_row + 1)}
     base_info = {}
     if "BASE DE DADOS" in wb.sheetnames:
         wsb = wb["BASE DE DADOS"]
@@ -431,7 +451,8 @@ def _aba_avisos(wb, achados, ws_od, cab_od):
             ws.cell(k, j).fill = _AMARELO
             ws.cell(k, j).border = _BORDA
         dv.add(f"H{k}")
-        orow = mapa0.get(str(ordem))
+        chave_ = _k(ordem, oft, pos)
+        orow = mapa0.get(chave_)
         if orow:
             vf = str(ws_od.cell(orow, cab_od["TEM FURO?"]).value or "").upper() if "TEM FURO?" in cab_od else ""
             vd = str(ws_od.cell(orow, cab_od["DOBRA"]).value or "").strip().upper() if "DOBRA" in cab_od else ""
@@ -460,7 +481,7 @@ def _aba_avisos(wb, achados, ws_od, cab_od):
             if jj > 10:
                 ws.cell(k, jj).fill = _AMARELO if jj in (11, 12) else _CINZA     # TEM FURO?/TEM DOBRA? editáveis (sem DXF não dá para medir)
         dv_sn.add(f"K{k}:L{k}")
-        primeira.setdefault(ordem, k)
+        primeira.setdefault(chave_, k)
     ult = _L0_AV + len(achados) - 1
     ws.conditional_formatting.add(f"A{_L0_AV}:G{ult}", FormulaRule(
         formula=[f'$H{_L0_AV}=""'], fill=_VERMELHO, font=_FONTE_VERM))
@@ -471,12 +492,12 @@ def _aba_avisos(wb, achados, ws_od, cab_od):
     ws.freeze_panes = f"A{_L0_AV}"
     # liga a Ordens x DXF ao que for digitado aqui (se vazio, mantém o valor original)
     ligacoes = {}
-    for ordem, k in primeira.items():
-        r = mapa0.get(ordem)
+    for chave, k in primeira.items():
+        r = mapa0.get(chave)
         if not r:
             continue
         orig_vals = {n: ws_od.cell(r, cab_od[n]).value for n in cab_od}
-        ligacoes[ordem] = (k, r, orig_vals)
+        ligacoes[chave] = (k, r, orig_vals)
         for nome, colav in (("FLUXO", "H"), ("CORTE", "O"), ("FURO", "P"), ("DOBRA", "Q"), ("SEQUÊNCIA DE ROTEIRO", "S")):
             if nome not in cab_od:
                 continue
@@ -486,6 +507,27 @@ def _aba_avisos(wb, achados, ws_od, cab_od):
             orig = str(c.value or "").replace('"', '""')
             c.value = f'=IF({_AVR}$H${k}="","{orig}",{_AVR}{colav}{k})'
     _ligar_prep_focco(wb, ligacoes)
+
+
+def _real(ordem):
+    """True quando NUM ORDEM é um número de ordem do Focco (DXF sem ordem vem como '-' ou 'ORDEM MANUAL')."""
+    return str(ordem).strip().isdigit()
+
+
+def _k(ordem, oft, pos):
+    """Chave de UMA linha: a própria ordem, ou OF-TRECHO|POSIÇÃO quando o DXF não tem ordem ('-' vale para várias peças)."""
+    return str(ordem).strip() if _real(ordem) else f"{oft}|{pos}"
+
+
+def _pares(ws):
+    """Conjunto 'OF-TRECHO|POSIÇÃO' de uma aba de lista (cabeçalho nas primeiras linhas)."""
+    for hr in range(1, 9):
+        cab = {str(c.value): c.column for c in ws[hr] if c.value}
+        if "POSIÇÃO" in cab and "OF-TRECHO" in cab:
+            i_of, i_pos = cab["OF-TRECHO"] - 1, cab["POSIÇÃO"] - 1
+            return {f"{r[i_of]}|{r[i_pos]}" for r in ws.iter_rows(min_row=hr + 1, max_col=max(i_of, i_pos) + 1, values_only=True)
+                    if r[i_pos] not in (None, "")}
+    return set()
 
 
 def _lit(v):
@@ -545,7 +587,8 @@ def _ligar_prep_focco(wb, ligacoes):
             F.cell(row, c)._style = copy.copy(F.cell(fu, c)._style)
         gate = f'{_AVR}$T${k}="SIM"'
         vals = (f'{_AVR}S{k}', _lit(ov.get("OF-TRECHO")), _lit(ov.get("POSIÇÃO")),
-                _lit(int(ordem) if str(ordem).isdigit() else ordem), f'{_AVR}H{k}', _lit(dem.get(str(ordem))), _lit(ov.get("PLANEJADOR")))
+                _lit(int(ov.get("NUM ORDEM")) if _real(ov.get("NUM ORDEM")) else ov.get("NUM ORDEM")), f'{_AVR}H{k}',
+                _lit(dem.get(str(ov.get("NUM ORDEM")))), _lit(ov.get("PLANEJADOR")))
         for c, v in enumerate(vals, 1):
             F.cell(row, c, f'=IF({gate},{v},"")')
         if A is not None and isinstance(modelo, str):

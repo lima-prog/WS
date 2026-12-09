@@ -116,6 +116,14 @@ def _normalizar_chave_memoria(identificador, posicao):
     ident = str(identificador).upper().strip() if identificador else ""
     pos = str(posicao).upper().strip() if posicao else ""
     return ident, pos
+def _chave_ajuste_memoria(ajustes, identificador, posicao):
+    """Chave do ajuste manual a usar: (identificador, posição) exata; se não houver, o ajuste salvo pelo Verificador
+    'somente DXF' (identificador vazio) para a mesma posição - nesse modo não existe planilha, então o identificador
+    não é conhecido e o ajuste vale para a posição."""
+    chave = _normalizar_chave_memoria(identificador, posicao)
+    if ajustes and chave not in ajustes and ("", chave[1]) in ajustes:
+        return ("", chave[1])
+    return chave
 def inicializar_memoria():
     """Cria o banco/tabelas de memória se ainda não existirem. Idempotente -
     pode ser chamada toda vez que o script roda, sem apagar dados existentes."""
@@ -2061,7 +2069,7 @@ def decidir_fluxo_peca(esp, identificador, definicao, pos_planilha, arq, caminho
     # QUALQUER obra - e definiu um fluxo manual, usa ele direto, sem rodar
     # NENHUMA outra regra (nem escada de marinheiro, nem GC, nem nada).
     if ajustes_manuais:
-        chave_memoria = _normalizar_chave_memoria(identificador, pos_planilha)
+        chave_memoria = _chave_ajuste_memoria(ajustes_manuais, identificador, pos_planilha)
         if chave_memoria in ajustes_manuais:
             return ajustes_manuais[chave_memoria]
     # Padroniza a espessura para o valor "oficial" mais próximo (ex: 6,40 -> 6,35),
@@ -2652,7 +2660,7 @@ def processar(planilha, pasta_base, simulacao=None):
             # pelo Verificador/relatório. Sem essa checagem aqui, o ajuste manual
             # nunca teria chance de ser aplicado, porque a peça seria descartada
             # antes mesmo de chegar na etapa de decidir o fluxo.
-            chave_memoria_direta = _normalizar_chave_memoria(identificador, pos_planilha)
+            chave_memoria_direta = _chave_ajuste_memoria(ajustes_manuais, identificador, pos_planilha)
             tem_ajuste_manual = bool(ajustes_manuais and chave_memoria_direta in ajustes_manuais)
             # Se for IGNORADO e NÃO for uma Terça Z válida NEM tiver ajuste manual
             # salvo, não adicionar às análises (BR_RED, W_, PS, campos vazios e
@@ -3513,6 +3521,107 @@ def conferir_pasta_com_regras(planilha, pasta, progresso=None):
         sim = [d for d in sim if os.path.normpath(d["caminho"]).startswith(pref)]
     sim.sort(key=lambda d: (str(d.get("of")), str(d.get("pos")), str(d.get("arquivo"))))
     return sim, total
+
+
+def conferir_pasta_so_dxf(pasta, progresso=None):
+    """VERIFICADOR - CONFERÊNCIA SOMENTE LEITURA, SÓ COM OS DXF (sem planilha do Focco).
+    Lê os DXF de `pasta` (já roteirizada), tira tudo o que dá do próprio arquivo/pasta - OF e posição pelo nome, espessura pelo
+    nome da pasta (ex.: '1,95 ZAR 400' ou '[1,95]' da pasta de fluxo), dimensões, furos e recortes pelo desenho - e aplica as
+    mesmas regras (decidir_fluxo_peca, Terça Z, conjunto Fluxo 3, LASER, memória). Compara com a pasta onde cada DXF está.
+    Sem planilha NÃO existem identificador, definição, material nem desenvolvimento: as regras que dependem deles
+    (perfil L/U/C, Joist, GC, esticador...) não rodam; DXF que está em pasta Perfiladeira/Joist não é contestado.
+    Devolve (divergentes, total_conferido, nao_verificaveis) - divergentes no mesmo formato de conferir_pasta_com_regras."""
+    pasta = os.path.normpath(pasta)
+    base, so_dentro = pasta, None
+    if _nome_parece_fluxo(os.path.basename(pasta)) or os.path.basename(pasta).strip().lower() in _SUBPASTAS_AUXILIARES_FLUXO:
+        base, so_dentro = os.path.dirname(pasta), pasta
+        if _nome_parece_fluxo(os.path.basename(base)):
+            base = os.path.dirname(base)
+    _ign, ajustes = carregar_memoria()
+    por_pos = {}
+    for (_i, _p), _f in ajustes.items():
+        por_pos.setdefault(_p, _f)
+        if _i == "":
+            por_pos[_p] = _f                      # ajuste salvo neste modo tem preferência
+    itens, nao_verif = [], []
+    for raiz, _dirs, arquivos in os.walk(base):
+        for arq in arquivos:
+            if not arq.upper().endswith(".DXF"):
+                continue
+            caminho = os.path.join(raiz, arq)
+            if so_dentro and not os.path.normpath(caminho).startswith(so_dentro + os.sep):
+                continue
+            of, pos = extrair_nome(arq)
+            if not of:
+                continue
+            esp, atual_dir = None, os.path.normpath(raiz)
+            while True:
+                esp = _extrair_espessura_de_pasta(os.path.basename(atual_dir))
+                if esp is not None or atual_dir == os.path.normpath(base) or os.path.dirname(atual_dir) == atual_dir:
+                    break
+                atual_dir = os.path.dirname(atual_dir)
+            nome_fluxo, _rb = _fluxo_do_arquivo(raiz, base)
+            if esp is None and nome_fluxo:
+                esp = _espessura_do_nome_fluxo(nome_fluxo)
+            itens.append((arq, of, pos, caminho, raiz, esp, nome_fluxo))
+    total = len(itens)
+    decididos, grupos = [], set()
+    for k, (arq, of, pos, caminho, raiz, esp, nome_fluxo) in enumerate(itens):
+        if progresso and k % 20 == 0:
+            try: progresso(k, total)
+            except Exception: pass
+        if esp is None:
+            nao_verif.append((arq, "sem espessura no nome da pasta"))
+            decididos.append(None); continue
+        mem = por_pos.get(pos)
+        fluxo, grande = None, None
+        if mem:
+            fluxo = mem
+        else:
+            sem_trecho = re.sub(r"^\d+-\d+_", "", arq.upper())
+            if sem_trecho.startswith("TZ") and str(pos).upper().startswith("TZ"):
+                fluxo = f"Terça Z [{str(esp).replace('.', ',')}]"
+            else:
+                try:
+                    larg, alt = obter_dimensoes_dxf(caminho)
+                    irregular = possui_irregularidade(caminho)
+                    _a, _b, _c, _d, qfuros = analisar_furos_dxf(caminho)
+                    fluxo = decidir_fluxo_peca(esp, "", "", pos, arq, caminho, larg, alt, irregular, qfuros, "",
+                                               None, of, None, "", False, descricao="")
+                except Exception as ex:                                  # noqa: BLE001
+                    nao_verif.append((arq, f"erro ao ler o DXF: {ex}"))
+                    decididos.append(None); continue
+                grande = (larg, alt)
+                if fluxo and fluxo.startswith("Fluxo 3"):
+                    grupos.add((of, extrair_posicao_base_conjunto(pos)))
+        decididos.append((fluxo, mem, grande))
+    sim = []
+    for item, dec in zip(itens, decididos):
+        if dec is None:
+            continue
+        arq, of, pos, caminho, raiz, esp, nome_fluxo = item
+        fluxo, mem, dims = dec
+        if not mem and fluxo and not fluxo.startswith(("Fluxo 3", "Terça Z")):
+            if (of, extrair_posicao_base_conjunto(pos)) in grupos:
+                fluxo = f"Fluxo 3 [{str(esp).replace('.', ',')}]"
+        if (not mem and fluxo and fluxo.startswith("Fluxo 3") and dims and dims[0] is not None and dims[1] is not None
+                and esp <= 12.70 + 0.001 and max(dims) <= 6000):
+            fluxo = f"LASER [{str(esp).replace('.', ',')}]"
+        atual = nome_fluxo or f"(fora de pasta de fluxo: {os.path.basename(raiz) or raiz})"
+        if not fluxo:
+            if not nome_fluxo:
+                sim.append({'of': of, 'pos': pos, 'identificador': "", 'arquivo': arq, 'caminho': caminho, 'pasta_base': base,
+                            'regra': "(sem regra)", 'atual': atual, 'ajuste_manual': False})
+            continue
+        if nome_fluxo and _mesmo_fluxo(nome_fluxo, fluxo):
+            continue
+        if (not mem and nome_fluxo and re.match(r"\s*(perfiladeira|joist)", nome_fluxo, re.I)):
+            nao_verif.append((arq, f"está em '{nome_fluxo}': depende do identificador/definição (só a planilha sabe)"))
+            continue
+        sim.append({'of': of, 'pos': pos, 'identificador': "", 'arquivo': arq, 'caminho': caminho, 'pasta_base': base,
+                    'regra': fluxo, 'atual': atual, 'ajuste_manual': bool(mem)})
+    sim.sort(key=lambda d: (str(d.get("of")), str(d.get("pos")), str(d.get("arquivo"))))
+    return sim, total, nao_verif
 
 
 def _extrair_espessura_de_pasta(nome_pasta):
@@ -10416,6 +10525,13 @@ class AplicativoRoteirizador:
                    command=self._vregra_conferir).pack(side="left", padx=(8, 0))
         _placeholder(entry_pl, self.var_verificador_planilha,
                      "Planilha (.csv / .xlsx) da obra — se ficar vazio, usa a da aba Roteirizador…")
+        self.var_vregra_so_dxf = tk.BooleanVar(value=True)
+        tk.Checkbutton(
+            pai, text="Somente DXF (sem planilha): lê só os DXF da pasta roteirizada — espessura pelo nome da pasta, medidas/furos pelo "
+                      "desenho. Sem planilha não há identificador/definição: perfil L/U/C e Joist não são contestados.",
+            variable=self.var_vregra_so_dxf, bg=_COR_FUNDO, fg=_COR_TEXTO, selectcolor=_COR_PAINEL_2,
+            activebackground=_COR_FUNDO, activeforeground=_COR_TEXTO, font=("Segoe UI", 9), wraplength=1100, justify="left",
+        ).pack(anchor="w", pady=(0, 6))
         self.lbl_vregra_status = tk.Label(pai, text="", bg=_COR_FUNDO, fg=_COR_OK, font=("Segoe UI", 9, "bold"),
                                            wraplength=1100, justify="left")
         self.lbl_vregra_status.pack(anchor="w", pady=(0, 6))
@@ -10566,6 +10682,27 @@ class AplicativoRoteirizador:
         if not pastas:
             messagebox.showinfo("Nenhuma pasta", "Adicione (campo acima) a pasta dos DXF que você quer conferir.", parent=self.root)
             return
+        if self.var_vregra_so_dxf.get():
+            self.lbl_vregra_status.config(text="🔎 Lendo só os DXF das pastas (somente leitura)… pode levar alguns minutos em pasta de rede.",
+                                           fg=_COR_AVISO)
+            saida = {"erro": None, "linhas": [], "total": 0, "pastas_ok": 0, "nao_verif": []}
+
+            def trabalho_dxf():
+                try:
+                    inicializar_memoria()
+                    for pasta in pastas:
+                        sim, total, nv = conferir_pasta_so_dxf(pasta)
+                        saida["linhas"].extend(sim)
+                        saida["total"] += total
+                        saida["nao_verif"].extend(nv)
+                        saida["pastas_ok"] += 1
+                except Exception as ex:                                  # noqa: BLE001
+                    saida["erro"] = ex
+            t = threading.Thread(target=trabalho_dxf, daemon=True)
+            self._vregra_thread = t
+            t.start()
+            self.root.after(200, lambda: self._vregra_esperar(t, saida))
+            return
         planilha = _normalizar_caminho(self.var_verificador_planilha.get())
         if not planilha and getattr(self, "var_planilha", None) is not None:
             planilha = _normalizar_caminho(self.var_planilha.get())
@@ -10630,7 +10767,11 @@ class AplicativoRoteirizador:
                 self.lbl_vregra_status.config(
                     text=f"✅ {saida['total']} DXF conferido(s) em {saida['pastas_ok']} pasta(s): todos estão na pasta que a regra manda.",
                     fg=_COR_OK)
-            log(f"🔎 Verificador (somente leitura): {n} fora da regra / {saida['total']} conferidos")
+            nv = saida.get("nao_verif") or []
+            if nv:
+                self.lbl_vregra_status.config(
+                    text=self.lbl_vregra_status.cget("text") + f"  ({len(nv)} DXF não verificável(is) sem planilha — ex.: {nv[0][0]}: {nv[0][1]})")
+            log(f"🔎 Verificador (somente leitura): {n} fora da regra / {saida['total']} conferidos / {len(nv)} não verificáveis")
         except tk.TclError:
             return
 
@@ -10646,7 +10787,7 @@ class AplicativoRoteirizador:
             return w
         _lbl(d.get("of", ""), 0)
         _lbl(d.get("pos", ""), 1)
-        _lbl(d.get("identificador", ""), 2)
+        _lbl(d.get("identificador", "") or "—", 2)
         _lbl(d.get("arquivo", ""), 3)
         _lbl(str(d.get("regra", "")) + ("  (memória)" if d.get("ajuste_manual") else ""), 4)
         _lbl(d.get("atual", ""), 5)
