@@ -151,3 +151,5 @@ Código: bloco "V275 — REGRAS FIXAS" em `validador_fluxos_ppcp.py`; resumo em 
 - **(V398) Relatório puxado do Focco é sempre conferido:** contar no Focco (COUNT com as mesmas ligações do relatório) e comparar com o recebido e com o carregado na tela; mostrar a conferência no aviso. Nunca dar "sucesso" sem a conferência bater.
 
 - **(V399) Marcadores da fila focco_relatorios:** obra='PCT' → Situação das Ordens (Gerenciamento de roteiro - ERP); obra='LIB' → Ordens Liberadas x Demandas (Gerar relatórios das ordens); demais → Necessidades (Análise). Cópia em Downloads só com nomes da lista permitida em /api/pc/focco_sit_salvar.
+
+- **(V400) Antes de publicar mudança em Python:** `python3 -m pytest -q` tem que passar com o `test_compila_tudo.py` (compila tudo e importa o app.py). Troca de texto em código: conferir que o trecho aparece UMA vez só (assert count==1) — nunca replace solto. E a tela nunca recarrega sem confirmar que o servidor local respondeu (`__recarregarSeguro`).
