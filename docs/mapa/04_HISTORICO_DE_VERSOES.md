@@ -7,6 +7,13 @@
 
 ## 2026-12-09
 
+### Versão 412 — Abas da Comparação PCT finalmente no tema dos botões (correção do bloco #grAbas)
+- **Causa real de as V410/V411 não aparecerem:** existia um bloco `#grAbas button{…!important}` (seletor de **ID** + `!important`, especificidade maior que `.gr-abas button`) que forçava o visual cinza de aba antigo. As edições anteriores mexeram só na classe, então eram sobrescritas.
+- Agora o bloco `#grAbas` usa o tema dos botões `.rtabs` ("Por Grupo LIC"): gradiente `#e3e8ee→#cdd4de`, borda `#98a3b3`, cantos 4px, 14px; hover `#d6dde5→#bfc8d4`; aba ativa "apertada" (gradiente invertido + `inset`).
+- Confirmado renderizando o **iframe composto** (src-pg15 + TEMA_BOT + TEMA_QUADROS), exatamente como o app monta. Somente HTML.
+- **Lição:** estilizar `.gr-abas`/abas da pg15 exige mexer no bloco `#grAbas` (ID+!important), não só na classe.
+
+
 ### Versão 411 — Abas internas da Comparação PCT idênticas aos botões .rtabs
 - Ajusta as abas (`.gr-abas`) para ficarem **exatamente iguais** aos botões "Por Grupo LIC"/"Por Marca" (`.rtabs`): gradiente claro `#e3e8ee→#cdd4de`, borda `#98a3b3`, cantos 4px, fonte 14px Segoe UI; hover `#d6dde5→#bfc8d4`; aba ativa (`.on`) com aparência "apertada" (gradiente invertido + `inset 0 2px 3px`). Substitui o visual mais escuro da V410.
 - Somente HTML.

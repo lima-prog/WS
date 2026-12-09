@@ -169,3 +169,5 @@ Código: bloco "V275 — REGRAS FIXAS" em `validador_fluxos_ppcp.py`; resumo em 
 - **Leitura de planilha PCT (Comparação PCT, pg15)**: a aba de dados é escolhida por `findSheetByNameFuzzy`, que normaliza acento/caixa/espaços, prefere a aba com `ROTEIRIZ` + `FOCCO` e **exclui** abas de `AVISO`. Isso permite que a planilha tenha abas extras na frente (ex.: "AVISOS ROTEIRIZAÇÃO") sem quebrar a leitura. (V408)
 
 - **Leitura da aba ROTEIRIZAÇÃO FOCCO (Comparação PCT, pg15)**: o cabeçalho pode não estar na 1ª linha (fica na linha 6) e as colunas podem mudar de posição. O leitor (`handleTargetUpload`) acha o cabeçalho pela linha que tem uma célula `SEQU…ROTEIRO` **e** uma célula exatamente `ORDEM`, e resolve ORDEM/OBRA E TRECHO/POSIÇÃO/DESC pelo nome. Nunca fixar índice de coluna. (V409)
+
+- **Abas internas da pg15 (Comparação PCT)**: o estilo real vem do bloco `#grAbas button{…!important}` (seletor de ID + !important). Para mudar o visual dessas abas, editar ESSE bloco — editar só `.gr-abas button` (classe) não tem efeito, pois o ID vence. (V412)
