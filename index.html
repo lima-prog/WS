@@ -3273,7 +3273,8 @@ $('#an-focco-btn').onclick = async () => { const f = await escolherArquivos(ACC_
     if (r.error) throw new Error(r.error.message); return r.data;
   }
   async function pedir(o, existente) {
-    const S = sb(); const dados = { obra: o.obra, sub_trecho: o.sub, status: 'pendente', pedido_por: quem(), pedido_em: new Date().toISOString(), mensagem: null };
+    const S = sb(); const dados = { obra: o.obra, sub_trecho: o.sub, status: 'pendente', pedido_em: new Date().toISOString(), mensagem: null };
+    try { await S.from('focco_auditoria').insert({ usuario: quem(), obra: o.obra, sub_trecho: o.sub, acao: 'pedido' }); } catch (e) { }   /* V401: quem pediu vai para a auditoria (cada um vê o seu; TI vê todos), não para a fila compartilhada */
     const r = existente ? await S.from('focco_relatorios').update(dados).eq('id', existente.id) : await S.from('focco_relatorios').insert(dados);
     if (r.error) throw new Error(r.error.message);
   }
@@ -3364,7 +3365,7 @@ $('#an-focco-btn').onclick = async () => { const f = await escolherArquivos(ACC_
       }
       if (reg && reg.status === 'vazio') return avisa('O Focco não tem linhas para a obra ' + o.obra + '-' + o.sub + ' (verificado em ' + dt(reg.sincronizado_em) + ').\nConfira a obra e o sub-trecho.', 'alerta');
       if (reg && reg.status === 'erro') return avisa('A última sincronização de ' + o.obra + '-' + o.sub + ' deu erro: ' + ptErro(reg.mensagem) + '.\nUse Sincronizar para pedir de novo.', 'alerta');
-      if (reg && reg.status === 'pendente') return avisa('O relatório ' + o.obra + '-' + o.sub + ' ainda está aguardando a sincronização (pedido em ' + dt(reg.pedido_em) + (reg.pedido_por ? ' por ' + reg.pedido_por : '') + ').\nAssim que o administrador sincronizar, é só buscar de novo.', 'info');
+      if (reg && reg.status === 'pendente') return avisa('O relatório ' + o.obra + '-' + o.sub + ' ainda está aguardando a sincronização (pedido em ' + dt(reg.pedido_em) + ''   /* V401: não mostra o nome de quem pediu */ + ').\nAssim que o administrador sincronizar, é só buscar de novo.', 'info');
       if (await pergunta('Falta sincronizar o relatório ' + o.obra + '-' + o.sub + ' com o Focco.\n\nClique em Sincronizar para puxar agora.', { icone: 'refresh', sim: 'Sincronizar', nao: 'Cancelar' })) {
         await pedir(o, null); await aguardar(o);
       }
@@ -11582,7 +11583,8 @@ async function handleZcoisUpload(file) {
     if (r.error) throw new Error(r.error.message); return r.data;
   }
   async function pedir(pac, existente) {
-    const S = sb(); const dados = { obra: 'PCT', sub_trecho: pac, status: 'pendente', pedido_por: quem(), pedido_em: new Date().toISOString(), mensagem: null };
+    const S = sb(); const dados = { obra: 'PCT', sub_trecho: pac, status: 'pendente', pedido_em: new Date().toISOString(), mensagem: null };
+      try { await S.from('focco_auditoria').insert({ usuario: quem(), obra: 'PCT', sub_trecho: pac, acao: 'pedido' }); } catch (e) { }   /* V401 */
     const r = existente ? await S.from('focco_relatorios').update(dados).eq('id', existente.id) : await S.from('focco_relatorios').insert(dados);
     if (r.error) throw new Error(r.error.message);
     try { if (top.__ponteTique) top.__ponteTique(); } catch (e) { }
@@ -19218,7 +19220,8 @@ RO.LOGO_PNG_B64 = "iVBORw0KGgoAAAANSUhEUgAAAi8AAAB8CAIAAAAuM8djAABayElEQVR42u19f
       if (r.error) throw new Error(r.error.message); return r.data;
     }
     async function pedir(pac, existente) {
-      const S = sb(); const dados = { obra: 'LIB', sub_trecho: pac, status: 'pendente', pedido_por: quem(), pedido_em: new Date().toISOString(), mensagem: null };
+      const S = sb(); const dados = { obra: 'LIB', sub_trecho: pac, status: 'pendente', pedido_em: new Date().toISOString(), mensagem: null };
+      try { await S.from('focco_auditoria').insert({ usuario: quem(), obra: 'LIB', sub_trecho: pac, acao: 'pedido' }); } catch (e) { }   /* V401 */
       const r = existente ? await S.from('focco_relatorios').update(dados).eq('id', existente.id) : await S.from('focco_relatorios').insert(dados);
       if (r.error) throw new Error(r.error.message);
       try { if (top.__ponteTique) top.__ponteTique(); } catch (e) { }
@@ -26966,7 +26969,7 @@ function pop(on){const p=$('#gp'),b=$('#gb'),v=on===undefined?p.classList.contai
 
 const $=(s,e=document)=>e.querySelector(s),KEY='projeart_pcp_ops_v1',PROC=['Corte','Dobra','Solda','Pintura','Montagem'],CAP={Corte:6000,Dobra:5000,Solda:4500,Pintura:4000,Montagem:3500},STS=['Em aberto','Em produção','Concluída'];
 const COL={'Em produção':'#2b8cff','Concluída':'#22c55e','Atrasada':'#ef4444','Em aberto':'#8fa6cf','Em risco':'#f5b301'};
-const VERSAO='Versão 400';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
+const VERSAO='Versão 401';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addD=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)},today=()=>iso(new Date());
 const fd=s=>s.split('-').reverse().slice(0,2).join('/'),sum=(a,k)=>a.reduce((s,o)=>s+(+o[k]||0),0),nf=n=>Math.round(n).toLocaleString(LOC[LANG],{useGrouping:'always'});
@@ -27594,7 +27597,7 @@ const PY_LOCAL=/^(127\.0\.0\.1|localhost)$/.test(location.hostname);
    if(!x.ok&&/pro-consulta|não achei|não respondeu/i.test(String(x.msg||''))){PF.on=false;PF.chk=Date.now();console.warn('[ponte focco] desligada:',x.msg);return}
    const st=x.ok?(x.n?'pronto':'vazio'):'erro';
    const cf=x.conferencia;/* V398: conferência com o Focco vai junto na mensagem */
-   const arg={p_id:o.id,p_status:st,p_linhas:x.ok&&x.n?x.linhas:null,p_msg:x.ok?('Ponte PC · '+(USER.n||USER.l||'')+' · '+x.n+' linhas em '+x.segundos+' s'+(sit&&cf?' · conferido '+cf.operacoes+'/'+cf.operacoes_focco+' operações, '+cf.ordens+'/'+cf.ordens_focco+' ordens':'')+(lib&&cf?' · conferido '+cf.linhas+'/'+cf.linhas_focco+' linhas, '+cf.ordens+'/'+cf.ordens_focco+' ordens':'')):String(x.msg||'erro')};if(x.obra_nome&&!sit&&!lib)arg.p_obra_nome=x.obra_nome;/* V362: guarda o nome da obra (pasta OF <obra> - <nome>) */
+   const arg={p_id:o.id,p_status:st,p_linhas:x.ok&&x.n?x.linhas:null,p_msg:x.ok?('Ponte PC · '+x.n+' linhas em '+x.segundos+' s'+(sit&&cf?' · conferido '+cf.operacoes+'/'+cf.operacoes_focco+' operações, '+cf.ordens+'/'+cf.ordens_focco+' ordens':'')+(lib&&cf?' · conferido '+cf.linhas+'/'+cf.linhas_focco+' linhas, '+cf.ordens+'/'+cf.ordens_focco+' ordens':'')):String(x.msg||'erro')};if(x.obra_nome&&!sit&&!lib)arg.p_obra_nome=x.obra_nome;/* V362: guarda o nome da obra (pasta OF <obra> - <nome>) */
    const e=await SB.rpc('focco_entregar',arg);
    if(e.error)console.warn('[ponte focco]',e.error.message)}
  }catch(e){console.warn('[ponte focco]',e)}finally{PF.ocup=false}}

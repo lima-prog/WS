@@ -1,1 +1,1 @@
-{"pacote": 105, "data": "2026-12-09", "notas": "Correção: app.py da V399 não compilava (sistema não reabria); teste que compila tudo antes de publicar; tela espera o reinício"}
+{"pacote": 106, "data": "2026-12-09", "notas": "Privacidade: quem pede relatório vai para focco_auditoria (cada um vê o seu, TI vê tudo); a fila não guarda mais o nome"}

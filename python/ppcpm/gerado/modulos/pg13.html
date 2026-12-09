@@ -1865,7 +1865,8 @@ RO.LOGO_PNG_B64 = "iVBORw0KGgoAAAANSUhEUgAAAi8AAAB8CAIAAAAuM8djAABayElEQVR42u19f
       if (r.error) throw new Error(r.error.message); return r.data;
     }
     async function pedir(pac, existente) {
-      const S = sb(); const dados = { obra: 'LIB', sub_trecho: pac, status: 'pendente', pedido_por: quem(), pedido_em: new Date().toISOString(), mensagem: null };
+      const S = sb(); const dados = { obra: 'LIB', sub_trecho: pac, status: 'pendente', pedido_em: new Date().toISOString(), mensagem: null };
+      try { await S.from('focco_auditoria').insert({ usuario: quem(), obra: 'LIB', sub_trecho: pac, acao: 'pedido' }); } catch (e) { }   /* V401 */
       const r = existente ? await S.from('focco_relatorios').update(dados).eq('id', existente.id) : await S.from('focco_relatorios').insert(dados);
       if (r.error) throw new Error(r.error.message);
       try { if (top.__ponteTique) top.__ponteTique(); } catch (e) { }

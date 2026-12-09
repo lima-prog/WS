@@ -2445,7 +2445,8 @@ $('#an-focco-btn').onclick = async () => { const f = await escolherArquivos(ACC_
     if (r.error) throw new Error(r.error.message); return r.data;
   }
   async function pedir(o, existente) {
-    const S = sb(); const dados = { obra: o.obra, sub_trecho: o.sub, status: 'pendente', pedido_por: quem(), pedido_em: new Date().toISOString(), mensagem: null };
+    const S = sb(); const dados = { obra: o.obra, sub_trecho: o.sub, status: 'pendente', pedido_em: new Date().toISOString(), mensagem: null };
+    try { await S.from('focco_auditoria').insert({ usuario: quem(), obra: o.obra, sub_trecho: o.sub, acao: 'pedido' }); } catch (e) { }   /* V401: quem pediu vai para a auditoria (cada um vê o seu; TI vê todos), não para a fila compartilhada */
     const r = existente ? await S.from('focco_relatorios').update(dados).eq('id', existente.id) : await S.from('focco_relatorios').insert(dados);
     if (r.error) throw new Error(r.error.message);
   }
@@ -2536,7 +2537,7 @@ $('#an-focco-btn').onclick = async () => { const f = await escolherArquivos(ACC_
       }
       if (reg && reg.status === 'vazio') return avisa('O Focco não tem linhas para a obra ' + o.obra + '-' + o.sub + ' (verificado em ' + dt(reg.sincronizado_em) + ').\nConfira a obra e o sub-trecho.', 'alerta');
       if (reg && reg.status === 'erro') return avisa('A última sincronização de ' + o.obra + '-' + o.sub + ' deu erro: ' + ptErro(reg.mensagem) + '.\nUse Sincronizar para pedir de novo.', 'alerta');
-      if (reg && reg.status === 'pendente') return avisa('O relatório ' + o.obra + '-' + o.sub + ' ainda está aguardando a sincronização (pedido em ' + dt(reg.pedido_em) + (reg.pedido_por ? ' por ' + reg.pedido_por : '') + ').\nAssim que o administrador sincronizar, é só buscar de novo.', 'info');
+      if (reg && reg.status === 'pendente') return avisa('O relatório ' + o.obra + '-' + o.sub + ' ainda está aguardando a sincronização (pedido em ' + dt(reg.pedido_em) + ''   /* V401: não mostra o nome de quem pediu */ + ').\nAssim que o administrador sincronizar, é só buscar de novo.', 'info');
       if (await pergunta('Falta sincronizar o relatório ' + o.obra + '-' + o.sub + ' com o Focco.\n\nClique em Sincronizar para puxar agora.', { icone: 'refresh', sim: 'Sincronizar', nao: 'Cancelar' })) {
         await pedir(o, null); await aguardar(o);
       }
