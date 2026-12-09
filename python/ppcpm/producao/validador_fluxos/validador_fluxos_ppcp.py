@@ -6325,6 +6325,25 @@ class MainWindow(QWidget):
         self.csc_caminho_pacote_lido = None
         self.csc_lbl_status.setText('Aguardando arquivos...')
 
+    def _csc_zerar_tudo(self):
+        """V403: Atualizar (começar outro projeto) — apaga TODOS os dados do Centro de Serviço guardados no
+        Python (PDF do pacote, relatório, pasta de destino do Buscar Pasta, resultado e árvore)."""
+        self.csc_caminho_pacote = None
+        self.csc_caminhos_relatorio = []
+        self.csc_ordens_cache = None
+        self.csc_caminho_pacote_lido = None
+        self.csc_ultimo_resultado = None
+        self.csc_pasta_destino = None
+        self.csc_lote = None
+        self.csc_lbl_pacote.setText('nenhum arquivo carregado (ou use o já lido na aba Grupo LIC)')
+        self.csc_lbl_relatorio.setText('nenhum relatório carregado')
+        self.csc_tree.clear()
+        self.csc_lbl_status.setText('Aguardando arquivos...')
+        self.csc_edt_nome.setText('')
+        self.csc_chk_pdf_por_obra.setChecked(False)
+        self.csc_chk_pdf_por_obra.setEnabled(False)
+        self.csc_btn_gerar_pdf.setEnabled(False)
+
     def _csc_processar(self):
         caminho_pacote = self.csc_caminho_pacote or self.lic_caminho_pacote
         if not caminho_pacote:
