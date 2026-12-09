@@ -6,6 +6,7 @@
 
 
 ## 2026-12-09
+- **V398** (pacote Python 103) — Buscar relatório (Gerenciamento de roteiro - ERP): conferência de que o relatório veio 100%. Depois de puxar, a ponte conta no próprio Focco (mesmas tabelas/ligações do relatório) as operações e ordens do pacote e compara com o que chegou (e checa linhas repetidas); se não bater, puxa de novo; se continuar diferente, dá erro "O relatório veio incompleto: X de Y…". O aviso mostra "Conferência com o Focco: OK — 235 de 235 operações / 152 de 152 ordens / 152 de 152 ordens carregadas na tela — Relatório 100% completo" (ícone de alerta se algo não bater). Conferido no Focco: pacote 724 = 235 operações, 152 ordens.
 - **V397** — Análise DBF x Focco: obra e sub-trecho aparecem sempre com traço — "2141-106-22" (antes "2141 106-22" na barra Sincronizando e "2141 / 106-22" nos avisos). Vale para barra de sincronização, avisos de buscar/sincronizar/cancelar/erro e exemplos dos campos.
 
 ## 2026-12-08
