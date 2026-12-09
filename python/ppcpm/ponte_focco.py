@@ -348,8 +348,8 @@ _RE_PACOTE = re.compile(r"^\d{1,6}$")
 _NUMS_SIT = ('PACOTE', 'OBRA', 'NUM ORDEM', 'ID', 'SEQ', 'COD OPER', 'QTDE OF', 'QTDE APONT', 'PESO UNIT', 'PESO APONT')
 
 
-def puxar_situacao(pacote: str) -> dict:
-    """Relatório Situação das Ordens (Apontamento) de um pacote, todas as linhas (FINAL sem filtro)."""
+def _puxar_situacao_uma(pacote: str) -> dict:
+    """Uma puxada do Relatório Situação das Ordens (Apontamento) de um pacote, todas as linhas (FINAL sem filtro)."""
     pacote = str(pacote or "").strip()
     if not _RE_PACOTE.match(pacote):
         return {"ok": False, "msg": "Pacote inválido."}
@@ -389,3 +389,48 @@ def puxar_situacao(pacote: str) -> dict:
         _ULT.update(quando=time.strftime("%d/%m/%Y %H:%M:%S"), ok=True, msg="pacote %s: %d linhas em %ss" % (pacote, len(linhas), seg))
         _log("OK pacote %s (Situação das Ordens): %d linhas em %ss" % (pacote, len(linhas), seg))
         return {"ok": True, "linhas": linhas, "n": len(linhas), "segundos": seg}
+
+
+# V398: conferência — conta no próprio Focco (mesmas tabelas e ligações do relatório) quantas operações e
+# ordens o pacote tem e compara com o que foi puxado. Se não bater, puxa de novo; se continuar diferente, dá erro.
+SQL_SIT_CONTA = """SELECT COUNT(*) OPERACOES, COUNT(DISTINCT o.NUM_ORDEM) ORDENS
+FROM TORDENS o, TORDENS_ROT r, TOPERACAO op, TITENS_PLANEJAMENTO pl, TITENS_EMPR e, TITENS t, TITENS_ENGENHARIA en, TMASC_ITEM m, TITENS_ENG_CONF ec
+WHERE o.EMPR_ID = 1 AND o.NUM_LOTE_PRO = {pacote} AND r.ORDEM_ID = o.ID AND op.ID = r.OPERACAO_ID AND pl.ID = o.ITPL_ID AND e.ID = pl.ITEMPR_ID AND en.ITEMPR_ID = e.ID AND t.ID = e.ITEM_ID AND m.ID(+) = o.TMASC_ITEM_ID AND ec.TMASC_ITEM_ID(+) = m.ID"""
+
+
+def _contar_situacao(pacote: str):
+    txt = _chamar_tentando(SQL_SIT_CONTA.format(pacote=int(pacote)), 5)
+    for r in csv.reader(io.StringIO(txt.strip())):
+        if len(r) >= 2 and r[0].strip().isdigit():
+            return int(r[0]), int(r[1])
+    raise RuntimeError("Não consegui conferir o total de linhas do pacote no Focco.")
+
+
+def puxar_situacao(pacote: str) -> dict:
+    """Relatório Situação das Ordens (Apontamento) do pacote, conferido contra a contagem do próprio Focco."""
+    ult = None
+    for tentativa in (1, 2):
+        r = _puxar_situacao_uma(pacote)
+        if not r.get("ok"):
+            return r
+        try:
+            with _lock:
+                tot_op, tot_ord = _contar_situacao(pacote)
+        except Exception as e:
+            _log("ERRO conferência pacote %s: %s" % (pacote, e))
+            return {"ok": False, "msg": traduzir(e)}
+        linhas = r["linhas"]
+        chaves = {(l.get("NUM ORDEM"), l.get("SEQ"), l.get("ID"), l.get("COD OPER")) for l in linhas}
+        ordens = {l.get("NUM ORDEM") for l in linhas}
+        conf = {"operacoes_focco": tot_op, "ordens_focco": tot_ord, "operacoes": len(linhas), "ordens": len(ordens),
+                "repetidas": len(linhas) - len(chaves)}
+        conf["ok"] = tot_op == len(linhas) and tot_ord == len(ordens) and conf["repetidas"] == 0
+        _log("conferência pacote %s: %d/%d operações, %d/%d ordens, %d repetidas" % (
+            pacote, len(linhas), tot_op, len(ordens), tot_ord, conf["repetidas"]))
+        r["conferencia"] = conf
+        if conf["ok"]:
+            return r
+        ult = conf
+    return {"ok": False, "conferencia": ult,
+            "msg": "O relatório veio incompleto: %d de %d operações e %d de %d ordens do pacote. Tente de novo em instantes." % (
+                ult["operacoes"], ult["operacoes_focco"], ult["ordens"], ult["ordens_focco"])}

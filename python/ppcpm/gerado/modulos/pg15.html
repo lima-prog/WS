@@ -1042,7 +1042,24 @@ async function handleZcoisUpload(file) {
     } catch (e) { return ''; }
   }
   const resumo = reg => { const n = reg.qtd_linhas || (reg.linhas || []).length, o = ordersByNum.size;
-    return 'Pacote ' + reg.sub_trecho + ' — ' + o + ' ordem(ns), com ' + n + ' operação(ões) (cada linha do relatório é uma operação/SEQ de uma ordem; a ordem com mais de uma operação aparece em mais de uma linha).'; };
+    return 'Pacote ' + reg.sub_trecho + ' — ' + o + ' ordem(ns), com ' + n + ' operação(ões) (cada linha do relatório é uma operação/SEQ).' + conferencia(reg); };
+  /* V398: prova de que o relatório veio 100% — contagem feita no próprio Focco x o que chegou x o que entrou na tela */
+  let confOk = true;
+  function conferencia(reg) {
+    const L = reg.linhas || [], ops = L.length, ords = new Set(L.map(l => String(l['NUM ORDEM']))).size, tela = ordersByNum.size;
+    const m = /conferido (\d+)\/(\d+) operações, (\d+)\/(\d+) ordens/.exec(reg.mensagem || '');
+    const li = [];
+    if (m) {
+      const fo = +m[2], fr = +m[4];
+      li.push((ops === fo ? '• OK — ' : '• DIFERENTE — ') + ops + ' de ' + fo + ' operações do pacote no Focco');
+      li.push((ords === fr ? '• OK — ' : '• DIFERENTE — ') + ords + ' de ' + fr + ' ordens do pacote no Focco');
+      li.push((tela === fr ? '• OK — ' : '• DIFERENTE — ') + tela + ' de ' + fr + ' ordens carregadas na tela');
+      confOk = ops === fo && ords === fr && tela === fr;
+      return '\n\nConferência com o Focco:\n' + li.join('\n') + '\n' + (confOk ? 'Relatório 100% completo.' : 'ATENÇÃO: o relatório não bateu com o Focco. Clique em Buscar relatório de novo.');
+    }
+    confOk = tela === ords;
+    return '\n\nConferência: ' + ops + ' operações recebidas; ' + tela + ' de ' + ords + ' ordens carregadas na tela.' + (confOk ? '' : ' ATENÇÃO: não bateu.') + '\n(este relatório foi puxado antes da conferência com o Focco; clique em Buscar relatório de novo para conferir)';
+  }
   /* V392: mesma barra "Sincronizando com o Focco" da Análise DBF x Focco (quadro 02), com relógio, estimativa e Cancelar;
      no fim, a linha verde "Carregado com sucesso" com o nome do relatório. */
   const $g = id => document.getElementById(id);
@@ -1104,7 +1121,7 @@ async function handleZcoisUpload(file) {
             if (ok) {
               mostrarOk(reg);
               const levou = reg.pedido_em && reg.sincronizado_em ? Math.max(0, new Date(reg.sincronizado_em) - new Date(reg.pedido_em)) : Date.now() - ini;
-              avisa('Relatório gerado com sucesso.\n\n' + NOME + '\n' + resumo(reg) + '\n\n' + copia, { icone: 'ok', selo: '⏱ ' + mmss(levou), seloDica: 'Tempo para puxar o relatório do Focco' });
+              avisa('Relatório gerado com sucesso.\n\n' + NOME + '\n' + resumo(reg) + '\n\n' + copia, { icone: confOk ? 'ok' : 'alerta', selo: '⏱ ' + mmss(levou), seloDica: 'Tempo para puxar o relatório do Focco' });
             }
             return;
           }
@@ -1116,7 +1133,7 @@ async function handleZcoisUpload(file) {
         if (Date.now() - ini > LIM) {
           aguardeFechar();
           if (antigo && antigo.linhas && await pergunta('O relatório do pacote ' + pac + ' ainda não ficou pronto (o PC que puxa do Focco pode estar desligado).\n\nQuer carregar o último que foi puxado, de ' + dt(antigo.sincronizado_em) + '?', { icone: 'info', sim: 'Carregar o último', nao: 'Fechar' })) {
-            if (await carregar(antigo)) { mostrarOk(antigo); avisa('Relatório carregado (puxado em ' + dt(antigo.sincronizado_em) + ').\n\n' + NOME + '\n' + resumo(antigo) + '\n\n' + copia, { icone: 'ok' }); }
+            if (await carregar(antigo)) { mostrarOk(antigo); avisa('Relatório carregado (puxado em ' + dt(antigo.sincronizado_em) + ').\n\n' + NOME + '\n' + resumo(antigo) + '\n\n' + copia, { icone: confOk ? 'ok' : 'alerta' }); }
             return;
           }
           return avisa('O relatório do pacote ' + pac + ' ainda não ficou pronto.\nO pedido continua salvo: clique em Buscar relatório de novo daqui a pouco.', { icone: 'info' });
@@ -1134,7 +1151,7 @@ async function handleZcoisUpload(file) {
       const reg = await registro(pac);
       if (reg && reg.status === 'pendente') return aguardar(pac, null);
       if (reg && reg.status === 'pronto' && reg.linhas && reg.sincronizado_em && Date.now() - new Date(reg.sincronizado_em) < FRESCO) {
-        if (await carregar(reg)) { mostrarOk(reg); avisa('Relatório gerado com sucesso.\n\n' + NOME + '\n' + resumo(reg) + '\nPuxado do Focco em ' + dt(reg.sincronizado_em) + '.\n\n' + copia, { icone: 'ok' }); }
+        if (await carregar(reg)) { mostrarOk(reg); avisa('Relatório gerado com sucesso.\n\n' + NOME + '\nPuxado do Focco em ' + dt(reg.sincronizado_em) + '.\n' + resumo(reg) + '\n\n' + copia, { icone: confOk ? 'ok' : 'alerta' }); }
         return;
       }
       await pedir(pac, reg); await aguardar(pac, reg && reg.status === 'pronto' ? reg : null);

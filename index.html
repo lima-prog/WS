@@ -11621,7 +11621,24 @@ async function handleZcoisUpload(file) {
     } catch (e) { return ''; }
   }
   const resumo = reg => { const n = reg.qtd_linhas || (reg.linhas || []).length, o = ordersByNum.size;
-    return 'Pacote ' + reg.sub_trecho + ' — ' + o + ' ordem(ns), com ' + n + ' operação(ões) (cada linha do relatório é uma operação/SEQ de uma ordem; a ordem com mais de uma operação aparece em mais de uma linha).'; };
+    return 'Pacote ' + reg.sub_trecho + ' — ' + o + ' ordem(ns), com ' + n + ' operação(ões) (cada linha do relatório é uma operação/SEQ).' + conferencia(reg); };
+  /* V398: prova de que o relatório veio 100% — contagem feita no próprio Focco x o que chegou x o que entrou na tela */
+  let confOk = true;
+  function conferencia(reg) {
+    const L = reg.linhas || [], ops = L.length, ords = new Set(L.map(l => String(l['NUM ORDEM']))).size, tela = ordersByNum.size;
+    const m = /conferido (\d+)\/(\d+) operações, (\d+)\/(\d+) ordens/.exec(reg.mensagem || '');
+    const li = [];
+    if (m) {
+      const fo = +m[2], fr = +m[4];
+      li.push((ops === fo ? '• OK — ' : '• DIFERENTE — ') + ops + ' de ' + fo + ' operações do pacote no Focco');
+      li.push((ords === fr ? '• OK — ' : '• DIFERENTE — ') + ords + ' de ' + fr + ' ordens do pacote no Focco');
+      li.push((tela === fr ? '• OK — ' : '• DIFERENTE — ') + tela + ' de ' + fr + ' ordens carregadas na tela');
+      confOk = ops === fo && ords === fr && tela === fr;
+      return '\n\nConferência com o Focco:\n' + li.join('\n') + '\n' + (confOk ? 'Relatório 100% completo.' : 'ATENÇÃO: o relatório não bateu com o Focco. Clique em Buscar relatório de novo.');
+    }
+    confOk = tela === ords;
+    return '\n\nConferência: ' + ops + ' operações recebidas; ' + tela + ' de ' + ords + ' ordens carregadas na tela.' + (confOk ? '' : ' ATENÇÃO: não bateu.') + '\n(este relatório foi puxado antes da conferência com o Focco; clique em Buscar relatório de novo para conferir)';
+  }
   /* V392: mesma barra "Sincronizando com o Focco" da Análise DBF x Focco (quadro 02), com relógio, estimativa e Cancelar;
      no fim, a linha verde "Carregado com sucesso" com o nome do relatório. */
   const $g = id => document.getElementById(id);
@@ -11683,7 +11700,7 @@ async function handleZcoisUpload(file) {
             if (ok) {
               mostrarOk(reg);
               const levou = reg.pedido_em && reg.sincronizado_em ? Math.max(0, new Date(reg.sincronizado_em) - new Date(reg.pedido_em)) : Date.now() - ini;
-              avisa('Relatório gerado com sucesso.\n\n' + NOME + '\n' + resumo(reg) + '\n\n' + copia, { icone: 'ok', selo: '⏱ ' + mmss(levou), seloDica: 'Tempo para puxar o relatório do Focco' });
+              avisa('Relatório gerado com sucesso.\n\n' + NOME + '\n' + resumo(reg) + '\n\n' + copia, { icone: confOk ? 'ok' : 'alerta', selo: '⏱ ' + mmss(levou), seloDica: 'Tempo para puxar o relatório do Focco' });
             }
             return;
           }
@@ -11695,7 +11712,7 @@ async function handleZcoisUpload(file) {
         if (Date.now() - ini > LIM) {
           aguardeFechar();
           if (antigo && antigo.linhas && await pergunta('O relatório do pacote ' + pac + ' ainda não ficou pronto (o PC que puxa do Focco pode estar desligado).\n\nQuer carregar o último que foi puxado, de ' + dt(antigo.sincronizado_em) + '?', { icone: 'info', sim: 'Carregar o último', nao: 'Fechar' })) {
-            if (await carregar(antigo)) { mostrarOk(antigo); avisa('Relatório carregado (puxado em ' + dt(antigo.sincronizado_em) + ').\n\n' + NOME + '\n' + resumo(antigo) + '\n\n' + copia, { icone: 'ok' }); }
+            if (await carregar(antigo)) { mostrarOk(antigo); avisa('Relatório carregado (puxado em ' + dt(antigo.sincronizado_em) + ').\n\n' + NOME + '\n' + resumo(antigo) + '\n\n' + copia, { icone: confOk ? 'ok' : 'alerta' }); }
             return;
           }
           return avisa('O relatório do pacote ' + pac + ' ainda não ficou pronto.\nO pedido continua salvo: clique em Buscar relatório de novo daqui a pouco.', { icone: 'info' });
@@ -11713,7 +11730,7 @@ async function handleZcoisUpload(file) {
       const reg = await registro(pac);
       if (reg && reg.status === 'pendente') return aguardar(pac, null);
       if (reg && reg.status === 'pronto' && reg.linhas && reg.sincronizado_em && Date.now() - new Date(reg.sincronizado_em) < FRESCO) {
-        if (await carregar(reg)) { mostrarOk(reg); avisa('Relatório gerado com sucesso.\n\n' + NOME + '\n' + resumo(reg) + '\nPuxado do Focco em ' + dt(reg.sincronizado_em) + '.\n\n' + copia, { icone: 'ok' }); }
+        if (await carregar(reg)) { mostrarOk(reg); avisa('Relatório gerado com sucesso.\n\n' + NOME + '\nPuxado do Focco em ' + dt(reg.sincronizado_em) + '.\n' + resumo(reg) + '\n\n' + copia, { icone: confOk ? 'ok' : 'alerta' }); }
         return;
       }
       await pedir(pac, reg); await aguardar(pac, reg && reg.status === 'pronto' ? reg : null);
@@ -26746,7 +26763,7 @@ function pop(on){const p=$('#gp'),b=$('#gb'),v=on===undefined?p.classList.contai
 
 const $=(s,e=document)=>e.querySelector(s),KEY='projeart_pcp_ops_v1',PROC=['Corte','Dobra','Solda','Pintura','Montagem'],CAP={Corte:6000,Dobra:5000,Solda:4500,Pintura:4000,Montagem:3500},STS=['Em aberto','Em produção','Concluída'];
 const COL={'Em produção':'#2b8cff','Concluída':'#22c55e','Atrasada':'#ef4444','Em aberto':'#8fa6cf','Em risco':'#f5b301'};
-const VERSAO='Versão 397';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
+const VERSAO='Versão 398';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addD=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)},today=()=>iso(new Date());
 const fd=s=>s.split('-').reverse().slice(0,2).join('/'),sum=(a,k)=>a.reduce((s,o)=>s+(+o[k]||0),0),nf=n=>Math.round(n).toLocaleString(LOC[LANG],{useGrouping:'always'});
@@ -27324,7 +27341,8 @@ const PY_LOCAL=/^(127\.0\.0\.1|localhost)$/.test(location.hostname);
    const x=await pf('focco_puxar',sit?'tipo=situacao&pacote='+encodeURIComponent(o.sub_trecho):'obra='+encodeURIComponent(o.obra)+'&sub='+encodeURIComponent(o.sub_trecho));
    if(!x.ok&&/pro-consulta|não achei|não respondeu/i.test(String(x.msg||''))){PF.on=false;PF.chk=Date.now();console.warn('[ponte focco] desligada:',x.msg);return}
    const st=x.ok?(x.n?'pronto':'vazio'):'erro';
-   const arg={p_id:o.id,p_status:st,p_linhas:x.ok&&x.n?x.linhas:null,p_msg:x.ok?('Ponte PC · '+(USER.n||USER.l||'')+' · '+x.n+' linhas em '+x.segundos+' s'):String(x.msg||'erro')};if(x.obra_nome&&!sit)arg.p_obra_nome=x.obra_nome;/* V362: guarda o nome da obra (pasta OF <obra> - <nome>) */
+   const cf=x.conferencia;/* V398: conferência com o Focco vai junto na mensagem */
+   const arg={p_id:o.id,p_status:st,p_linhas:x.ok&&x.n?x.linhas:null,p_msg:x.ok?('Ponte PC · '+(USER.n||USER.l||'')+' · '+x.n+' linhas em '+x.segundos+' s'+(sit&&cf?' · conferido '+cf.operacoes+'/'+cf.operacoes_focco+' operações, '+cf.ordens+'/'+cf.ordens_focco+' ordens':'')):String(x.msg||'erro')};if(x.obra_nome&&!sit)arg.p_obra_nome=x.obra_nome;/* V362: guarda o nome da obra (pasta OF <obra> - <nome>) */
    const e=await SB.rpc('focco_entregar',arg);
    if(e.error)console.warn('[ponte focco]',e.error.message)}
  }catch(e){console.warn('[ponte focco]',e)}finally{PF.ocup=false}}
