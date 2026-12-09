@@ -161,3 +161,5 @@ Código: bloco "V275 — REGRAS FIXAS" em `validador_fluxos_ppcp.py`; resumo em 
 - **(V403) Atualizar de aba de Produção zera o Python:** toda aba de Produção que guarda estado no Python (self.xxx no motor) precisa estar em `ZERAR_PY` (sistema.js) com um método `_<aba>_zerar_tudo`, senão o botão Atualizar só limpa a tela (iframe) e o Python mantém os dados do projeto anterior. Ao adicionar estado novo numa aba dessas (ex.: csc_pasta_destino), incluir no zerar_tudo.
 
 - **(V404) Nota informativa no padrão do sistema:** para avisar algo que já aconteceu (sem exigir ação), usar `avisoInfo(msg)` — mesmo visual do `__avisa` (via `__pjUI`), mas sem OK e fechando sozinha. Não usar o toast simples para isso.
+
+- **(V405) Relatório de Ordens x Fluxos, aba por setor:** nas abas agrupadas por setor (Não Preparação), o SETOR fica na coluna OF-TRECHO e a obra-trecho na coluna DESCRIÇÃO — o leitor do Centro de Serviço troca os dois quando OF-TRECHO é texto e DESCRIÇÃO começa com dígito.
