@@ -1669,11 +1669,27 @@ async function handleTargetUpload(file) {
     const ws = wb.Sheets[sheetName];
     const grid = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null, raw: true });
 
-    let headerRow = -1;
+    // acha o cabeçalho e as colunas pelo NOME (nesta planilha o cabeçalho fica na linha 6
+    // e ORDEM é a 4ª coluna: SEQUÊNCIA DE ROTEIRO | OBRA E TRECHO | POSIÇÃO | ORDEM | ...)
+    const _norm = v => String(v == null ? '' : v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
+    let headerRow = -1, cSeq = -1, cOrdem = -1, cObra = -1, cPos = -1, cDesc = -1;
     for (let i = 0; i < grid.length; i++) {
-      const row = grid[i];
-      if (row && String(row[0] || '').toUpperCase().includes('SEQU') && String(row[1] || '').toUpperCase().includes('ORDEM')) {
-        headerRow = i; break;
+      const row = grid[i]; if (!row) continue;
+      let iSeq = -1, iOrdem = -1;
+      for (let j = 0; j < row.length; j++) {
+        const u = _norm(row[j]);
+        if (iSeq < 0 && u.includes('SEQU') && u.includes('ROTEIRO')) iSeq = j;
+        if (iOrdem < 0 && u === 'ORDEM') iOrdem = j;
+      }
+      if (iSeq >= 0 && iOrdem >= 0) {
+        headerRow = i; cSeq = iSeq; cOrdem = iOrdem;
+        for (let j = 0; j < row.length; j++) {
+          const u = _norm(row[j]);
+          if (cObra < 0 && u.includes('OBRA')) cObra = j;
+          if (cPos  < 0 && u.includes('POSI')) cPos = j;
+          if (cDesc < 0 && u.includes('DESC') && u.includes('DEMANDA')) cDesc = j;
+        }
+        break;
       }
     }
     if (headerRow === -1) { toast('Não encontrei o cabeçalho da tabela (colunas "SEQUÊNCIA DE ROTEIRO" / "ORDEM")', true); return; }
@@ -1684,7 +1700,11 @@ async function handleTargetUpload(file) {
     let current = null;
     for (let i = headerRow + 1; i < grid.length; i++) {
       const row = grid[i] || [];
-      const label = row[0], ordem = row[1], obraPos = row[2], desc = row[3];
+      const label = row[cSeq], ordem = row[cOrdem];
+      const obra = cObra >= 0 ? row[cObra] : null;
+      const pos  = cPos  >= 0 ? row[cPos]  : null;
+      const desc = cDesc >= 0 ? row[cDesc] : null;
+      const obraPos = [obra, pos].map(x => x == null ? '' : String(x).trim()).filter(Boolean).join(' ');
       if (label != null && String(label).trim() !== '') current = String(label).trim();
       if (ordem == null || ordem === '') continue;
       const num = Number(ordem);

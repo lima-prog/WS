@@ -10179,11 +10179,27 @@ async function handleTargetUpload(file) {
     const ws = wb.Sheets[sheetName];
     const grid = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null, raw: true });
 
-    let headerRow = -1;
+    // acha o cabeçalho e as colunas pelo NOME (nesta planilha o cabeçalho fica na linha 6
+    // e ORDEM é a 4ª coluna: SEQUÊNCIA DE ROTEIRO | OBRA E TRECHO | POSIÇÃO | ORDEM | ...)
+    const _norm = v => String(v == null ? '' : v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
+    let headerRow = -1, cSeq = -1, cOrdem = -1, cObra = -1, cPos = -1, cDesc = -1;
     for (let i = 0; i < grid.length; i++) {
-      const row = grid[i];
-      if (row && String(row[0] || '').toUpperCase().includes('SEQU') && String(row[1] || '').toUpperCase().includes('ORDEM')) {
-        headerRow = i; break;
+      const row = grid[i]; if (!row) continue;
+      let iSeq = -1, iOrdem = -1;
+      for (let j = 0; j < row.length; j++) {
+        const u = _norm(row[j]);
+        if (iSeq < 0 && u.includes('SEQU') && u.includes('ROTEIRO')) iSeq = j;
+        if (iOrdem < 0 && u === 'ORDEM') iOrdem = j;
+      }
+      if (iSeq >= 0 && iOrdem >= 0) {
+        headerRow = i; cSeq = iSeq; cOrdem = iOrdem;
+        for (let j = 0; j < row.length; j++) {
+          const u = _norm(row[j]);
+          if (cObra < 0 && u.includes('OBRA')) cObra = j;
+          if (cPos  < 0 && u.includes('POSI')) cPos = j;
+          if (cDesc < 0 && u.includes('DESC') && u.includes('DEMANDA')) cDesc = j;
+        }
+        break;
       }
     }
     if (headerRow === -1) { toast('Não encontrei o cabeçalho da tabela (colunas "SEQUÊNCIA DE ROTEIRO" / "ORDEM")', true); return; }
@@ -10194,7 +10210,11 @@ async function handleTargetUpload(file) {
     let current = null;
     for (let i = headerRow + 1; i < grid.length; i++) {
       const row = grid[i] || [];
-      const label = row[0], ordem = row[1], obraPos = row[2], desc = row[3];
+      const label = row[cSeq], ordem = row[cOrdem];
+      const obra = cObra >= 0 ? row[cObra] : null;
+      const pos  = cPos  >= 0 ? row[cPos]  : null;
+      const desc = cDesc >= 0 ? row[cDesc] : null;
+      const obraPos = [obra, pos].map(x => x == null ? '' : String(x).trim()).filter(Boolean).join(' ');
       if (label != null && String(label).trim() !== '') current = String(label).trim();
       if (ordem == null || ordem === '') continue;
       const num = Number(ordem);
@@ -12541,11 +12561,27 @@ async function handleTargetUpload(file) {
     const ws = wb.Sheets[sheetName];
     const grid = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null, raw: true });
 
-    let headerRow = -1;
+    // acha o cabeçalho e as colunas pelo NOME (nesta planilha o cabeçalho fica na linha 6
+    // e ORDEM é a 4ª coluna: SEQUÊNCIA DE ROTEIRO | OBRA E TRECHO | POSIÇÃO | ORDEM | ...)
+    const _norm = v => String(v == null ? '' : v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
+    let headerRow = -1, cSeq = -1, cOrdem = -1, cObra = -1, cPos = -1, cDesc = -1;
     for (let i = 0; i < grid.length; i++) {
-      const row = grid[i];
-      if (row && String(row[0] || '').toUpperCase().includes('SEQU') && String(row[1] || '').toUpperCase().includes('ORDEM')) {
-        headerRow = i; break;
+      const row = grid[i]; if (!row) continue;
+      let iSeq = -1, iOrdem = -1;
+      for (let j = 0; j < row.length; j++) {
+        const u = _norm(row[j]);
+        if (iSeq < 0 && u.includes('SEQU') && u.includes('ROTEIRO')) iSeq = j;
+        if (iOrdem < 0 && u === 'ORDEM') iOrdem = j;
+      }
+      if (iSeq >= 0 && iOrdem >= 0) {
+        headerRow = i; cSeq = iSeq; cOrdem = iOrdem;
+        for (let j = 0; j < row.length; j++) {
+          const u = _norm(row[j]);
+          if (cObra < 0 && u.includes('OBRA')) cObra = j;
+          if (cPos  < 0 && u.includes('POSI')) cPos = j;
+          if (cDesc < 0 && u.includes('DESC') && u.includes('DEMANDA')) cDesc = j;
+        }
+        break;
       }
     }
     if (headerRow === -1) { toast('Não encontrei o cabeçalho da tabela (colunas "SEQUÊNCIA DE ROTEIRO" / "ORDEM")', true); return; }
@@ -12556,7 +12592,11 @@ async function handleTargetUpload(file) {
     let current = null;
     for (let i = headerRow + 1; i < grid.length; i++) {
       const row = grid[i] || [];
-      const label = row[0], ordem = row[1], obraPos = row[2], desc = row[3];
+      const label = row[cSeq], ordem = row[cOrdem];
+      const obra = cObra >= 0 ? row[cObra] : null;
+      const pos  = cPos  >= 0 ? row[cPos]  : null;
+      const desc = cDesc >= 0 ? row[cDesc] : null;
+      const obraPos = [obra, pos].map(x => x == null ? '' : String(x).trim()).filter(Boolean).join(' ');
       if (label != null && String(label).trim() !== '') current = String(label).trim();
       if (ordem == null || ordem === '') continue;
       const num = Number(ordem);
@@ -27006,7 +27046,7 @@ function pop(on){const p=$('#gp'),b=$('#gb'),v=on===undefined?p.classList.contai
 
 const $=(s,e=document)=>e.querySelector(s),KEY='projeart_pcp_ops_v1',PROC=['Corte','Dobra','Solda','Pintura','Montagem'],CAP={Corte:6000,Dobra:5000,Solda:4500,Pintura:4000,Montagem:3500},STS=['Em aberto','Em produção','Concluída'];
 const COL={'Em produção':'#2b8cff','Concluída':'#22c55e','Atrasada':'#ef4444','Em aberto':'#8fa6cf','Em risco':'#f5b301'};
-const VERSAO='Versão 408';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
+const VERSAO='Versão 409';const PROG=[["pg1", "Análise da DBF X Focco - ERP", "PPCPM - ANÁLISE DBF × FOCCO ERP"], ["pg2", "Agrupador | Base", "PPCPM - AGRUPADOR | BASE"], ["pg3", "Roteirização produção", "PPCPM - ROTEIRIZAÇÃO DE PRODUÇÃO"], ["pg4", "Impressão Casada - ERP", "PPCPM - IMPRESSÃO CASADA - ERP"], ["pg5", "Impressão Casada | Multi obra", "PPCPM - IMPRESSÃO CASADA | MULTI OBRA"], ["pg6", "Impressão Grupo - LIC", "PPCPM - IMPRESSÃO GRUPO - LIC"], ["pg7", "Impressão - FLUXO 04", "PPCPM - IMPRESSÃO - FLUXO 04"], ["pg23", "Impressão - Centro de Serviço", "PPCPM - IMPRESSÃO - CENTRO DE SERVIÇO"], ["pg10", "Alteração de Roteiros", "PPCPM - ALTERAÇÃO DE ROTEIROS"], ["pg15", "Gerenciamento de roteiro - ERP", "PPCPM - GERENCIAMENTO DE ROTEIRO - ERP"], ["pg11", "Acesso ao Intranet", "PPCPM - ACESSO AO INTRANET"], ["pg12", "Impressão de Etiquetas", "PPCPM - IMPRESSÃO DE ETIQUETAS"], ["pg13", "Gerar relatórios das ordens", "PPCPM - GERAR RELATÓRIOS DAS ORDENS"], ["pg14", "Engenharia", "PPCPM - ENGENHARIA"], ["pg16", "Visualizador DXF", "PPCPM - VISUALIZADOR DXF"], ["pg17", "Espelhar DXF", "PPCPM - ESPELHAR DXF"], ["pg18", "Corte Inteligente", "PPCPM - CORTE INTELIGENTE"], ["pg19", "Renomear DXF", "PPCPM - RENOMEAR DXF"], ["pg20", "Conversor CAM → DXF", "PPCPM - CONVERSOR CAM → DXF"], ["pg21", "Criar Pasta / Auditoria", "PPCPM - CRIAR PASTA / AUDITORIA"], ["pg22", "Roteirizador DXF", "PPCPM - ROTEIRIZADOR DXF"]];const PACOTE_ATUAL=700;const OBRA_IMPRESSAO='2139-5-01';
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addD=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)},today=()=>iso(new Date());
 const fd=s=>s.split('-').reverse().slice(0,2).join('/'),sum=(a,k)=>a.reduce((s,o)=>s+(+o[k]||0),0),nf=n=>Math.round(n).toLocaleString(LOC[LANG],{useGrouping:'always'});
